@@ -28,7 +28,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   const setup = await getSetup(id, ctx.user.id);
   const upcoming = (await companyDeadlines(id)).filter((d) => d.status !== 'done').slice(0, 3);
   const modules = await enabledModules(id);
-  const todos = await companyTodos(id, { modules: modules.map((m) => m.id), owner: ctx.role === 'owner', userId: ctx.user.id });
+  const todos = await companyTodos(id, { modules: modules.map((m) => m.id), owner: ctx.role === 'owner', userId: ctx.user.id, ledger: ctx.can('ledger') });
   const t = today();
   const [bank] = await sql<{ v: number }[]>`
     SELECT COALESCE(SUM(l.debit - l.credit), 0)::bigint AS v FROM voucher_lines l JOIN vouchers v ON v.id = l.voucher_id

@@ -31,6 +31,6 @@ export function parsePermissions(v: unknown): Permission[] | null {
 }
 
 /** Dokument från styrelsearbetet innehåller bokföringsuppgifter och visas bara för den med läsbehörighet till bokföringen (eller som ska signera) */
-export const LEDGER_DOCUMENT_SOURCES = ['styrelsepaket', 'styrelsemoten', 'aktiebok'];
+export const LEDGER_DOCUMENT_SOURCES = ['styrelsepaket', 'styrelsemoten', 'aktiebok', 'kovenanter'];
 export const canSeeDocument = (role: string, perms: string[] | null | undefined, sourceModule: string | null, isSigner: boolean) =>
   isSigner || !sourceModule || !LEDGER_DOCUMENT_SOURCES.includes(sourceModule) || canView(role, perms, 'ledger');

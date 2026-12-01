@@ -7,6 +7,7 @@ import { requireCompany } from '@/lib/server/auth';
 import { Flash, type SP } from '@/components/ui';
 import { kr, today } from '@/lib/format';
 import { reverse, uploadAttachment } from '../actions';
+import { fromVoucherAction } from '../mallar/actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,6 +80,10 @@ export default async function VoucherPage({ params, searchParams }: { params: Pr
           </form>
         </>
       )}
+      <form action={fromVoucherAction.bind(null, company.id, v.id)} className="row card vt-save">
+        <label style={{ flex: '2 1 240px' }}>Spara som mall<input name="name" defaultValue={v.description} maxLength={150} /></label>
+        <div style={{ flex: '0 0 auto' }}><button className="secondary">Spara som mall</button></div>
+      </form>
       <CommentThread cid={company.id} entity="voucher" id={v.id} back={`/c/${company.id}/verifikationer/${v.id}`} />
       <History companyId={company.id} entity="voucher" id={v.id} />
     </>

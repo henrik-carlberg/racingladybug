@@ -48,7 +48,7 @@ export default async function CompanyLayout({ children, params }: { children: Re
       </div>
     );
   }
-  const urgent = urgentCount(await companyTodos(company.id, { modules: modules.map((m) => m.id), owner: role === 'owner', userId: user.id }).catch(() => []));
+  const urgent = urgentCount(await companyTodos(company.id, { modules: modules.map((m) => m.id), owner: role === 'owner', userId: user.id, ledger: see('ledger') }).catch(() => []));
   const nav = buildNav({ base: b, see, t, modules });
   const extra = [
     ...(role === 'accountant' ? [{ href: '/byra', label: t('← Byråvy') }] : []),
