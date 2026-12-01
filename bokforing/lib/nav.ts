@@ -158,6 +158,7 @@ export function buildNav(o: {
       { path: '/klimat', label: 'Klimatbokföring', perm: 'ledger', hint: 'Utsläpp ur bokföringen per scope' },
       { path: '/rapporter', label: 'Resultat & balans' },
       { path: '/rapporter/budget', label: 'Budget' },
+      { path: '/rapporter/budget/uppfoljning', label: 'Budgetuppföljning', perm: 'ledger', hint: 'Avvikelser mot budget per månad med förklaring, åtgärd och ansvarig' },
       { path: '/scenarier', label: 'Scenarioplanering', perm: 'ledger', hint: 'Tänk om-scenarier för resultat och kassa' },
       { path: '/rapporter/moms', label: 'Moms', hint: 'Momsdeklarationen' },
       { path: '/rapporter/momsavstamning', label: 'Momsavstämning', perm: 'ledger', hint: 'Moms per verifikation, omvänd skattskyldighet och EU-försäljning mot periodisk sammanställning' },

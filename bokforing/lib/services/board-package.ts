@@ -9,6 +9,7 @@ import { sumRange } from '@/lib/monthly';
 import { METRICS, fmtValue } from '@/lib/kpi-alerts';
 import { packageHtml, period, type PackageData } from '@/lib/board-package';
 import type { Actor } from './actor';
+import { notesForPeriod } from './budget-followup';
 import { createDocument, sendDocument } from './documents';
 import { metrics } from './kpi-alerts';
 import { overview as boardOverview } from './board-meetings';
@@ -40,6 +41,7 @@ async function build(companyId: number, from: string, to: string): Promise<Packa
     decisions: board.decisions.map((d) => ({ title: d.title, decision: d.decision, owner: d.owner, due: d.due_date, overdue: d.overdue })),
     control: { missing: ic.summary.missing, deviations: ic.controls.flatMap((c) => c.runs.filter((x) => !x.ok && x.performed_on >= from).map((x) => `${c.name} ${x.period}: ${x.deviation}`)) },
     risks: ic.risks.filter((x) => x.level === 'high').map((x) => ({ area: x.area, description: x.description, score: x.score })),
+    variances: (await notesForPeriod(companyId, from, to)).map((n) => ({ period: `${n.year}-${String(n.month).padStart(2, '0')}`, account: n.account, name: n.name ?? '', explanation: n.explanation, action: n.action })),
   };
 }
 

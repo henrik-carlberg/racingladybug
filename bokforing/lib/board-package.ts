@@ -5,6 +5,7 @@ export type PackageData = {
   cash: number; kpis: { label: string; value: string }[]; alerts: string[];
   decisions: { title: string; decision: string; owner: string; due: string | null; overdue: boolean }[];
   control: { missing: number; deviations: string[] }; risks: { area: string; description: string; score: number }[];
+  variances?: { period: string; account: number; name: string; explanation: string; action: string }[];
 };
 export const variance = (actual: number, budget: number) => ({ diff: actual - budget, pct: budget ? Math.round((actual - budget) / Math.abs(budget) * 1000) / 10 : null });
 /** Perioden: en månad eller ett kvartal som slutar med föregående avslutade månad */
@@ -24,6 +25,7 @@ export function packageHtml(d: PackageData, fmt: (n: number) => string, comment:
 <tr><td>Intäkter</td><td>${fmt(d.result.revenue)}</td><td>${fmt(d.result.budgetRevenue)}</td><td>${v(d.result.revenue, d.result.budgetRevenue)}</td></tr>
 <tr><td>Kostnader</td><td>${fmt(d.result.costs)}</td><td>${fmt(d.result.budgetCosts)}</td><td>${v(d.result.costs, d.result.budgetCosts)}</td></tr>
 <tr><td><b>Resultat</b></td><td><b>${fmt(d.result.result)}</b></td><td>${fmt(d.result.budgetResult)}</td><td>${v(d.result.result, d.result.budgetResult)}</td></tr></table>
+${d.variances?.length ? `<h2>Förklarade budgetavvikelser</h2><ul>${d.variances.map((x) => `<li>${esc(x.period)} ${x.account} ${esc(x.name)}: ${esc(x.explanation)}${x.action ? ` – åtgärd: ${esc(x.action)}` : ''}</li>`).join('')}</ul>` : ''}
 <p><b>Kassa och bank:</b> ${fmt(d.cash)} kr</p>
 <h2>Nyckeltal</h2><ul>${d.kpis.map((k) => `<li>${esc(k.label)}: ${esc(k.value)}</li>`).join('')}</ul>${d.alerts.length ? `<p><b>Larm:</b> ${d.alerts.map(esc).join('; ')}</p>` : ''}
 <h2>Beslut att följa upp</h2>${d.decisions.length ? `<ul>${d.decisions.map((x) => `<li>${esc(x.title)}: ${esc(x.decision)}${x.owner ? ` – ${esc(x.owner)}` : ''}${x.due ? `, senast ${esc(x.due)}${x.overdue ? ' (försenat)' : ''}` : ''}</li>`).join('')}</ul>` : '<p>Inga öppna beslut.</p>'}

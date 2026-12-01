@@ -57,3 +57,16 @@ describe('Verifikationsmallar', () => {
     expect(nextDate('2026-03-15', 'none')).toBeNull();
   });
 });
+
+import { flagged, variance } from '@/lib/budget-followup';
+describe('Budgetuppföljning', () => {
+  it('avvikelse och tröskel', () => {
+    expect(variance(3001, 1500000, 1000000)).toEqual({ diff: 500000, pct: 50, favorable: true });
+    expect(variance(5010, 1000000, 100000).favorable).toBe(false);
+    expect(flagged(5010, 1000000, 100000, 10, 100000)).toBe(true);
+    expect(flagged(3001, 1050000, 1000000, 10, 10000)).toBe(false);
+    expect(flagged(3001, 1500000, 1000000, 10, 1000000)).toBe(false);
+    expect(flagged(6110, 200000, 0, 10, 100000)).toBe(true);
+    expect(flagged(6110, 0, 0, 0, 0)).toBe(false);
+  });
+});

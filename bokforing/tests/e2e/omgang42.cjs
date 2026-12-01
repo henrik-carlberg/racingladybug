@@ -196,6 +196,33 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   if (!tel.includes('400,00') || !tel.includes('100,00') || !tel.includes('500,00')) throw new Error('mallar: procentmall på 500 kr ' + tel.slice(0, 600));
   log('Del 3: verifikationsmallar, återkommande utkast och automatisk bokföring, bekräfta, hoppa över och mall från verifikation');
 
+  // ── Del 4: budgetuppföljning med avvikelseförklaringar ──
+  const BF = await newCompany('Budgetbolaget AB', '560240000');
+  for (const [acc, amt] of [[3001, '120000'], [5010, '12000']]) {
+    await owner.goto(BF + `/rapporter/budget?year=${YEAR}`);
+    await owner.fill('input[name=new_account]', String(acc)); await owner.fill('input[name=new_amount]', amt);
+    await owner.click('button:has-text("Spara budget")'); await owner.waitForURL(/ok=/);
+  }
+  const thisMonth = day(0).slice(0, 7);
+  await voucher(BF, 'Försäljning', [[1930, 18750], [3001, -15000], [2611, -3750]], day(0));
+  await voucher(BF, 'Lokalkostnad', [[5010, 10000], [1930, -10000]], day(0));
+  await owner.goto(BF + `/rapporter/budget/uppfoljning?period=${thisMonth}`);
+  await owner.fill('input[name=threshold_amount]', '1000'); await owner.click('button:has-text("Spara tröskel")'); await owner.locator('text=Tröskeln är sparad').waitFor();
+  await owner.goto(BF + `/rapporter/budget/uppfoljning?period=${thisMonth}`);
+  if ((await owner.locator('.bf-flagged').innerText()).trim() !== '2' || (await owner.locator('.bf-missing').innerText()).trim() !== '2') throw new Error('budgetuppföljning: två flaggade utan förklaring ' + (await text(owner)).slice(0, 600));
+  const r5010 = owner.locator('tr.bf-row[data-account="5010"]');
+  await r5010.locator('input[name=explanation]').fill('Engångskostnad för flytt'); await r5010.locator('input[name=action]').fill('Ingen – budgeten hålls över året');
+  await r5010.locator('select[name=responsible_id]').selectOption({ index: 1 });
+  await r5010.locator('button:has-text("Spara")').click(); await owner.locator('text=Förklaringen är sparad').waitFor();
+  if ((await owner.locator('.bf-missing').innerText()).trim() !== '1') throw new Error('budgetuppföljning: en saknad förklaring');
+  if ((await owner.locator('tr.bf-row[data-account="5010"] input[name=explanation]').inputValue()) !== 'Engångskostnad för flytt') throw new Error('budgetuppföljning: förklaringen sparad');
+  await owner.goto(BF + '/styrelsepaket');
+  { const f = owner.locator('form.bp-new'); await f.locator('select[name=kind]').selectOption('custom'); await f.locator('input[name=from]').fill(`${thisMonth}-01`); await f.locator('input[name=to]').fill(day(0));
+    await f.locator('button').click(); await owner.locator('text=Styrelsepaketet för').waitFor(); }
+  await owner.goto(BF + '/styrelsepaket');
+  if (!(await owner.locator('.bp-package').first().locator('.bp-variances').innerText()).includes('Engångskostnad för flytt')) throw new Error('budgetuppföljning: förklaringen i styrelsepaketet');
+  log('Del 4: budgetuppföljning med tröskel, förklaring, åtgärd och ansvarig, och förklaringarna i styrelsepaketet');
+
   //@@NEXT@@
   await browser.close(); mailServer.close(); viesServer.close();
   console.log('Omgång 42: alla steg gick igenom');
