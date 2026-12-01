@@ -228,7 +228,7 @@ export async function paySupplierInvoices(actor: Actor, ids: number[], input: Re
 
 /** Betalning av en leverantörsfaktura i en befintlig transaktion. autoApprove används av bankavstämningen
  *  när betalningen redan har gjorts i banken (attesten loggas då på den som stämmer av). */
-export async function paySupplierInvoiceTx(tx: Tx, actor: Actor, id: number, input: Record<string, unknown>, opts: { autoApprove?: boolean } = {}) {
+export async function paySupplierInvoiceTx(tx: Tx, actor: Actor, id: number, input: Record<string, unknown>, opts: { autoApprove?: boolean; limitChecked?: boolean } = {}) {
   const d = date(input, 'date', 'Betaldatum');
   const bank = optInt(input, 'bank_account', 'Bankkonto') ?? 1930;
   if (bank < 1900 || bank > 1999) throw new ValidationError('Bankkonto måste vara ett 19xx-konto');
@@ -245,7 +245,8 @@ export async function paySupplierInvoiceTx(tx: Tx, actor: Actor, id: number, inp
   const total = Number(inv.total), paidBefore = Number(inv.paid_amount);
   const remaining = total - paidBefore;
   const amount = optInt(input, 'amount', 'Belopp') ?? remaining;
-  if (!opts.autoApprove) await assertLimit(tx, actor, 'payment', amount);
+  // Gränsen gäller hela det obetalda beloppet så att en faktura inte kan delas upp i mindre delbetalningar
+  if (!opts.autoApprove && !opts.limitChecked) await assertLimit(tx, actor, 'payment', Math.max(remaining, amount));
   if (isForeign(inv.currency) && inv.voucher_id) {
     // Utländsk valuta: betalt belopp i kronor reglerar hela skulden, skillnaden är kursvinst/-förlust
     if (amount <= 0 || amount < remaining * 0.8 || amount > remaining * 1.2) throw new ValidationError(`Betalt belopp avviker mer än 20 % från skulden (${(remaining / 100).toFixed(2).replace('.', ',')} kr)`);

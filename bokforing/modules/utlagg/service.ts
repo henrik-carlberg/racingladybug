@@ -188,6 +188,7 @@ export async function payViaPayroll(actor: Actor, id: number, runId: number) {
   const s = await settings(sql, actor.companyId);
   const c = await getClaim(actor.companyId, id);
   if (c.status !== 'approved') throw new ConflictError('Räkningen är inte attesterad');
+  await assertLimit(sql, actor, 'payment', c.total);
   const [run] = await sql<{ status: string }[]>`SELECT status FROM payroll_runs WHERE id = ${runId} AND company_id = ${actor.companyId}`;
   if (!run || run.status !== 'draft') throw new ValidationError('Välj en lönekörning som inte är bokförd');
   const [slip] = await sql<{ id: number; items: unknown[] }[]>`SELECT id, items FROM payslips WHERE run_id = ${runId} AND employee_id = ${c.employee_id}`;
@@ -203,6 +204,7 @@ export async function payDirect(actor: Actor, id: number, input: Record<string, 
   return sql.begin(async (tx) => {
     const c = await load(tx, actor.companyId, id);
     if (c.status !== 'approved') throw new ConflictError('Räkningen är inte attesterad');
+    await assertLimit(tx, actor, 'payment', c.total);
     const bank = optInt(input, 'bank_account', 'Bankkonto') ?? 1930;
     const v = await createVoucher(tx, {
       actor, date: date(input, 'date', 'Betaldatum', false) || today(), description: `Utbetalning utlägg ${c.employee}: ${c.title}`, sourceType: 'expense_claim', sourceId: id,

@@ -6,6 +6,7 @@ import { auditBy } from '@/lib/server/audit';
 import * as eb from '@/lib/bank/enablebanking';
 import { creditorAccount, mapPaymentStatus, paymentRequest, type PayItem } from '@/lib/bankpay';
 import type { Actor } from './actor';
+import { assertLimit } from './attest-limits';
 import { paySupplierInvoiceTx } from './suppliers';
 import { reconcile } from './bank';
 import { createVoucher } from '@/lib/server/ledger';
@@ -86,6 +87,7 @@ export async function payInvoices(actor: Actor, ids: number[], accountId: number
     if (!account) throw new ValidationError(`${r.supplier} saknar bankgiro, plusgiro eller kontonummer`);
     return { name: r.supplier, account, amount: Number(r.open), reference: r.reference || r.invoice_number, endToEnd: `si-${r.id}`, supplierInvoiceId: r.id };
   });
+  for (const it of items) await assertLimit(sql, actor, 'payment', it.amount);
   return start(actor, { kind: 'supplier', accountId, date, items, origin });
 }
 
@@ -119,6 +121,7 @@ export async function payExpense(actor: Actor, claimId: number, accountId: numbe
   if (Number(c.total) <= 0) throw new ValidationError('Inget att betala ut');
   const account = creditorAccount({ clearing: c.clearing, account: c.account });
   if (!account) throw new ValidationError(`${c.name} saknar clearing- och kontonummer`);
+  await assertLimit(sql, actor, 'payment', Number(c.total));
   return start(actor, { kind: 'expense', claimId, accountId, date: new Date().toISOString().slice(0, 10), origin,
     items: [{ name: c.name, account, amount: Number(c.total), reference: `Utlägg ${c.title}`.slice(0, 35), endToEnd: `utl-${claimId}` }] });
 }
@@ -135,7 +138,7 @@ async function apply(actor: Actor, paymentId: number, raw: { status?: string; st
     if (['executed', 'rejected', 'failed'].includes(cur.status)) return false;
     if (st === 'executed' && p.kind === 'supplier') {
       for (const it of await tx<{ id: number; supplier_invoice_id: number; amount: number }[]>`SELECT id, supplier_invoice_id, amount::bigint AS amount FROM bank_payment_items WHERE payment_id = ${paymentId} AND supplier_invoice_id IS NOT NULL AND voucher_id IS NULL`) {
-        await paySupplierInvoiceTx(tx as never, actor, it.supplier_invoice_id, { date: p.date, bank_account: p.ledger, amount: Number(it.amount) });
+        await paySupplierInvoiceTx(tx as never, actor, it.supplier_invoice_id, { date: p.date, bank_account: p.ledger, amount: Number(it.amount) }, { limitChecked: true });
         await tx`UPDATE bank_payment_items i SET voucher_id = s.payment_voucher_id FROM supplier_invoices s WHERE i.id = ${it.id} AND s.id = ${it.supplier_invoice_id}`;
       }
     }

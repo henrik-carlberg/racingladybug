@@ -65,4 +65,5 @@ export async function delegate(actor: Actor, input: Record<string, unknown>) {
 export async function removeDelegation(actor: Actor, id: number) {
   const r = await sql`DELETE FROM attest_delegations WHERE id = ${id} AND company_id = ${actor.companyId} RETURNING id`;
   if (!r.length) throw new NotFoundError('Ersättningen');
+  await auditBy(sql, actor, 'remove_delegation', 'attest_limits', id);
 }

@@ -1,6 +1,6 @@
 // Attestordning: beloppsgränser per person och typ. Belopp i öre; null = obegränsat.
 export type Kind = 'supplier_invoice' | 'payment' | 'expense';
-export const KINDS: Record<Kind, string> = { supplier_invoice: 'Attest av leverantörsfakturor', payment: 'Betalning', expense: 'Attest av utlägg' };
+export const KINDS: Record<Kind, string> = { supplier_invoice: 'Attest av leverantörsfakturor', payment: 'Betalning av leverantörsfakturor och utlägg', expense: 'Attest av utlägg' };
 export type Limit = { user_id: number; kind: Kind; max_amount: number | null };
 export type Delegation = { from_user: number; to_user: number; from_date: string; to_date: string };
 
