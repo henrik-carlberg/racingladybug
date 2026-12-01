@@ -48,6 +48,7 @@ export function buildNav(o: {
       { path: '/fakturor/rotrut', label: 'ROT och RUT', perm: 'invoicing' },
       { path: '/peppol', label: 'E-faktura (Peppol)', perm: 'invoicing', hint: 'Skickade och mottagna e-fakturor' },
       { path: '/kundrisk', label: 'Kundrisk och kreditkontroll', perm: 'invoicing', hint: 'Kreditupplysning, kreditgräns, bevakning och riskklass' },
+      { path: '/drojsmalsranta', label: 'Dröjsmålsränta', perm: 'invoicing', hint: 'Ränta på sent betalda fakturor enligt räntelagen, räntefakturor och efterskänkt ränta' },
       { path: '/lonsamhet', label: 'Kund- och produktlönsamhet', perm: 'invoicing', hint: 'Täckningsbidrag per kund och artikel efter tid, kundförluster och sena betalningar' },
       { path: '/kunder/koncentration', label: 'Kundkoncentration', perm: 'ledger', hint: 'Andel av omsättningen per kund, HHI-index, avtal som löper ut och vad som händer om en kund försvinner' },
       { path: '/forsaljningsprognos', label: 'Försäljningsprognos', perm: 'ledger', hint: 'Tolv månader från avtal, viktad pipeline och säsong, mot budget' },

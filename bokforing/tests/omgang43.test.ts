@@ -29,3 +29,19 @@ describe('Rörelsekapital', () => {
     expect(release(p, { dso: 0, dio: 73, dpo: 73 }).total).toBe(800000 + 1000000);
   });
 });
+
+import { due, interestFor, isConsumer } from '@/lib/late-interest';
+describe('Dröjsmålsränta', () => {
+  it('ränta från förfallodagen eller förra debiteringen', () => {
+    expect(interestFor(1250000, 10, '2026-10-01', '2026-11-10')).toBe(13699);
+    expect(due({ total: 1250000, dueDate: '2026-10-01', paidDate: '2026-10-21', today: '2026-12-01', chargedTo: null, ratePct: 10 })).toMatchObject({ days: 20, amount: 6849 });
+    expect(due({ total: 1250000, dueDate: '2026-10-01', paidDate: null, today: '2026-12-01', chargedTo: '2026-11-01', ratePct: 10 })).toMatchObject({ from: '2026-11-01', days: 30 });
+    expect(due({ total: 100, dueDate: '2026-10-01', paidDate: null, today: '2026-11-01', chargedTo: '2026-11-01', ratePct: 10 }).amount).toBe(0);
+  });
+  it('privatperson eller företag', () => {
+    expect(isConsumer('', '')).toBe(true);
+    expect(isConsumer('19800101-1231', '')).toBe(true);
+    expect(isConsumer('556677-8899', '')).toBe(false);
+    expect(isConsumer('', 'DE123456789')).toBe(false);
+  });
+});

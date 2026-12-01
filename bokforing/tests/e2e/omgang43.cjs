@@ -136,6 +136,28 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   if (num(await owner.locator('.wc-release-total').innerText()) !== 25000) throw new Error('rörelsekapital: frigjort kapital ' + await owner.locator('.wc-release').innerText());
   log('Del 2: rörelsekapital med kundkredit, lager, leverantörskredit, kassacykel och frigjort kapital');
 
+  // ── Del 3: dröjsmålsränta och räntefakturor ──
+  const LI = await newCompany('Ränteföretaget AB', '560330000');
+  await owner.goto(LI + '/kunder'); await owner.fill('input[name=name]', 'Seg Betalare AB'); await owner.fill('input[name=orgnr]', orgnrFor('556677889'));
+  await owner.click('button:has-text("Spara kund")'); await owner.waitForURL(/ok=/);
+  await owner.goto(LI + '/kunder'); await owner.fill('input[name=name]', 'Privat Person'); await owner.click('button:has-text("Spara kund")'); await owner.waitForURL(/ok=/);
+  await invoice(LI, 'Seg Betalare AB', 10000, day(70));
+  await invoice(LI, 'Privat Person', 4000, day(70));
+  await owner.goto(LI + '/drojsmalsranta');
+  if ((await owner.locator('.li-rate').innerText()).trim() !== '10 %') throw new Error('ränta: referensränta + 8');
+  const seg = owner.locator('section.li-customer[data-name="Seg Betalare AB"]');
+  if (num(await seg.locator('.li-amount').innerText()) !== Math.round(12500 * 0.10 * 40 / 365 * 100) / 100) throw new Error('ränta: 40 dagar på 12 500 kr ' + await seg.innerText());
+  if (!(await owner.locator('section.li-customer[data-name="Privat Person"]').innerText()).includes('Privatperson')) throw new Error('ränta: privatperson spärrad');
+  await seg.locator('button:has-text("Skapa räntefaktura")').click(); await owner.waitForURL(/fakturor\/\d+\?ok/);
+  const ri = await text(owner);
+  if (!ri.includes('Dröjsmålsränta 10 % på faktura') || !ri.includes('40 dagar')) throw new Error('ränta: räntefakturan ' + ri.slice(0, 600));
+  await owner.goto(LI + '/drojsmalsranta');
+  if (await owner.locator('section.li-customer[data-name="Seg Betalare AB"]').count()) throw new Error('ränta: redan debiterad');
+  await owner.locator('section.li-customer[data-name="Privat Person"] button:has-text("Efterskänk")').click(); await owner.locator('text=Räntan är efterskänkt').waitFor();
+  if (await owner.locator('section.li-customer').count()) throw new Error('ränta: inget kvar');
+  if ((await owner.locator('table.li-history tr[data-waived="1"]').count()) !== 1) throw new Error('ränta: historik');
+  log('Del 3: dröjsmålsränta enligt räntelagen, räntefaktura, spärr för privatperson och efterskänkt ränta');
+
   //@@NEXT@@
   await browser.close(); mailServer.close(); viesServer.close();
   console.log('Omgång 43: alla steg gick igenom');
