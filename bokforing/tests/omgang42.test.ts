@@ -21,3 +21,21 @@ describe('Lånevillkor och kovenanter', () => {
     expect(quarterEnds('2026-12-01')).toEqual(['2025-12-31', '2026-03-31', '2026-06-30', '2026-09-30']);
   });
 });
+
+import { costOf, monthly, salaries } from '@/lib/headcount';
+describe('Personalplanering', () => {
+  const r = { pension_pct: 4.5, vacation_pct: 12, fee_pct: 31.42 };
+  it('kostnad för en månadslön', () => {
+    expect(costOf(7000000, r)).toEqual({ salary: 7000000, vacation: 840000, fees: 2463328, pension: 315000, total: 10618328 });
+  });
+  it('plan med nyanställning, avgång och lönerevision', () => {
+    const staff = [{ id: 1, name: 'A', salary: 4000000, end: null }, { id: 2, name: 'B', salary: 3000000, end: '2027-02-28' }];
+    const plan = [{ id: 1, kind: 'raise' as const, employee_id: 1, title: '', amount: 200000, month: '2027-01' }, { id: 2, kind: 'hire' as const, employee_id: null, title: 'Säljare', amount: 3500000, month: '2027-02' }];
+    const s = salaries(['2026-12', '2027-01', '2027-02', '2027-03'], staff, plan);
+    expect(s.map((m) => m.headcount)).toEqual([2, 2, 3, 2]);
+    expect(s.map((m) => m.salary)).toEqual([7000000, 7200000, 10700000, 7700000]);
+    const m = monthly(['2026-12', '2027-01'], staff, plan, r);
+    expect(m[0].delta).toBe(0); expect(m[1].delta).toBe(costOf(7200000, r).total - costOf(7000000, r).total);
+    expect(salaries(['2027-01'], staff, [{ id: 3, kind: 'leave', employee_id: 2, title: '', amount: 0, month: '2027-01' }])[0].headcount).toBe(1);
+  });
+});

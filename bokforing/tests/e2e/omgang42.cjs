@@ -130,6 +130,37 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   if (!cvDoc.includes('Kovenantintyg') || !cvDoc.includes('Ej uppfyllt')) throw new Error('kovenant: intyget ' + cvDoc.slice(0, 500));
   log('Del 1: kovenanter mot bokföringen, brutet villkor på att göra-listan och kovenantintyg för signering');
 
+  // ── Del 2: personalplanering ──
+  const HP = await newCompany('Personalplan AB', '560220000');
+  for (const [f, l, pn, sal] of [['Anna', 'Andersson', '19800101-1231', '40000'], ['Bo', 'Berg', '19850202-2349', '30000']]) {
+    await owner.goto(HP + '/lon/anstallda');
+    await owner.fill('input[name=first_name]', f); await owner.fill('input[name=last_name]', l);
+    await owner.fill('input[name=personal_number]', pn); await owner.fill('input[name=monthly_salary]', sal); await owner.fill('input[name=tax_table]', '32');
+    await owner.click('form:has(input[name=first_name]) button:has-text("Spara")'); await owner.waitForURL(/ok=/);
+  }
+  const ymAdd = (n) => { const d = new Date(); const t = d.getFullYear() * 12 + d.getMonth() + n; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`; };
+  await owner.goto(HP + '/lon/personalplanering');
+  const m0 = owner.locator(`tr.hp-row[data-month="${ymAdd(0)}"]`);
+  if (num(await m0.locator('.hp-month-total').innerText()) !== 106183.28) throw new Error('personalplan: kostnad för två anställda ' + await m0.innerText());
+  const addPlan = async (kind, month, emp, title, amount) => {
+    await owner.selectOption('select[name=kind]', kind); await owner.fill('input[name=start_month]', month);
+    if (emp) await owner.selectOption('select[name=employee_id]', { label: emp }); else await owner.selectOption('select[name=employee_id]', '');
+    await owner.fill('input[name=title]', title); await owner.fill('input[name=amount]', amount);
+    await owner.click('button:has-text("Lägg till i planen")'); await owner.locator('text=Förändringen är tillagd i planen').waitFor();
+    await owner.goto(HP + '/lon/personalplanering');
+  };
+  await addPlan('raise', ymAdd(1), 'Anna Andersson', '', '2000');
+  await addPlan('hire', ymAdd(2), '', 'Säljare', '35000');
+  await addPlan('leave', ymAdd(4), 'Bo Berg', '', '');
+  const cnt = async (n) => Number((await owner.locator(`tr.hp-row[data-month="${ymAdd(n)}"] .hp-count`).innerText()).trim());
+  if ((await cnt(0)) !== 2 || (await cnt(2)) !== 3 || (await cnt(4)) !== 2) throw new Error('personalplan: antal per månad');
+  if (num(await owner.locator(`tr.hp-row[data-month="${ymAdd(0)}"] .hp-delta`).innerText()) !== 0) throw new Error('personalplan: ingen förändring första månaden');
+  if (!(num(await owner.locator(`tr.hp-row[data-month="${ymAdd(1)}"] .hp-delta`).innerText()) > 2000)) throw new Error('personalplan: lönehöjningen');
+  await owner.click('button:has-text("För över till budget och likviditet")'); await owner.locator('text=Budgeten är uppdaterad för 12 månader').waitFor();
+  const r2 = owner.locator(`tr.hp-row[data-month="${ymAdd(2)}"]`);
+  if (num(await r2.locator('td').nth(8).innerText()) !== num(await r2.locator('.hp-month-total').innerText())) throw new Error('personalplan: budgeten ska motsvara planen');
+  log('Del 2: personalplanering med nyanställning, avgång och lönerevision, kostnad och överföring till budget');
+
   //@@NEXT@@
   await browser.close(); mailServer.close(); viesServer.close();
   console.log('Omgång 42: alla steg gick igenom');

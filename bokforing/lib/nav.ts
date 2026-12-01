@@ -114,6 +114,7 @@ export function buildNav(o: {
       { path: '/lon/hogkostnadsskydd', label: 'Högkostnadsskydd', perm: 'payroll', hint: 'Ersättning för höga sjuklönekostnader' },
       { path: '/lon/utmatning', label: 'Löneutmätning', perm: 'payroll', hint: 'Avdrag enligt beslut från Kronofogden' },
       { path: '/lon/medarbetarlan', label: 'Medarbetarlån', perm: 'payroll', hint: 'Lån till anställda med avdrag på lönen och ränteförmån' },
+      { path: '/lon/personalplanering', label: 'Personalplanering', perm: 'payroll', hint: 'Planerade anställningar, avgångar och lönerevisioner med kostnad, budget och likviditet' },
       { path: '/lon/direktpension', label: 'Direktpension', perm: 'ledger', hint: 'Pensionsskuld enligt tryggandelagen' },
       { path: '/lon/styrelsearvoden', label: 'Styrelsearvoden', perm: 'payroll', hint: 'Arvoden som lön eller mot faktura med F-skattekontroll' },
       { path: '/lon/sarskild-skatt', label: 'Expertskatt och SINK', perm: 'payroll', hint: 'Skattefri fjärdedel för experter och särskild inkomstskatt för utomlands bosatta' },
