@@ -7,6 +7,7 @@ import { fromSigned } from '@/lib/ledger-lines';
 import { parseAmount } from '@/lib/money';
 import { today } from '@/lib/format';
 import { FREQ, linesFor, nextDate, validate, type Frequency, type TLine } from '@/lib/voucher-templates';
+import { hasPermission } from '@/lib/permissions';
 import type { Actor } from './actor';
 import { str } from './input';
 
@@ -108,9 +109,13 @@ export async function confirmRun(actor: Actor, runId: number) {
   if (!r) throw new NotFoundError('Körningen');
   const [t] = await sql<Tpl[]>`SELECT ${COLS} FROM voucher_templates WHERE id = ${r.template_id} AND company_id = ${actor.companyId}`;
   if (!t) throw new NotFoundError('Mallen');
-  const vid = await book(actor, t, r.date, t.base_amount);
-  await sql`UPDATE voucher_template_runs SET status = 'booked', voucher_id = ${vid}, note = '' WHERE id = ${runId} AND company_id = ${actor.companyId}`;
-  return vid;
+  return sql.begin(async (tx) => {
+    const claimed = await tx`UPDATE voucher_template_runs SET status = 'booked' WHERE id = ${runId} AND company_id = ${actor.companyId} AND status = 'pending' RETURNING id`;
+    if (!claimed.length) throw new NotFoundError('Körningen');
+    const vid = (await createVoucher(tx, { actor, date: r.date, description: t.description, lines: fromSigned(linesFor(t.mode, t.lines, t.base_amount)), sourceType: 'voucher_template', sourceId: t.id })).id;
+    await tx`UPDATE voucher_template_runs SET voucher_id = ${vid}, note = '' WHERE id = ${runId} AND company_id = ${actor.companyId}`;
+    return vid;
+  });
 }
 export async function skipRun(actor: Actor, runId: number) {
   const r = await sql`UPDATE voucher_template_runs SET status = 'skipped' WHERE id = ${runId} AND company_id = ${actor.companyId} AND status = 'pending' RETURNING id`;
@@ -122,21 +127,22 @@ export async function runDue(at = today()) {
   let n = 0;
   const due = await sql<(Tpl & { company_id: number; created_by: number | null })[]>`SELECT ${COLS}, company_id, created_by FROM voucher_templates WHERE active AND next_date IS NOT NULL AND next_date <= ${at} ORDER BY company_id, id`;
   for (const t of due) {
-    const [m] = await sql<{ user_id: number; role: string }[]>`SELECT user_id, role FROM memberships WHERE company_id = ${t.company_id} AND (user_id = ${t.created_by} OR role = 'owner') ORDER BY (user_id = ${t.created_by}) DESC LIMIT 1`;
-    if (!m) continue;
-    const actor: Actor = { companyId: t.company_id, userId: m.user_id, apiKeyId: null, role: m.role as Actor['role'] };
+    // Automatisk bokföring sker i skaparens namn och bara så länge skaparen fortfarande får bokföra – annars blir det utkast
+    const [m] = t.created_by == null ? [] : await sql<{ user_id: number; role: string; permissions: string[] | null }[]>`SELECT user_id, role, permissions FROM memberships WHERE company_id = ${t.company_id} AND user_id = ${t.created_by}`;
+    const allowed = !!m && hasPermission(m.role, m.permissions, 'ledger');
+    const actor: Actor | null = allowed ? { companyId: t.company_id, userId: m.user_id, apiKeyId: null, role: m.role as Actor['role'] } : null;
     let d = t.next_date!;
     for (let i = 0; i < 24 && d && d <= at && (!t.end_date || d <= t.end_date); i++) {
       let status: 'pending' | 'booked' = 'pending', voucherId: number | null = null, note = '';
-      if (t.auto_book) {
+      if (t.auto_book && actor) {
         try { voucherId = await book(actor, t, d, t.base_amount); status = 'booked'; } catch (e) { note = e instanceof Error ? e.message : 'Kunde inte bokföras'; }
-      }
+      } else if (t.auto_book) note = 'Den som skapade mallen får inte längre bokföra – bekräfta själv';
       await sql`INSERT INTO voucher_template_runs ${sql({ template_id: t.id, company_id: t.company_id, date: d, status, voucher_id: voucherId, note })} ON CONFLICT (template_id, date) DO NOTHING`;
       n++;
       d = nextDate(d, t.frequency)!;
     }
     const done = !d || (t.end_date != null && d > t.end_date);
-    await sql`UPDATE voucher_templates SET next_date = ${done ? null : d}, active = ${!done} WHERE id = ${t.id}`;
+    await sql`UPDATE voucher_templates SET next_date = ${done ? null : d}, active = ${!done} WHERE id = ${t.id} AND company_id = ${t.company_id}`;
   }
   return n;
 }

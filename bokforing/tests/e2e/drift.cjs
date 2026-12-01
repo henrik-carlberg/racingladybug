@@ -57,7 +57,7 @@ async function login(browser, email, pw) {
   await waitMsg(page, 'Verifikationen är bokförd');
   let t = await text(page);
   assert(t.includes('KS 10'), 'kostnadsställe på verifikationen: ' + t.slice(0, 1500));
-  await page.goto(B + '/rapporter/dimensioner?from=2026-11-01&to=2026-11-30');
+  { const now = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' }); await page.goto(B + `/rapporter/dimensioner?from=${now.slice(0, 7)}-01&to=${now}`); }
   t = await text(page);
   assert(t.includes('10 Butiken') && t.includes('−8 000,00') || t.includes('-8 000,00'), 'resultat per kostnadsställe: ' + t.slice(0, 2000));
   const fy = await page.request.get(B + '/rapporter/export');
