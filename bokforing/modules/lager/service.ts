@@ -9,6 +9,7 @@ import { emit } from '@/lib/server/events';
 import { createVoucher } from '@/lib/server/ledger';
 import { fromSigned } from '@/lib/ledger-lines';
 import { today } from '@/lib/format';
+import { assertLimit } from '@/lib/services/attest-limits';
 import type { Actor } from '@/lib/services/actor';
 import { arr, date, int, optInt, str } from '@/lib/services/input';
 import { saveDraftTx } from '@/lib/services/invoices';
@@ -376,7 +377,9 @@ export async function matchInvoice(actor: Actor, poId: number, siId: number) {
     const attestOk = !!creator && hasPermission(creator.role, creator.permissions, 'attest')
       && (co.threshold == null || si.total < co.threshold)
       && !(co.not_registrant && creator.user_id === si.registered_by);
-    if (m.status === 'matched' && co.auto && attestOk && si.status === 'booked' && !(await blockedInvoices(tx, actor.companyId, [siId], { forPayment: false })).size) {
+    // Orderläggarens beloppsgräns i attestordningen gäller också – annars får fakturan attesteras manuellt
+    const withinLimit = !!creator && await assertLimit(tx, { ...actor, userId: creator.user_id }, 'supplier_invoice', Number(si.total)).then(() => true, () => false);
+    if (m.status === 'matched' && co.auto && attestOk && withinLimit && si.status === 'booked' && !(await blockedInvoices(tx, actor.companyId, [siId], { forPayment: false })).size) {
       await tx`UPDATE supplier_invoices SET status = 'approved', approved_at = now(), auto_approved = true WHERE id = ${siId}`;
       approved = true;
     }

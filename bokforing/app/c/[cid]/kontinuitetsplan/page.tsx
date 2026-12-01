@@ -39,7 +39,8 @@ export default async function Continuity({ params, searchParams }: { params: Pro
       {o.single.length || o.powerSingles.length ? <ul className="ct-single">{o.single.map((s) => <li key={s.permission} data-permission={s.permission}>{s.label}: {s.holders.length ? `bara ${s.holders[0]}` : 'ingen användare'} har behörigheten</li>)}
         {o.powerSingles.map((p) => <li key={p.counterparty} className="ct-power" data-counterparty={p.counterparty}>Fullmakt hos {p.counterparty}: {p.holder ? `bara ${p.holder}` : 'ingen namngiven innehavare'} ({p.names.join(', ')})</li>)}</ul>
         : <p className="muted small">Inga ensamberoenden bland behörigheter och fullmakter.</p>}
-      <p className="small"><Link href={`${b}/installningar`}>Användare och behörigheter</Link> · <Link href={`${b}/fullmakter`}>Fullmakter och tillstånd</Link> ({o.powers} aktiva fullmakter)</p>
+      {o.attest.length > 0 && <ul className="small ct-attest">{o.attest.map((x) => <li key={x.kind} data-kind={x.kind} className={x.holders.length <= 1 ? 'warn' : ''}>{x.label}: {x.max == null ? 'obegränsad rätt' : `högst ${(x.max / 100).toLocaleString('sv-SE')} kr`} har {x.holders.join(', ') || 'ingen'}{x.holders.length <= 1 ? ' – ensamberoende' : ''}</li>)}</ul>}
+      <p className="small"><Link href={`${b}/installningar`}>Användare och behörigheter</Link> · <Link href={`${b}/installningar/attestordning`}>Attestordning</Link> · <Link href={`${b}/fullmakter`}>Fullmakter och tillstånd</Link> ({o.powers} aktiva fullmakter)</p>
 
       <h2>Kontakter vid kris</h2>
       <table className="small ct-contacts"><tbody>{o.contacts.map((c) => <tr key={c.id} data-name={c.name}><td>{c.role}</td><td>{c.name}</td><td>{c.phone}</td><td>{c.email}</td><td>{c.notes}</td><td><form action={removeContactAction.bind(null, id, c.id)}><button className="link">Ta bort</button></form></td></tr>)}

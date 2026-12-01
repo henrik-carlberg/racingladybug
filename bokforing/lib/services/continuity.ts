@@ -6,6 +6,7 @@ import { today } from '@/lib/format';
 import { PERMISSIONS, type Permission } from '@/lib/permissions';
 import { STANDARD_TASKS, analyse, reviewDue, type Task } from '@/lib/continuity';
 import type { Actor } from './actor';
+import { overview as attestOverview } from './attest-limits';
 import { str } from './input';
 
 export async function overview(companyId: number) {
@@ -15,9 +16,10 @@ export async function overview(companyId: number) {
   const contacts = await sql<{ id: number; name: string; role: string; phone: string; email: string; notes: string }[]>`SELECT id, name, role, phone, email, notes FROM continuity_contacts WHERE company_id = ${companyId} ORDER BY role, name`;
   const [plan] = await sql<{ crisis_routine: string; reviewed_on: string | null; reviewer: string | null }[]>`SELECT p.crisis_routine, to_char(p.reviewed_on,'YYYY-MM-DD') AS reviewed_on, u.name AS reviewer FROM continuity_plans p LEFT JOIN users u ON u.id = p.reviewed_by WHERE p.company_id = ${companyId}`;
   const a = analyse(members, tasks, powers);
+  const attest = (await attestOverview(companyId)).top.filter((x) => x.configured);
   const routines = new Map(tasks.map((t) => [t.id, t.routine]));
   return { members, contacts, plan: plan ?? { crisis_routine: '', reviewed_on: null, reviewer: null }, ...a, tasks: a.tasks.map((t) => ({ ...t, routine: routines.get(t.id) ?? '' })),
-    reviewDue: reviewDue(plan?.reviewed_on ?? null, today()), powers: powers.length };
+    reviewDue: reviewDue(plan?.reviewed_on ?? null, today()), powers: powers.length, attest, count: a.count + attest.filter((x) => x.holders.length <= 1).length };
 }
 
 const member = async (companyId: number, v: unknown) => {

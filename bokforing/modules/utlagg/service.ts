@@ -7,6 +7,7 @@ import { createVoucher } from '@/lib/server/ledger';
 import { fromSigned } from '@/lib/ledger-lines';
 import { RECEIPT_CATEGORIES } from '@/lib/receipts';
 import { today } from '@/lib/format';
+import { assertLimit } from '@/lib/services/attest-limits';
 import type { Actor } from '@/lib/services/actor';
 import { date, int, optInt, str } from '@/lib/services/input';
 import { updatePayslip } from '@/lib/services/payroll';
@@ -157,6 +158,7 @@ export async function approve(actor: Actor, id: number) {
   return sql.begin(async (tx) => {
     const c = await load(tx, actor.companyId, id);
     if (c.status !== 'submitted') throw new ConflictError('Räkningen är inte inskickad');
+    await assertLimit(tx, actor, 'expense', fromSigned(approvalEntries(c.lines, s.liability_account)).reduce((a, l) => a + l.debit, 0));
     await tx`INSERT INTO accounts (company_id, number, name) VALUES (${actor.companyId}, ${s.liability_account}, 'Kortfristiga skulder till anställda'),
       (${actor.companyId}, ${s.mileage_account}, 'Skattefria bilersättningar'), (${actor.companyId}, ${s.allowance_account}, 'Skattefria traktamenten, Sverige')
       ON CONFLICT (company_id, number) DO NOTHING`;
@@ -186,6 +188,7 @@ export async function payViaPayroll(actor: Actor, id: number, runId: number) {
   const s = await settings(sql, actor.companyId);
   const c = await getClaim(actor.companyId, id);
   if (c.status !== 'approved') throw new ConflictError('Räkningen är inte attesterad');
+  await assertLimit(sql, actor, 'payment', c.total);
   const [run] = await sql<{ status: string }[]>`SELECT status FROM payroll_runs WHERE id = ${runId} AND company_id = ${actor.companyId}`;
   if (!run || run.status !== 'draft') throw new ValidationError('Välj en lönekörning som inte är bokförd');
   const [slip] = await sql<{ id: number; items: unknown[] }[]>`SELECT id, items FROM payslips WHERE run_id = ${runId} AND employee_id = ${c.employee_id}`;
@@ -201,6 +204,7 @@ export async function payDirect(actor: Actor, id: number, input: Record<string, 
   return sql.begin(async (tx) => {
     const c = await load(tx, actor.companyId, id);
     if (c.status !== 'approved') throw new ConflictError('Räkningen är inte attesterad');
+    await assertLimit(tx, actor, 'payment', c.total);
     const bank = optInt(input, 'bank_account', 'Bankkonto') ?? 1930;
     const v = await createVoucher(tx, {
       actor, date: date(input, 'date', 'Betaldatum', false) || today(), description: `Utbetalning utlägg ${c.employee}: ${c.title}`, sourceType: 'expense_claim', sourceId: id,
