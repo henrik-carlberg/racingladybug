@@ -70,3 +70,17 @@ describe('Budgetuppföljning', () => {
     expect(flagged(6110, 0, 0, 0, 0)).toBe(false);
   });
 });
+
+import { hhi, level, lossScenario, shares } from '@/lib/concentration';
+describe('Kundkoncentration', () => {
+  it('andelar, HHI och nivå', () => {
+    const s = shares([{ id: 1, revenue: 3000 }, { id: 2, revenue: 6000 }, { id: 3, revenue: 1000 }, { id: 4, revenue: -500 }]);
+    expect(s.total).toBe(10000);
+    expect(s.rows.map((r) => [r.id, r.share, r.cumulative])).toEqual([[2, 60, 60], [1, 30, 90], [3, 10, 100]]);
+    expect(hhi(s.rows.map((r) => r.share))).toBe(4600);
+    expect(level(4600, 60)).toBe('high'); expect(level(1600, 14)).toBe('medium'); expect(level(800, 10)).toBe('low');
+  });
+  it('bortfallsscenario', () => {
+    expect(lossScenario({ revenue: 1200000, marginPct: 40, vatPct: 25, result: 1000000, receivable: 50000 })).toEqual({ contribution: 480000, resultAfter: 520000, monthlyCash: 125000, receivable: 50000 });
+  });
+});

@@ -223,6 +223,22 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   if (!(await owner.locator('.bp-package').first().locator('.bp-variances').innerText()).includes('Engångskostnad för flytt')) throw new Error('budgetuppföljning: förklaringen i styrelsepaketet');
   log('Del 4: budgetuppföljning med tröskel, förklaring, åtgärd och ansvarig, och förklaringarna i styrelsepaketet');
 
+  // ── Del 5: kundkoncentration och beroenderisk ──
+  const KC = await newCompany('Koncentration AB', '560250000');
+  for (const [n, amt] of [['Storkund AB', 60000], ['Mellankund AB', 30000], ['Småkund AB', 10000]]) {
+    await owner.goto(KC + '/kunder'); await owner.fill('input[name=name]', n); await owner.click('button:has-text("Spara kund")'); await owner.waitForURL(/ok=/);
+    await invoice(KC, n, amt, day(5));
+  }
+  await owner.goto(KC + '/kunder/koncentration');
+  if ((await owner.locator('.kc-level').getAttribute('data-level')) !== 'high') throw new Error('koncentration: högt beroende');
+  if ((await owner.locator('.kc-hhi').innerText()).replace(/\s/g, '') !== '4600') throw new Error('koncentration: HHI ' + await owner.locator('.kc-hhi').innerText());
+  if ((await owner.locator('tr.kc-row').first().getAttribute('data-name')) !== 'Storkund AB') throw new Error('koncentration: ordning');
+  if (num(await owner.locator('tr.kc-row[data-name="Storkund AB"] td').nth(4).innerText()) !== 75000) throw new Error('koncentration: obetalt inkl. moms');
+  if ((await owner.locator('.kc-scenario').getAttribute('data-name')) !== 'Storkund AB' || num(await owner.locator('.kc-loss').innerText()) !== 60000 || num(await owner.locator('.kc-result-after').innerText()) !== 40000) throw new Error('koncentration: bortfall av största kunden ' + await owner.locator('.kc-scenario').innerText());
+  await owner.locator('tr.kc-row[data-name="Mellankund AB"] a').click(); await owner.waitForURL(/kund=/);
+  if (num(await owner.locator('.kc-loss').innerText()) !== 30000) throw new Error('koncentration: bortfall av vald kund');
+  log('Del 5: kundkoncentration med andelar, HHI, obetalt och bortfallsscenario');
+
   //@@NEXT@@
   await browser.close(); mailServer.close(); viesServer.close();
   console.log('Omgång 42: alla steg gick igenom');
