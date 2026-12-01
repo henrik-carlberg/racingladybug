@@ -113,6 +113,7 @@ async function invoice(page, B, customer, desc, price, opts = {}) {
   await waitMsg(page, 'Periodiseringar bokförda: 2 000,00 kr på 2 verifikationer');
   t = await text(page);
   assert(t.includes('Företagsförsäkring helår') && t.includes('10 000,00'), 'kvar efter två månader: ' + t.slice(0, 1200));
+  await page.fill('input[name=period]', '2026-10');
   await page.click('button:has-text("Bokför periodiseringar")');
   await waitMsg(page, 'Inga periodiseringar att bokföra');
   await page.goto(B + '/rapporter/huvudbok?account=1790&from=2026-01-01&to=2026-12-31');
