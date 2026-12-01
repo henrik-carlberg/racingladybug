@@ -15,6 +15,7 @@ import { ACC } from '@/lib/bas';
 import { CURRENCIES, fxPaymentLines, isForeign } from '@/lib/invoice';
 import { attestError, requiredApprovals } from '@/lib/attest';
 import type { Actor } from './actor';
+import { assertLimit } from './attest-limits';
 import { arr, date, has, int, list, optInt, ore, str, type Page } from './input';
 import { insertAttachment, type AttachmentIn } from './vouchers';
 import { dimId } from './dimensions';
@@ -201,6 +202,7 @@ export async function approveSupplierInvoice(actor: Actor, id: number) {
     const approvedBy = (await tx<{ user_id: number }[]>`SELECT user_id FROM supplier_invoice_approvals WHERE supplier_invoice_id = ${id}`).map((r) => r.user_id);
     const err = attestError({ userId: actor.userId, registeredBy: inv.registered_by, approvedBy, rules });
     if (err) throw new ConflictError(err);
+    await assertLimit(tx, actor, 'supplier_invoice', Number(inv.total));
     await tx`INSERT INTO supplier_invoice_approvals (supplier_invoice_id, user_id) VALUES (${id}, ${actor.userId})`;
     const needed = requiredApprovals(Number(inv.total), rules);
     const done = approvedBy.length + 1 >= needed;
@@ -243,6 +245,7 @@ export async function paySupplierInvoiceTx(tx: Tx, actor: Actor, id: number, inp
   const total = Number(inv.total), paidBefore = Number(inv.paid_amount);
   const remaining = total - paidBefore;
   const amount = optInt(input, 'amount', 'Belopp') ?? remaining;
+  if (!opts.autoApprove) await assertLimit(tx, actor, 'payment', amount);
   if (isForeign(inv.currency) && inv.voucher_id) {
     // Utländsk valuta: betalt belopp i kronor reglerar hela skulden, skillnaden är kursvinst/-förlust
     if (amount <= 0 || amount < remaining * 0.8 || amount > remaining * 1.2) throw new ValidationError(`Betalt belopp avviker mer än 20 % från skulden (${(remaining / 100).toFixed(2).replace('.', ',')} kr)`);

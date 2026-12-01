@@ -177,6 +177,31 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await owner.goto(AG + '/styrelsemoten'); if (!(await text(owner)).includes(`${YEAR}-05-15`)) throw new Error('årsstämma: mötet finns bland styrelsemötena');
   log('Del 4: årsstämma med frister, kallelsefönster, utdelningsbeslut, inlämning och mötet med dagordning');
 
+  // ── Del 5: attestordning med beloppsgränser ──
+  const AO = await newCompany('Attestbolaget AB', '560350000');
+  await owner.goto(AO + '/leverantorer'); await owner.fill('input[name=name]', 'Dyr Leverantör AB'); await owner.click('button:has-text("Spara leverantör")'); await owner.waitForURL(/ok=/);
+  await owner.goto(AO + '/leverantorsfakturor/ny');
+  await owner.selectOption('select[name=supplier_id]', { label: 'Dyr Leverantör AB' });
+  await owner.fill('input[name=invoice_number]', 'AO-1'); await owner.fill('input[name=invoice_date]', day(1)); await owner.fill('input[name=due_date]', day(-30));
+  await owner.fill('input[name=total]', '10000'); await owner.locator('input[name=total]').blur(); await owner.fill('input[name=vat]', '2000');
+  await owner.fill('input[name=account_0]', '4010'); await owner.fill('input[name=amount_0]', '8000');
+  await owner.click('button:has-text("Registrera och bokför")'); await owner.waitForURL(/ok=/);
+  const siUrl = owner.url().split('?')[0];
+  const setLimit = async (kind, max) => {
+    await owner.goto(AO + '/installningar/attestordning');
+    await owner.selectOption('form:has(button:has-text("Spara attesträtt")) select[name=kind]', kind); await owner.fill('input[name=max_amount]', max);
+    await owner.click('button:has-text("Spara attesträtt")'); await owner.locator('text=Attesträtten är sparad').waitFor();
+  };
+  await setLimit('supplier_invoice', '5000');
+  if (!nb(await owner.locator('table.ao-limits td[data-kind="supplier_invoice"]').first().innerText()).includes('5000,00')) throw new Error('attestordning: gränsen visas');
+  await owner.goto(siUrl); await owner.click('button:has-text("Attestera för betalning")'); await owner.waitForURL(/error=/);
+  if (!(await text(owner)).includes('överstiger din attesträtt')) throw new Error('attestordning: över gränsen ska stoppas ' + (await text(owner)).slice(0, 400));
+  await setLimit('supplier_invoice', '20000');
+  await owner.goto(siUrl); await owner.click('button:has-text("Attestera för betalning")'); await owner.locator('text=Fakturan är attesterad för betalning').waitFor();
+  await owner.goto(AO + '/kontinuitetsplan');
+  if (!(await owner.locator('.ct-attest li[data-kind="supplier_invoice"]').innerText()).includes('ensamberoende')) throw new Error('attestordning: kontinuitetsplanen');
+  log('Del 5: attestordning med beloppsgräns per person, stopp över gränsen och ensamberoende i kontinuitetsplanen');
+
   //@@NEXT@@
   await browser.close(); mailServer.close(); viesServer.close();
   console.log('Omgång 43: alla steg gick igenom');

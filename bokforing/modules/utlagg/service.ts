@@ -7,6 +7,7 @@ import { createVoucher } from '@/lib/server/ledger';
 import { fromSigned } from '@/lib/ledger-lines';
 import { RECEIPT_CATEGORIES } from '@/lib/receipts';
 import { today } from '@/lib/format';
+import { assertLimit } from '@/lib/services/attest-limits';
 import type { Actor } from '@/lib/services/actor';
 import { date, int, optInt, str } from '@/lib/services/input';
 import { updatePayslip } from '@/lib/services/payroll';
@@ -157,6 +158,7 @@ export async function approve(actor: Actor, id: number) {
   return sql.begin(async (tx) => {
     const c = await load(tx, actor.companyId, id);
     if (c.status !== 'submitted') throw new ConflictError('Räkningen är inte inskickad');
+    await assertLimit(tx, actor, 'expense', fromSigned(approvalEntries(c.lines, s.liability_account)).reduce((a, l) => a + l.debit, 0));
     await tx`INSERT INTO accounts (company_id, number, name) VALUES (${actor.companyId}, ${s.liability_account}, 'Kortfristiga skulder till anställda'),
       (${actor.companyId}, ${s.mileage_account}, 'Skattefria bilersättningar'), (${actor.companyId}, ${s.allowance_account}, 'Skattefria traktamenten, Sverige')
       ON CONFLICT (company_id, number) DO NOTHING`;

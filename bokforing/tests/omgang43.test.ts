@@ -61,3 +61,21 @@ describe('Årsstämma', () => {
     expect(t.find((x) => x.key === 'held')!.status).toBe('done');
   });
 });
+
+import { effective, exceeds } from '@/lib/attest-limits';
+describe('Attestordning', () => {
+  const limits = [{ user_id: 1, kind: 'supplier_invoice' as const, max_amount: 500000 }, { user_id: 2, kind: 'supplier_invoice' as const, max_amount: null }];
+  const base = { limits, delegations: [], kind: 'supplier_invoice' as const, today: '2026-12-01' };
+  it('egen gräns, ägare och ingen rätt', () => {
+    expect(effective({ ...base, userId: 1, owner: false })).toMatchObject({ configured: true, limit: 500000 });
+    expect(effective({ ...base, userId: 3, owner: true })).toMatchObject({ limit: null });
+    expect(effective({ ...base, userId: 3, owner: false })).toMatchObject({ limit: 0 });
+    expect(effective({ ...base, userId: 3, owner: false, kind: 'payment' })).toMatchObject({ configured: false, limit: null });
+    expect(exceeds(500000, 500001)).toBe(true); expect(exceeds(null, 1e12)).toBe(false);
+  });
+  it('ersättare under frånvaro', () => {
+    const delegations = [{ from_user: 2, to_user: 1, from_date: '2026-11-25', to_date: '2026-12-05' }];
+    expect(effective({ ...base, delegations, userId: 1, owner: false })).toMatchObject({ limit: null, via: 2 });
+    expect(effective({ ...base, delegations, userId: 1, owner: false, today: '2026-12-06' })).toMatchObject({ limit: 500000, via: null });
+  });
+});

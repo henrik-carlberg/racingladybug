@@ -210,6 +210,7 @@ export function buildNav(o: {
     }) },
     { id: 'inst', label: t('Inställningar'), icon: 'settings', items: items([
       { path: '/installningar', label: 'Inställningar', hint: 'Företagsuppgifter, räkenskapsår och användare' },
+      { path: '/installningar/attestordning', label: 'Attestordning', hint: 'Beloppsgräns per person för attest och betalning, och ersättare vid frånvaro' },
       { path: '/installningar/status', label: 'Kopplingar och status', hint: 'Bank, e-post, BankID och notiser – vad som saknas' },
       { path: '/moduler', label: 'Moduler', hint: 'Slå på CRM, lager, projekt m.m.' },
       { path: '/abonnemang', label: 'Abonnemang' },
