@@ -125,6 +125,7 @@ export function buildNav(o: {
       { path: '/foretagsvardering', label: 'Företagsvärdering och ägarskifte', perm: 'payroll', hint: 'Substans-, avkastnings- och multipelvärde, skatt vid försäljning eller gåva och checklista' },
       { path: '/aktiebok', label: 'Aktiebok', perm: 'ledger', hint: 'Aktieägare, överlåtelser, nyemission och styrelseprotokoll' },
       { path: '/styrelsemoten', label: 'Styrelsemöten', perm: 'ledger', hint: 'Dagordning, beslut med uppföljning, beslutförhet och protokoll för justering' },
+      { path: '/arsstamma', label: 'Årsstämma', perm: 'ledger', hint: 'Frister, kallelse, röstlängd från aktieboken, utdelningsbeslut och inlämning till Bolagsverket' },
       { path: '/styrelsepaket', label: 'Styrelsepaket', perm: 'ledger', hint: 'Resultat mot budget, kassa, nyckeltal, öppna beslut och internkontroll till styrelsen' },
       { path: '/visselblasning', label: 'Visselblåsarkanal', hint: 'Anonym rapportering med ärendekod, frister och åtkomst bara för utsedda handläggare' },
       { path: '/fullmakter', label: 'Fullmakter och tillstånd', hint: 'Ombud och fullmakter, tillstånd och certifikat med giltighet och påminnelse' },

@@ -158,6 +158,25 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   if ((await owner.locator('table.li-history tr[data-waived="1"]').count()) !== 1) throw new Error('ränta: historik');
   log('Del 3: dröjsmålsränta enligt räntelagen, räntefaktura, spärr för privatperson och efterskänkt ränta');
 
+  // ── Del 4: årsstämma ──
+  const AG = await newCompany('Stämmobolaget AB', '560340000');
+  await addFy(AG, YEAR - 1);
+  await voucher(AG, 'Balanserad vinst', [[1930, 50000], [2091, -50000]], `${YEAR - 1}-06-30`);
+  await owner.goto(AG + '/arsstamma');
+  const agStep = async (k) => owner.locator(`li.agm-step[data-key="${k}"]`).getAttribute('data-status');
+  if (!(await text(owner)).includes(`senast ${YEAR}-06-30`)) throw new Error('årsstämma: sista dag');
+  await owner.fill('form:has(button:has-text("Planera årsstämman")) input[name=date]', `${YEAR}-05-15`); await owner.fill('input[name=place]', 'Kontoret');
+  await owner.click('button:has-text("Planera årsstämman")'); await owner.locator('text=Årsstämman är planerad').waitFor();
+  if (!(await text(owner)).includes(`Kallelse ${YEAR}-04-03 – ${YEAR}-04-17`)) throw new Error('årsstämma: kallelsefönster ' + (await text(owner)).slice(0, 800));
+  await owner.fill('form:has(button:has-text("Registrera kallelsen")) input[name=date]', `${YEAR}-04-10`); await owner.click('button:has-text("Registrera kallelsen")'); await owner.locator('text=Kallelsen är registrerad').waitFor();
+  await owner.fill('form:has(button:has-text("Bokför beslutet")) input[name=amount]', '10000'); await owner.click('button:has-text("Bokför beslutet")'); await owner.locator('text=Den beslutade utdelningen är bokförd').waitFor();
+  await owner.fill('form:has(button:has-text("Registrera inlämningen")) input[name=date]', `${YEAR}-06-01`); await owner.click('button:has-text("Registrera inlämningen")'); await owner.locator('text=Inlämningen är registrerad').waitFor();
+  for (const [k, st] of [['meeting', 'done'], ['notice', 'done'], ['held', 'todo'], ['dividend', 'done'], ['filed', 'done']]) if ((await agStep(k)) !== st) throw new Error(`årsstämma: steg ${k} ${await agStep(k)}`);
+  await owner.locator('.agm-dividend a').first().click(); await owner.waitForURL(/verifikationer\/\d+/);
+  if (!(await text(owner)).includes('Beslutad utdelning')) throw new Error('årsstämma: utdelningsverifikation');
+  await owner.goto(AG + '/styrelsemoten'); if (!(await text(owner)).includes(`${YEAR}-05-15`)) throw new Error('årsstämma: mötet finns bland styrelsemötena');
+  log('Del 4: årsstämma med frister, kallelsefönster, utdelningsbeslut, inlämning och mötet med dagordning');
+
   //@@NEXT@@
   await browser.close(); mailServer.close(); viesServer.close();
   console.log('Omgång 43: alla steg gick igenom');

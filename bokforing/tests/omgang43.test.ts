@@ -45,3 +45,19 @@ describe('Dröjsmålsränta', () => {
     expect(isConsumer('', 'DE123456789')).toBe(false);
   });
 });
+
+import { agmDates, checklist } from '@/lib/agm';
+describe('Årsstämma', () => {
+  it('frister', () => {
+    expect(agmDates('2026-12-31', null)).toMatchObject({ agmBy: '2027-06-30', fileLatest: '2027-07-31', noticeFrom: null });
+    expect(agmDates('2026-12-31', '2027-05-15')).toMatchObject({ noticeFrom: '2027-04-03', noticeTo: '2027-04-17', fileBy: '2027-06-15' });
+    expect(agmDates('2026-12-31', '2027-07-20').fileBy).toBe('2027-07-31');
+  });
+  it('checklista', () => {
+    const s = checklist({ fyEnd: '2026-12-31', today: '2027-07-05', meeting: null, noticeSent: null, dividendProposed: false, dividendBooked: false, filed: null });
+    expect(s.map((x) => [x.key, x.status])).toEqual([['meeting', 'late'], ['filed', 'todo']]);
+    const t = checklist({ fyEnd: '2026-12-31', today: '2027-05-20', meeting: { date: '2027-05-15', status: 'sent' }, noticeSent: '2027-05-10', dividendProposed: false, dividendBooked: true, filed: null });
+    expect(t.find((x) => x.key === 'notice')!.status).toBe('warn');
+    expect(t.find((x) => x.key === 'held')!.status).toBe('done');
+  });
+});
