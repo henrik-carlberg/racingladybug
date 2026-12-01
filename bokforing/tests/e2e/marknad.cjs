@@ -1,4 +1,5 @@
 // End-to-end: marknadsföring – kampanj, kostnad från bokföringen, leads via API och formulär, kund och ROI, budget.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const log = (...a) => console.log('✔', ...a);
@@ -25,8 +26,8 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   await page.fill('input[name=name]', 'Vårkampanj');
   await page.selectOption('select[name=channel]', 'linkedin');
   await page.selectOption('select[name=status]', 'active');
-  await page.fill('input[name=start_date]', '2026-11-01');
-  await page.fill('input[name=end_date]', '2026-12-31');
+  await page.fill('input[name=start_date]', `${YR}-11-01`);
+  await page.fill('input[name=end_date]', `${YR}-12-31`);
   await page.fill('input[name=budget]', '10000');
   await page.fill('input[name=code]', 'var2026');
   await page.click('button:has-text("Skapa kampanj")');
@@ -36,7 +37,7 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
 
   // Annonskostnad bokförs som kvitto (5910) och kopplas till kampanjen
   await page.goto(B + '/kvitto');
-  await page.fill('input[name=date]', '2026-11-10');
+  await page.fill('input[name=date]', `${YR}-11-10`);
   await page.fill('input[name=total]', '2500');
   await page.click('button:has-text("Reklam och annonser")');
   await page.click('button:has-text("Bokför kvitto")');
@@ -89,7 +90,7 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   assert(t.includes('Leads2') && t.includes('1 250,00 kr per lead') && t.includes('Nya kunder1') && t.includes('konvertering 50 %') && t.includes('4 000,00') && t.includes('ROI 60 %'), 'nyckeltal: ' + t.slice(0, 1000));
   log('lead → kund, faktura 4 000 kr: 1 250 kr/lead, konvertering 50 %, ROI 60 %');
 
-  await page.goto(M + '?ar=2026');
+  await page.goto(M + `?ar=${YR}`);
   await page.fill('input[name=m11]', '5000');
   await page.click('button:has-text("Spara budget")');
   await waitMsg(page, 'Marknadsbudgeten är sparad');

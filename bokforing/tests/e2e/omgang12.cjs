@@ -1,4 +1,5 @@
 // End-to-end, omgång 12: aktiebok, klimatbokföring, lån och finansiering, moms för e-handel inom EU, koncerninterna flöden.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 const { chromium } = require('playwright');
 const http = require('node:http');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -44,7 +45,7 @@ const finServer = http.createServer((req, res) => {
   // ================= Del 1: aktiebok och ägarfrågor =================
   await owner.goto(B + '/aktiebok');
   await owner.fill('input[name=share_capital]', '25000');
-  await owner.fill('input[name=date]', '2026-01-01');
+  await owner.fill('input[name=date]', `${YR}-01-01`);
   await owner.fill('input[name=name_0]', 'Ägare Testsson'); await owner.fill('input[name=id_0]', '19800101-0019'); await owner.fill('input[name=shares_0]', '600');
   await owner.fill('input[name=name_1]', 'Bo Delägare'); await owner.fill('input[name=id_1]', '19770303-0408'); await owner.fill('input[name=shares_1]', '400');
   await owner.click('button:has-text("Lägg upp aktieboken")');

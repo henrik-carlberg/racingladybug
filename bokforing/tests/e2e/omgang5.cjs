@@ -1,4 +1,5 @@
 // End-to-end, omgång 5: inlärd kontering, mönster och förslag, ångra, hjälp i sammanhanget och kontroller,
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // pushnotiser, kommentarer och frågor till kunden, flytt från andra program och årsredovisning i iXBRL.
 const { chromium } = require('playwright');
 const http = require('node:http');
@@ -159,7 +160,7 @@ async function accept(browser, link, name, password) {
   await fresh.waitForURL(BASE + '/');
   await fresh.fill('input[name=name]', 'Nystartat AB');
   await fresh.fill('input[name=orgnr]', orgnr('559912345'));
-  await fresh.fill('input[name=fy_start]', '2026-01-01');
+  await fresh.fill('input[name=fy_start]', `${YR}-01-01`);
   await fresh.click('button:has-text("Skapa bolag")');
   await fresh.waitForURL(/kom-igang/);
   const NB = fresh.url().match(/(.*\/c\/\d+)/)[1];

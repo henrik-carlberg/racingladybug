@@ -1,4 +1,5 @@
 // End-to-end, omgång 9: årshjul, verifiering av firmatecknare, betalningar från appen, egna rapporter, revisorns arbetsyta.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 const { chromium } = require('playwright');
 const http = require('node:http');
 const crypto = require('node:crypto');
@@ -284,7 +285,7 @@ const ebServer = http.createServer((req, res) => {
   assert(t.includes('Ingen granskning än') && !(await owner.locator('button:has-text("Starta granskning")').count()), 'ägaren kan inte starta granskningen: ' + t.slice(0, 400));
   const rev = await login(browser, 'revisor.omg4@example.com', 'granskarlosen1');
   await rev.goto(B + '/revision');
-  await rev.selectOption('select[name=fy]', { label: '2026-01-01 – 2026-12-31' });
+  await rev.selectOption('select[name=fy]', { label: `${YR}-01-01 – ${YR}-12-31` });
   await rev.click('button:has-text("Starta granskning")');
   await rev.waitForURL(/revision\/\d+/);
   const revUrl = rev.url().split('?')[0];

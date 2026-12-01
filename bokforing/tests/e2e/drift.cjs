@@ -1,4 +1,5 @@
 // End-to-end: kostnadsställen, anläggningsregister, dagskassa och e-handel, schema och personalliggare, kundportal.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 const { chromium } = require('playwright');
 const crypto = require('node:crypto');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -33,7 +34,7 @@ async function login(browser, email, pw) {
     return { status: res.status, json: await res.json() };
   };
   const balance = async (acc) => {
-    const r = await api('GET', '/reports/balances?from=2026-01-01&to=2026-12-31');
+    const r = await api('GET', `/reports/balances?from=${YR}-01-01&to=${YR}-12-31`);
     return (r.json.data ?? r.json.accounts ?? r.json).find((x) => x.account === acc) ?? { change: 0, closing_balance: 0 };
   };
 
@@ -71,18 +72,18 @@ async function login(browser, email, pw) {
   await page.goto(B + '/anlaggningar');
   await page.fill('input[name=name]', 'Bärbar dator');
   await page.selectOption('select[name=category]', 'datorer');
-  await page.fill('input[name=acquired_on]', '2026-09-15');
+  await page.fill('input[name=acquired_on]', `${YR}-09-15`);
   await page.fill('input[name=cost]', '36000');
   await page.click('button:has-text("Lägg upp tillgång")');
   await waitMsg(page, 'upplagd i anläggningsregistret');
-  await page.fill('input[name=period]', '2026-10');
+  await page.fill('input[name=period]', `${YR}-10`);
   await page.click('button:has-text("Bokför avskrivningar")');
   await waitMsg(page, 'Avskrivningar bokförda: 2 000,00 kr på 2 verifikationer');
-  await page.fill('input[name=period]', '2026-10');
+  await page.fill('input[name=period]', `${YR}-10`);
   await page.click('button:has-text("Bokför avskrivningar")');
   await waitMsg(page, 'Inga avskrivningar att bokföra');
   t = await text(page);
-  assert(/Bärbar dator.*Datorer.*36 000,00.*36 mån.*2 000,00.*34 000,00.*2026-10/.test(t), 'förteckning: ' + t.slice(0, 2500));
+  assert(new RegExp(`Bärbar dator.*Datorer.*36 000,00.*36 mån.*2 000,00.*34 000,00.*${YR}-10`).test(t), 'förteckning: ' + t.slice(0, 2500));
   assert((await balance(7835)).change === 200000 && (await balance(1259)).change === -200000, 'avskrivning 7835/1259');
   await page.locator('summary:has-text("Avyttra")').first().click();
   await page.fill('input[name=price]', '20000');
@@ -128,7 +129,7 @@ async function login(browser, email, pw) {
     return { status: r.status, json: await r.json().catch(() => null) };
   };
   const sh = { sigHeader: 'X-Shopify-Hmac-Sha256', 'X-Shopify-Topic': 'orders/paid' };
-  const order = { id: 820982911946154500, name: '#1001', processed_at: '2026-11-17T14:02:00+01:00', currency: 'SEK', financial_status: 'paid', total_price: '1474.00', total_tax: '274.00',
+  const order = { id: 820982911946154500, name: '#1001', processed_at: `${YR}-11-17T14:02:00+01:00`, currency: 'SEK', financial_status: 'paid', total_price: '1474.00', total_tax: '274.00',
     tax_lines: [{ rate: 0.25, price: '250.00' }, { rate: 0.12, price: '24.00' }] };
   assert((await shop(shopUrl, order, 'fel', sh)).status === 401, 'fel signatur');
   let r = await shop(shopUrl, order, 'shpss_hemlig', sh);
@@ -144,7 +145,7 @@ async function login(browser, email, pw) {
   const wooUrl = (await page.locator('code.shop-url').nth(1).textContent()).trim();
   const ping = await fetch(wooUrl, { method: 'POST', body: 'webhook_id=12', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
   assert(ping.status === 200, 'woo ping');
-  r = await shop(wooUrl, { id: 77, number: '77', status: 'processing', date_paid: '2026-11-16T10:00:00', currency: 'SEK', total: '349.00', total_tax: '69.80',
+  r = await shop(wooUrl, { id: 77, number: '77', status: 'processing', date_paid: `${YR}-11-16T10:00:00`, currency: 'SEK', total: '349.00', total_tax: '69.80',
     tax_lines: [{ rate_percent: 25, tax_total: '59.80', shipping_tax_total: '10.00' }] }, wooSecret, { sigHeader: 'X-WC-Webhook-Signature', 'X-WC-Webhook-Topic': 'order.updated' });
   assert(r.json.result === 'booked', 'woo: ' + JSON.stringify(r));
   await page.goto(B + '/kassa');
@@ -228,7 +229,7 @@ async function login(browser, email, pw) {
   // ================= Kundportal =================
   const cust = await api('POST', '/customers', { name: 'Portalkund AB', email: 'portal@kund.example' });
   await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: day(-40), due_date: day(-10), book: true, lines: [{ description: 'Konsult', quantity: 1, unit_price: 200000, vat_rate: 25 }] });
-  const deal = await api('POST', '/m/crm/deals', { title: 'Webbplats 2027', customer_id: cust.json.id, value: 4000000 });
+  const deal = await api('POST', '/m/crm/deals', { title: `Webbplats ${YR + 1}`, customer_id: cust.json.id, value: 4000000 });
   assert(deal.status === 201, 'affär: ' + JSON.stringify(deal));
   const q = await api('POST', `/m/crm/deals/${deal.json.id}/quote`, { valid_to: day(30), notes: 'Leverans i januari.', lines: [{ description: 'Design och utveckling', quantity: 40, unit: 'h', unit_price: 100000, vat_rate: 25 }] });
   assert(q.status === 200, 'offert: ' + JSON.stringify(q).slice(0, 300));
@@ -239,7 +240,7 @@ async function login(browser, email, pw) {
   const guest = await (await browser.newContext()).newPage();
   await guest.goto(portal);
   t = (await guest.locator('main').textContent()).replace(/\s+/g, ' ');
-  assert(t.includes('Portalkund AB') && t.includes('Kundportal hos Testbolaget AB') && t.includes('2 500,00') && t.includes('Förfallen') && t.includes('Webbplats 2027') && t.includes('50 000,00'), 'portal: ' + t.slice(0, 1500));
+  assert(t.includes('Portalkund AB') && t.includes('Kundportal hos Testbolaget AB') && t.includes('2 500,00') && t.includes('Förfallen') && t.includes(`Webbplats ${YR + 1}`) && t.includes('50 000,00'), 'portal: ' + t.slice(0, 1500));
   await guest.fill('input[name=name]', 'Petra Portal');
   await guest.click('button:has-text("Godkänn offerten")');
   await guest.waitForURL(/ok=/);

@@ -1,4 +1,5 @@
 // End-to-end: kom igång, ingående balanser, kvitton, deadlines, bokslut, deklaration (SRU), årsredovisning och enskild firma.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // Körs efter flow.cjs (ägarkonto och aktiebolag 1 finns).
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -39,14 +40,14 @@ const waitMsg = (page, text) => page.waitForURL((u) => decodeURIComponent(u.toSt
   await page.goto(B + '/kom-igang');
   assert(await page.locator('.card:has-text("Ingående balanser") >> text=✅').count(), 'IB-steget klart');
   // IB ska synas som ingående balans i balansräkningen, inte som rörelse
-  await page.goto(B + '/rapporter?from=2026-01-01&to=2026-12-31');
+  await page.goto(B + `/rapporter?from=${YR}-01-01&to=${YR}-12-31`);
   assert(await page.locator('tr:has-text("2081") >> text=25 000,00').count() >= 1, 'aktiekapital i balansräkningen');
   log('ingående balanser bokförda och visas i balansräkningen');
 
   // Kvitto: kontorsmaterial med bild
   await page.goto(B + '/kvitto');
   await page.setInputFiles('input[name=file]', { name: 'kvitto.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
-  await page.fill('input[name=date]', '2026-09-15');
+  await page.fill('input[name=date]', `${YR}-09-15`);
   await page.fill('input[name=total]', '500');
   await page.click('button:has-text("Kontorsmaterial")');
   assert(await page.locator('text=Bokförs så här').count(), 'förhandsvisning');
@@ -60,7 +61,7 @@ const waitMsg = (page, text) => page.waitForURL((u) => decodeURIComponent(u.toSt
 
   // Representation, 2 personer, privat utlägg
   await page.goto(B + '/kvitto');
-  await page.fill('input[name=date]', '2026-09-16');
+  await page.fill('input[name=date]', `${YR}-09-16`);
   await page.fill('input[name=total]', '1120');
   await page.click('button:has-text("Representation")');
   await page.fill('input[name=persons]', '2');
@@ -89,7 +90,7 @@ const waitMsg = (page, text) => page.waitForURL((u) => decodeURIComponent(u.toSt
 
   // Bokslut 2026: skatt, deklaration, SRU, årsredovisning
   await page.goto(B + '/bokslut');
-  await page.click('tr:has-text("2026-01-01") a:has-text("Öppna")');
+  await page.click(`tr:has-text("${YR}-01-01") a:has-text("Öppna")`);
   await page.waitForURL(/bokslut\/\d+$/);
   const fyUrl = page.url();
   assert(await page.locator('text=Bokför resultat och stäng året').count(), 'stängningssteg');

@@ -1,4 +1,5 @@
 // End-to-end, omgång 11: kundkännedom, bedrägeriskydd, Kivra, inköp med matchning, lön del 2.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 const { chromium } = require('playwright');
 const http = require('node:http');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -209,7 +210,7 @@ const kvServer = http.createServer((req, res) => {
   await owner.click('button:has-text("Skicka lönebesked till Kivra")');
   await owner.locator('text=/1 lönebesked skickade till Kivra\\. Utan Kivra/').waitFor();
   const ps = kv.got[kv.got.length - 1];
-  assert(ps.ssn === '198112189876' && ps.type === 'salary' && Buffer.from(ps.files[0].data, 'base64').toString('latin1').includes('(Lönebesked 2026-12)'.replace('ö', '\xf6')), 'lönebeskedet: ' + JSON.stringify({ ...ps, files: undefined }));
+  assert(ps.ssn === '198112189876' && ps.type === 'salary' && Buffer.from(ps.files[0].data, 'base64').toString('latin1').includes(`(Lönebesked ${YR}-12)`.replace('ö', '\xf6')), 'lönebeskedet: ' + JSON.stringify({ ...ps, files: undefined }));
   assert((await owner.locator('.kivra-slip').count()) === 1, 'status per anställd');
   log('lönebesked skickas till de anställdas Kivra; de som saknar Kivra listas');
 
@@ -311,8 +312,8 @@ const kvServer = http.createServer((req, res) => {
 
   // ================= Del 5: lön del 2 =================
   await owner.goto(B + '/lon');
-  await owner.fill('input[name=period]', '2026-11');
-  await owner.fill('input[name=payment_date]', '2026-11-25');
+  await owner.fill('input[name=period]', `${YR}-11`);
+  await owner.fill('input[name=payment_date]', `${YR}-11-25`);
   await owner.click('button:has-text("Ny lönekörning")');
   await owner.waitForURL(/lon\/\d+\?ok/);
   const runUrl = owner.url().split('?')[0];
@@ -322,13 +323,13 @@ const kvServer = http.createServer((req, res) => {
   await owner.selectOption('select[name=kind]', 'wellness');
   await owner.fill('input[name=amount]', '3000');
   await owner.fill('input[name=description]', 'Gymkort');
-  await owner.selectOption('select[name=run_id]', { label: '2026-11' });
+  await owner.selectOption('select[name=run_id]', { label: `${YR}-11` });
   await owner.click('button:has-text("Lägg på lönen")');
   await owner.locator('text=/2[\\s ]000 kr kvar av taket i år/').waitFor();
   await owner.selectOption('select[name=employee_id]', { label: 'Anna Andersson' });
   await owner.selectOption('select[name=kind]', 'wellness');
   await owner.fill('input[name=amount]', '2500');
-  await owner.selectOption('select[name=run_id]', { label: '2026-11' });
+  await owner.selectOption('select[name=run_id]', { label: `${YR}-11` });
   await owner.click('button:has-text("Lägg på lönen")');
   await owner.locator('text=/Friskvårdsbidrag ryms inte inom det skattefria taket: 2[\\s ]000 kr kvar/').waitFor();
   t = await text(owner);
@@ -357,7 +358,7 @@ const kvServer = http.createServer((req, res) => {
   await owner.click('form:has(select[name=kind]) button:has-text("Spara")');
   await owner.locator('text=Tidbanken är uppdaterad').waitFor();
   assert(mins(await bal()) === b0 + 600, 'efter rättning: ' + await bal());
-  await owner.selectOption('form:has-text("Betala ut sparad tid") select[name=run_id]', { label: '2026-11' });
+  await owner.selectOption('form:has-text("Betala ut sparad tid") select[name=run_id]', { label: `${YR}-11` });
   await owner.fill('form:has-text("Betala ut sparad tid") input[name=hours]', '2');
   await owner.click('button:has-text("Lägg på lönen")');
   await owner.locator('text=/Utbetalningen \\(.* kr\\) är lagd på lönen/').waitFor();

@@ -1,4 +1,5 @@
 // End-to-end: projektmodulen – projektplan, delmoment med fakturering, uppgifter med tid, kostnader och lönsamhet.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const log = (...a) => console.log('✔', ...a);
@@ -27,8 +28,8 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   await page.selectOption('select[name=billing]', 'fixed');
   await page.fill('input[name=hourly_rate]', '1000');
   await page.selectOption('select[name=manager_user_id]', { label: 'Ägare Testsson' });
-  await page.fill('input[name=start_date]', '2026-11-01');
-  await page.fill('input[name=end_date]', '2027-02-28');
+  await page.fill('input[name=start_date]', `${YR}-11-01`);
+  await page.fill('input[name=end_date]', `${YR + 1}-02-28`);
   await page.fill('input[name=budget_hours]', '40');
   await page.fill('input[name=budget_revenue]', '60000');
   await page.fill('input[name=internal_rate]', '500');
@@ -37,7 +38,7 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   const P = page.url().split('?')[0];
   log('projekt med plan och budget');
 
-  for (const [name, due, amount] of [['Design klar', '2026-12-15', '20000'], ['Lansering', '2027-02-15', '40000']]) {
+  for (const [name, due, amount] of [['Design klar', `${YR}-12-15`, '20000'], ['Lansering', `${YR + 1}-02-15`, '40000']]) {
     await page.fill('form:has(button:has-text("Lägg till")) input[placeholder="T.ex. Förstudie klar"]', name);
     await page.fill('form:has(input[placeholder="T.ex. Förstudie klar"]) input[name=due_date]', due);
     await page.fill('form:has(input[placeholder="T.ex. Förstudie klar"]) input[name=amount]', amount);

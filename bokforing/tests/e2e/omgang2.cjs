@@ -1,4 +1,5 @@
 // End-to-end: delbetalningar, förskottsfaktura som avräknas, periodiseringar, semesterlöneskuld, kvitto som läses av,
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // e-postsammandrag (inställning) och CSV-import av kunder och obetalda fakturor.
 const http = require('http');
 const { chromium } = require('playwright');
@@ -15,7 +16,7 @@ const claude = http.createServer((req, res) => {
   req.on('end', () => {
     const j = JSON.parse(body);
     res.writeHead(200, { 'Content-Type': 'application/json', 'request-id': 'req_test' });
-    const out = { merchant: 'Pressbyrån', date: '2026-11-12', total_amount: 89, vat_rate: 12, category: 'personal_fika', description: 'Kaffe och bullar till teamet' };
+    const out = { merchant: 'Pressbyrån', date: `${YR}-11-12`, total_amount: 89, vat_rate: 12, category: 'personal_fika', description: 'Kaffe och bullar till teamet' };
     res.end(JSON.stringify({ id: 'msg_r', type: 'message', role: 'assistant', model: j.model, stop_sequence: null, usage: { input_tokens: 800, output_tokens: 80 },
       content: [{ type: 'text', text: JSON.stringify(out) }], stop_reason: 'end_turn' }));
   });
@@ -24,7 +25,7 @@ const claude = http.createServer((req, res) => {
 async function invoice(page, B, customer, desc, price, opts = {}) {
   await page.goto(B + '/fakturor/ny');
   await page.selectOption('select[name=customer_id]', { label: customer });
-  await page.fill('input[name=invoice_date]', '2026-11-02');
+  await page.fill('input[name=invoice_date]', `${YR}-11-02`);
   if (opts.advance) await page.check('input[name=advance]');
   const row = page.locator('tbody tr').first();
   await row.locator('td:nth-child(1) input').fill(desc);
@@ -55,7 +56,7 @@ async function invoice(page, B, customer, desc, price, opts = {}) {
   await page.click('button:has-text("Bokför faktura")');
   await waitMsg(page, 'klar att skicka');
   assert(await page.inputValue('input[name=amount]') === '1250,00', 'standardbelopp är hela totalen');
-  await page.fill('input[name=date]', '2026-11-05');
+  await page.fill('input[name=date]', `${YR}-11-05`);
   await page.fill('input[name=amount]', '500');
   await page.click('button:has-text("Registrera inbetalning")');
   await waitMsg(page, 'Inbetalningen är bokförd');
@@ -63,7 +64,7 @@ async function invoice(page, B, customer, desc, price, opts = {}) {
   assert(t.includes('betalt 500,00 av 1 250,00') && t.includes('kvar 750,00'), 'delbetald: ' + t.slice(0, 900));
   assert(!t.includes('Kreditera hela fakturan'), 'delbetald faktura kan inte krediteras');
   assert(await page.inputValue('input[name=amount]') === '750,00', 'standardbelopp är det som återstår');
-  await page.fill('input[name=date]', '2026-11-10');
+  await page.fill('input[name=date]', `${YR}-11-10`);
   await page.click('button:has-text("Registrera inbetalning")');
   await page.locator('text=betalt 1 250,00 av 1 250,00').waitFor();
   t = await text(page);
@@ -76,7 +77,7 @@ async function invoice(page, B, customer, desc, price, opts = {}) {
   assert(t.includes('Förskottsfaktura'), 'förskottsmarkering');
   await page.click('button:has-text("Bokför faktura")');
   await waitMsg(page, 'klar att skicka');
-  await page.fill('input[name=date]', '2026-11-06');
+  await page.fill('input[name=date]', `${YR}-11-06`);
   await page.click('button:has-text("Registrera inbetalning")');
   await waitMsg(page, 'Inbetalningen är bokförd');
   const advNo = (await text(page)).match(/Faktura (\d+)/)[1];
@@ -103,26 +104,26 @@ async function invoice(page, B, customer, desc, price, opts = {}) {
   await page.selectOption('select[name=kind]', 'prepaid_expense');
   await page.fill('input[name=amount]', '12000');
   await page.fill('input[name=result_account]', '6310');
-  await page.fill('input[name=first_period]', '2026-09');
+  await page.fill('input[name=first_period]', `${YR}-09`);
   await page.fill('input[name=months]', '12');
-  await page.fill('input[name=transfer_date]', '2026-09-01');
+  await page.fill('input[name=transfer_date]', `${YR}-09-01`);
   await page.click('button:has-text("Lägg upp periodisering")');
   await waitMsg(page, 'Periodiseringen är upplagd');
-  await page.fill('input[name=period]', '2026-10');
+  await page.fill('input[name=period]', `${YR}-10`);
   await page.click('button:has-text("Bokför periodiseringar")');
   await waitMsg(page, 'Periodiseringar bokförda: 2 000,00 kr på 2 verifikationer');
   t = await text(page);
   assert(t.includes('Företagsförsäkring helår') && t.includes('10 000,00'), 'kvar efter två månader: ' + t.slice(0, 1200));
-  await page.fill('input[name=period]', '2026-10');
+  await page.fill('input[name=period]', `${YR}-10`);
   await page.click('button:has-text("Bokför periodiseringar")');
   await waitMsg(page, 'Inga periodiseringar att bokföra');
-  await page.goto(B + '/rapporter/huvudbok?account=1790&from=2026-01-01&to=2026-12-31');
+  await page.goto(B + `/rapporter/huvudbok?account=1790&from=${YR}-01-01&to=${YR}-12-31`);
   t = await text(page);
-  assert(t.includes('2026-10-31 Företagsförsäkring helår 1 000,00 10 000,00'), 'huvudbok 1790: ' + t.slice(0, 1200));
+  assert(t.includes(`${YR}-10-31 Företagsförsäkring helår 1 000,00 10 000,00`), 'huvudbok 1790: ' + t.slice(0, 1200));
   log('periodisering flyttas till 1790 och löses upp månadsvis, utan dubbelbokning');
 
   // ---- Semesterlöneskuld (förslaget visas) ----
-  await page.goto(B + '/periodiseringar?asof=2026-12-31');
+  await page.goto(B + `/periodiseringar?asof=${YR}-12-31`);
   t = await text(page);
   assert(t.includes('Semesterlöneskuld') && (/dagar kvar/i.test(t) || t.includes('Inga aktiva anställda')), 'semesterlöneskuld: ' + t.slice(-800));
   log('förslag på semesterlöneskuld per bokslutsdagen');
@@ -131,7 +132,7 @@ async function invoice(page, B, customer, desc, price, opts = {}) {
   await page.goto(B + '/kvitto');
   await page.setInputFiles('input[name=file]', { name: 'kvitto.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') });
   await page.locator('.receipt-read').waitFor();
-  assert(await page.inputValue('input[name=date]') === '2026-11-12', 'datum avläst');
+  assert(await page.inputValue('input[name=date]') === `${YR}-11-12`, 'datum avläst');
   assert(await page.inputValue('input[name=total]') === '89,00', 'belopp avläst');
   assert(await page.inputValue('select[name=vat_rate]') === '12', 'moms avläst');
   assert((await page.inputValue('input[name=description]')).includes('Pressbyrån'), 'beskrivning avläst');
@@ -167,7 +168,7 @@ async function invoice(page, B, customer, desc, price, opts = {}) {
   assert(t.includes('2 importerade, 1 fanns redan'), 'kundimport: ' + t.slice(0, 600));
 
   await page.selectOption('select[name=kind]', 'customer_invoices');
-  const fakturor = 'Fakturanr;Kund;Fakturadatum;Förfallodatum;Total;Restbelopp\n9001;Importkund Ett AB;2026-10-01;2026-10-31;2 000,00;1 500,00\n9002;Ny Kund Från Fil AB;15.10.2026;14.11.2026;800;800\n9003;Importkund Två AB;2026-10-01;2026-13-01;5;5\n';
+  const fakturor = `Fakturanr;Kund;Fakturadatum;Förfallodatum;Total;Restbelopp\n9001;Importkund Ett AB;${YR}-10-01;${YR}-10-31;2 000,00;1 500,00\n9002;Ny Kund Från Fil AB;15.10.${YR};14.11.${YR};800;800\n9003;Importkund Två AB;${YR}-10-01;${YR}-13-01;5;5\n`;
   await page.setInputFiles('input[name=file]', { name: 'fakturor.csv', mimeType: 'text/csv', buffer: Buffer.from(fakturor) });
   await page.locator('text=rader har fel').waitFor();
   t = await text(page);
@@ -181,7 +182,7 @@ async function invoice(page, B, customer, desc, price, opts = {}) {
   await page.click('a:has-text("9001")');
   t = await text(page);
   assert(t.includes('1 500,00'), 'importerad faktura: ' + t.slice(0, 800));
-  await page.fill('input[name=date]', '2026-11-15');
+  await page.fill('input[name=date]', `${YR}-11-15`);
   await page.click('button:has-text("Registrera inbetalning")');
   await waitMsg(page, 'Inbetalningen är bokförd');
   await page.click('li a:has-text("verifikation")');

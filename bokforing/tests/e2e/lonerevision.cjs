@@ -1,4 +1,5 @@
 // End-to-end: lönerevisionsmodulen – utrymme, förslag, godkännande, lönebesked, genomförande, retroaktiv lön och lönekartläggning.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // Körs efter flow.cjs (Anna Andersson 35 000 kr, lönekörning 2026-05 bokförd) och bank-hr.cjs.
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -29,8 +30,8 @@ const text = async (page) => {
   log('modulen aktiverad');
 
   await page.goto(M + '/ny');
-  await page.fill('input[name=name]', 'Lönerevision 2026');
-  await page.fill('input[name=effective_date]', '2026-05-01');
+  await page.fill('input[name=name]', `Lönerevision ${YR}`);
+  await page.fill('input[name=effective_date]', `${YR}-05-01`);
   await page.fill('input[name=budget_percent]', '3');
   await page.fill('textarea[name=criteria]', 'Ansvar, resultat och samarbete');
   await page.click('button:has-text("Skapa lönerevision")');
@@ -67,20 +68,20 @@ const text = async (page) => {
   log('genomförd: ny lön i lönen och retroaktiv lön 1 400 kr för maj');
 
   await page.goto(B + '/lon');
-  await page.fill('input[name=period]', '2026-12');
-  await page.fill('input[name=payment_date]', '2026-12-23');
+  await page.fill('input[name=period]', `${YR}-12`);
+  await page.fill('input[name=payment_date]', `${YR}-12-23`);
   await page.click('button:has-text("Ny lönekörning")');
   await page.waitForURL(/lon\/\d+\?ok/);
   await page.goto(R);
-  await page.selectOption('select[name=run_id]', { label: '2026-12' });
+  await page.selectOption('select[name=run_id]', { label: `${YR}-12` });
   await page.click('button:has-text("Lägg in retroaktiv lön")');
   await waitMsg(page, 'Retroaktiv lön är inlagd');
   await page.goto(B + '/lon');
-  await page.click('a:has-text("2026-12")');
+  await page.click(`a:has-text("${YR}-12")`);
   await page.waitForURL(/lon\/\d+/);
   t = await text(page);
-  assert(await page.locator('input[value="Retroaktiv lön från 2026-05-01 (lönerevision)"]').count() === 1 && t.includes('37 800,00'), 'retrorad i lönekörningen: ' + t.slice(0, 1500));
-  log('retroaktiv lön inlagd i lönekörningen 2026-12: bruttolön 36 400 + 1 400 = 37 800');
+  assert(await page.locator(`input[value="Retroaktiv lön från ${YR}-05-01 (lönerevision)"]`).count() === 1 && t.includes('37 800,00'), 'retrorad i lönekörningen: ' + t.slice(0, 1500));
+  log(`retroaktiv lön inlagd i lönekörningen ${YR}-12: bruttolön 36 400 + 1 400 = 37 800`);
 
   await page.goto(M);
   t = await text(page);

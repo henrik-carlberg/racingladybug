@@ -1,4 +1,5 @@
 // End-to-end: konteringsregler och inlärning i bankavstämningen, samt ROT- och RUT-avdrag med begäran och beslut.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const log = (...a) => console.log('✔', ...a);
@@ -26,7 +27,7 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
     return { status: res.status, json: await res.json() };
   };
   const balance = async (acc) => {
-    const r = await api('GET', '/reports/balances?from=2026-01-01&to=2026-12-31');
+    const r = await api('GET', `/reports/balances?from=${YR}-01-01&to=${YR}-12-31`);
     const rows = r.json.data ?? r.json.accounts ?? r.json;
     return rows.find((x) => x.account === acc) ?? { closing_balance: 0, change: 0 };
   };
@@ -44,8 +45,8 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
     await page.locator('tr:has-text("Företagskort") button:has-text("Importera")').click();
     await page.waitForURL(/ok=/);
   };
-  await importCsv('kort1.csv', ['2026-11-03;-499,00;KORTKÖP 261103 TELIA SVERIGE AB', '2026-11-04;-1250,00;KORTKÖP 261104 CIRCLE K', '2026-11-06;-1100,00;KORTKÖP 261106 CIRCLE K',
-    '2026-11-10;-980,00;KORTKÖP 261110 CIRCLE K', '2026-11-08;-95,00;AVGIFT FÖRETAGSPAKET']);
+  await importCsv('kort1.csv', [`${YR}-11-03;-499,00;KORTKÖP 261103 TELIA SVERIGE AB`, `${YR}-11-04;-1250,00;KORTKÖP 261104 CIRCLE K`, `${YR}-11-06;-1100,00;KORTKÖP 261106 CIRCLE K`,
+    `${YR}-11-10;-980,00;KORTKÖP 261110 CIRCLE K`, `${YR}-11-08;-95,00;AVGIFT FÖRETAGSPAKET`]);
 
   await page.goto(B + '/bank/regler');
   await page.click('button:has-text("Lägg till vanliga regler")');
@@ -98,7 +99,7 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   assert(r6212.change === 39920, 'Telia netto 399,20 på 6212: ' + JSON.stringify(r6212));
   log('alla kontoförslag bokförda på en gång: Telia 399,20 + moms 99,80');
 
-  await importCsv('kort2.csv', ['2026-11-15;-600,00;KORTKÖP 261115 CIRCLE K', '2026-11-16;-200,00;KORTKÖP 261116 ICA SUPERMARKET']);
+  await importCsv('kort2.csv', [`${YR}-11-15;-600,00;KORTKÖP 261115 CIRCLE K`, `${YR}-11-16;-200,00;KORTKÖP 261116 ICA SUPERMARKET`]);
   await page.goto(B + '/bank/avstamning');
   await page.click('button:has-text("Stäm av säkra matchningar automatiskt")');
   await waitMsg(page, 'stämdes av automatiskt');
@@ -113,7 +114,7 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   const cust = await api('POST', '/customers', { name: 'Eva Privat', address: 'Ekbacken 3', postal_code: '123 45', city: 'Stockholm' });
   await page.goto(B + '/fakturor/ny');
   await page.selectOption('select[name=customer_id]', { label: 'Eva Privat' });
-  await page.fill('input[name=invoice_date]', '2026-11-10');
+  await page.fill('input[name=invoice_date]', `${YR}-11-10`);
   await page.selectOption('select[name=reduction_type]', 'rot');
   const rows = page.locator('tbody tr');
   await rows.nth(0).locator('td').nth(0).locator('input').fill('Målning vardagsrum');
@@ -140,7 +141,7 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   assert((await balance(1513)).change === 187500, '1513 efter bokföring');
   log('ROT-faktura: 8 750 kr, avdrag 30 % av arbete 6 250 = 1 875 kr, kunden betalar 6 875 kr; 1 875 kr på 1513');
 
-  await page.fill('form:has(input[name=amount]) input[name=date]', '2026-11-12');
+  await page.fill('form:has(input[name=amount]) input[name=date]', `${YR}-11-12`);
   await page.click('button:has-text("Registrera inbetalning")');
   await waitMsg(page, 'betal');
   await page.goto(B);
@@ -148,7 +149,7 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   await page.goto(B + '/fakturor/rotrut');
   t = await text(page);
   assert(t.includes('Att begära (1)') && t.includes('19121212-1212') && t.includes('Målning och tapetsering') && t.includes('6 250,00') && t.includes('2 500,00') && t.includes('6 875,00')
-    && t.includes('1 875,00') && t.includes('Stockholm Ekbacken 1:23') && t.includes('2027-01-31'), 'underlag för begäran: ' + t.slice(0, 2500));
+    && t.includes('1 875,00') && t.includes('Stockholm Ekbacken 1:23') && t.includes(`${YR + 1}-01-31`), 'underlag för begäran: ' + t.slice(0, 2500));
   await page.click('button:has-text("Markera valda som begärda")');
   await waitMsg(page, '1 fakturor är markerade som begärda');
   await page.locator('tr:has-text("Eva Privat") button:has-text("Registrera beslut")').click();
@@ -157,13 +158,13 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   log('kunden betalar → begäran med alla uppgifter för e-tjänsten → beslut 1 875 kr till skattekontot, 1513 nollad');
 
   // ================= RUT, delvis beviljat =================
-  const rut = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: '2026-11-11', book: true, reduction_type: 'rut', buyer_pnr: '191212121212', work_type: 'Städning',
+  const rut = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: `${YR}-11-11`, book: true, reduction_type: 'rut', buyer_pnr: '191212121212', work_type: 'Städning',
     lines: [{ description: 'Storstädning', quantity: 4, unit: 'h', unit_price: 25000, vat_rate: 25, labor: true }] });
   assert(rut.status === 201 && rut.json.tax_reduction === 62500 && rut.json.total === 62500, 'RUT via API: ' + JSON.stringify(rut.json).slice(0, 400));
-  const bad = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: '2026-11-11', book: true, reduction_type: 'rot', buyer_pnr: '191212121212', work_type: 'Snickeri',
+  const bad = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: `${YR}-11-11`, book: true, reduction_type: 'rot', buyer_pnr: '191212121212', work_type: 'Snickeri',
     lines: [{ description: 'Snickeri', quantity: 1, unit: 'h', unit_price: 50000, vat_rate: 25, labor: true }] });
   assert(bad.status === 400 && bad.json.error.message.includes('fastighetsbeteckning'), 'ROT utan fastighet nekas: ' + JSON.stringify(bad.json));
-  await api('POST', `/invoices/${rut.json.id}/payments`, { date: '2026-11-13' });
+  await api('POST', `/invoices/${rut.json.id}/payments`, { date: `${YR}-11-13` });
   await page.goto(B + '/fakturor/rotrut');
   await page.click('button:has-text("Markera valda som begärda")');
   await waitMsg(page, 'markerade som begärda');

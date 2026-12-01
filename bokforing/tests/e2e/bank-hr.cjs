@@ -1,4 +1,5 @@
 // End-to-end: bankkoppling (mot en fejkad Enable Banking-server), bankavstämning, filimport,
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // e-signering och HR-modulen. Körs efter flow.cjs, api.cjs och passkey.cjs mot samma databas.
 // Servern startas med ENABLEBANKING_API_URL=http://localhost:3301, ENABLEBANKING_APP_ID=test-app och
 // ENABLEBANKING_PRIVATE_KEY = base64(PEM) för nyckeln vars publika del ges i EB_PUBLIC_KEY (base64 PEM).
@@ -51,7 +52,7 @@ const server = http.createServer((req, res) => {
       if (url.searchParams.get('continuation_key') === 'p2') return json(200, { transactions: mock.transactions.slice(half), continuation_key: null });
       return json(200, { transactions: mock.transactions.slice(0, half), continuation_key: 'p2' });
     }
-    if (url.pathname === '/accounts/acc-1/balances') return json(200, { balances: [{ name: 'Bokfört', balance_type: 'CLBD', balance_amount: { amount: '50000.00', currency: 'SEK' }, reference_date: '2026-06-30' }] });
+    if (url.pathname === '/accounts/acc-1/balances') return json(200, { balances: [{ name: 'Bokfört', balance_type: 'CLBD', balance_amount: { amount: '50000.00', currency: 'SEK' }, reference_date: `${YR}-06-30` }] });
     if (url.pathname === '/sessions/sess-1' && req.method === 'DELETE') { mock.deleted = true; return json(200, { message: 'OK' }); }
     json(404, { message: 'not found' });
   });
@@ -78,7 +79,7 @@ const pnr = (base9) => `19${base9.slice(0, 6)}-${base9.slice(6)}${luhn(base9)}`;
   await waitMsg(page, 'Kunden är sparad');
   await page.goto(B + '/fakturor/ny');
   await page.selectOption('select[name=customer_id]', { label: 'Bankkund AB' });
-  await page.fill('input[name=invoice_date]', '2026-06-01');
+  await page.fill('input[name=invoice_date]', `${YR}-06-01`);
   const r = page.locator('tbody tr').first();
   await r.locator('td:nth-child(1) input').fill('Rådgivning');
   await r.locator('td:nth-child(4) input').fill('5000');
@@ -90,9 +91,9 @@ const pnr = (base9) => `19${base9.slice(0, 6)}-${base9.slice(6)}${luhn(base9)}`;
   const ocr = (await page.locator('td.mono').first().textContent()).trim();
   await page.goto(B + '/leverantorsfakturor/ny');
   await page.selectOption('select[name=supplier_id]', { label: 'Hyresvärden AB' });
-  await page.fill('input[name=invoice_number]', 'H-2026-06');
-  await page.fill('input[name=invoice_date]', '2026-06-01');
-  await page.fill('input[name=due_date]', '2026-06-30');
+  await page.fill('input[name=invoice_number]', `H-${YR}-06`);
+  await page.fill('input[name=invoice_date]', `${YR}-06-01`);
+  await page.fill('input[name=due_date]', `${YR}-06-30`);
   await page.fill('input[name=payment_reference]', '87654321');
   await page.fill('input[name=total]', '8000');
   await page.click('button:has-text("25 % moms")');
@@ -102,11 +103,11 @@ const pnr = (base9) => `19${base9.slice(0, 6)}-${base9.slice(6)}${luhn(base9)}`;
   log('faktura', ocr, 'och leverantörsfaktura (ej attesterad) skapade');
 
   mock.transactions = [
-    { entry_reference: 'T1', transaction_amount: { amount: '6250.00', currency: 'SEK' }, credit_debit_indicator: 'CRDT', status: 'BOOK', booking_date: '2026-06-20', debtor: { name: 'Bankkund AB' }, remittance_information: [`OCR ${ocr}`] },
-    { entry_reference: 'T2', transaction_amount: { amount: '8000.00', currency: 'SEK' }, credit_debit_indicator: 'DBIT', status: 'BOOK', booking_date: '2026-06-29', creditor: { name: 'Hyresvärden AB' }, reference_number: '87654321' },
-    { entry_reference: 'T3', transaction_amount: { amount: '125.00', currency: 'SEK' }, credit_debit_indicator: 'DBIT', status: 'BOOK', booking_date: '2026-06-30', creditor: { name: 'Testbanken' }, remittance_information: ['Bankavgift juni'] },
-    { entry_reference: 'T4', transaction_amount: { amount: '500.00', currency: 'SEK' }, credit_debit_indicator: 'CRDT', status: 'BOOK', booking_date: '2026-06-30', remittance_information: ['Överföring från sparkonto'] },
-    { entry_reference: 'T5', transaction_amount: { amount: '99.00', currency: 'SEK' }, credit_debit_indicator: 'DBIT', status: 'PDNG', booking_date: '2026-07-01' },
+    { entry_reference: 'T1', transaction_amount: { amount: '6250.00', currency: 'SEK' }, credit_debit_indicator: 'CRDT', status: 'BOOK', booking_date: `${YR}-06-20`, debtor: { name: 'Bankkund AB' }, remittance_information: [`OCR ${ocr}`] },
+    { entry_reference: 'T2', transaction_amount: { amount: '8000.00', currency: 'SEK' }, credit_debit_indicator: 'DBIT', status: 'BOOK', booking_date: `${YR}-06-29`, creditor: { name: 'Hyresvärden AB' }, reference_number: '87654321' },
+    { entry_reference: 'T3', transaction_amount: { amount: '125.00', currency: 'SEK' }, credit_debit_indicator: 'DBIT', status: 'BOOK', booking_date: `${YR}-06-30`, creditor: { name: 'Testbanken' }, remittance_information: ['Bankavgift juni'] },
+    { entry_reference: 'T4', transaction_amount: { amount: '500.00', currency: 'SEK' }, credit_debit_indicator: 'CRDT', status: 'BOOK', booking_date: `${YR}-06-30`, remittance_information: ['Överföring från sparkonto'] },
+    { entry_reference: 'T5', transaction_amount: { amount: '99.00', currency: 'SEK' }, credit_debit_indicator: 'DBIT', status: 'PDNG', booking_date: `${YR}-07-01` },
   ];
 
   // ---- Koppla bank (Open Banking) ----
@@ -164,7 +165,7 @@ const pnr = (base9) => `19${base9.slice(0, 6)}-${base9.slice(6)}${luhn(base9)}`;
   await page.fill('form:has(button:has-text("Lägg till")) input[name=ledger_account]', '1940');
   await page.click('form:has(button:has-text("Lägg till")) button');
   await waitMsg(page, 'Bankkontot är tillagt');
-  const camt = `<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="SEK">250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-06-30</Dt></BookgDt><AcctSvcrRef>R-55</AcctSvcrRef><NtryDtls><TxDtls><RmtInf><Ustrd>Ränta</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`;
+  const camt = `<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="SEK">250.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>${YR}-06-30</Dt></BookgDt><AcctSvcrRef>R-55</AcctSvcrRef><NtryDtls><TxDtls><RmtInf><Ustrd>Ränta</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`;
   const row = page.locator('tr:has-text("Sparkonto")');
   await row.locator('input[type=file]').setInputFiles({ name: 'kontoutdrag.xml', mimeType: 'application/xml', buffer: Buffer.from(camt) });
   await row.locator('button:has-text("Importera")').click();
@@ -194,7 +195,7 @@ const pnr = (base9) => `19${base9.slice(0, 6)}-${base9.slice(6)}${luhn(base9)}`;
   await page.fill('input[name=email]', 'bertil@example.com');
   await page.fill('input[name=title]', 'Ekonomiassistent');
   await page.fill('input[name=department]', 'Ekonomi');
-  await page.fill('input[name=employment_start]', '2026-12-01');
+  await page.fill('input[name=employment_start]', `${YR}-12-01`);
   await page.selectOption('select[name=employment_type]', 'provanstallning');
   await page.fill('input[name=monthly_salary]', '38000');
   await page.click('button:has-text("Starta onboarding")');
@@ -257,7 +258,7 @@ const pnr = (base9) => `19${base9.slice(0, 6)}-${base9.slice(6)}${luhn(base9)}`;
   // ---- Förflyttning ----
   await page.goto(B + '/m/hr/ny/forflyttning');
   await page.selectOption('select[name=employee_id]', { label: 'Bertil Berg – Ekonomiassistent' });
-  await page.fill('input[name=effective_date]', '2027-01-01');
+  await page.fill('input[name=effective_date]', `${YR + 1}-01-01`);
   await page.fill('input[name=new_title]', 'Redovisningsekonom');
   await page.fill('input[name=new_monthly_salary]', '42000');
   await page.click('button:has-text("Starta förflyttning")');
@@ -275,7 +276,7 @@ const pnr = (base9) => `19${base9.slice(0, 6)}-${base9.slice(6)}${luhn(base9)}`;
   // ---- Offboarding ----
   await page.goto(B + '/m/hr/ny/offboarding');
   await page.selectOption('select[name=employee_id]', { label: 'Bertil Berg' });
-  await page.fill('input[name=last_day]', '2027-03-31');
+  await page.fill('input[name=last_day]', `${YR + 1}-03-31`);
   await page.selectOption('select[name=reason]', 'egen');
   await page.click('button:has-text("Starta offboarding")');
   await waitMsg(page, 'Offboarding startad');
@@ -283,7 +284,7 @@ const pnr = (base9) => `19${base9.slice(0, 6)}-${base9.slice(6)}${luhn(base9)}`;
   await page.click('button:has-text("Slutför offboarding")');
   await waitMsg(page, 'Processen är slutförd');
   await page.goto(B + '/m/hr');
-  assert(await page.locator('tr:has-text("Bertil Berg") >> text=2026-12-01 – 2027-03-31').count(), 'sista anställningsdag');
+  assert(await page.locator(`tr:has-text("Bertil Berg") >> text=${YR}-12-01 – ${YR + 1}-03-31`).count(), 'sista anställningsdag');
   log('offboarding: sista anställningsdag överförd');
 
   // ---- API: dokument och HR ----
