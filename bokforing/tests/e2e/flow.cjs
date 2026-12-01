@@ -116,7 +116,8 @@ async function expectNoError(page, step) {
   await page.fill('input[name=tables]', '32');
   await page.click('button:has-text("Hämta från Skatteverket")');
   await page.waitForURL(/(ok|error)=/, { timeout: 60000 });
-  await expectNoError(page, 'skattetabell');
+  // Provkörning med framflyttad klocka (E2E_OFFLINE_TAXTABLES=1): Skatteverkets tjänst går inte att nå, tabellen är inlagd i förväg
+  if (process.env.E2E_OFFLINE_TAXTABLES !== '1') await expectNoError(page, 'skattetabell');
   log('skattetabell 32 hämtad');
   await page.goto(B + '/lon/anstallda');
   await page.fill('input[name=first_name]', 'Anna');

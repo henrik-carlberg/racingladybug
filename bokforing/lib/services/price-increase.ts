@@ -58,7 +58,7 @@ export async function apply(actor: Actor, id: number) {
     if (p.status !== 'planned') throw new ConflictError('Prishöjningen är redan genomförd eller avbruten');
     if (p.effective_date > today()) throw new ConflictError(`Prishöjningen gäller från ${p.effective_date}`);
     const f = 1 + p.pct / 100, rk = p.round_kr;
-    const rnd = (col: ReturnType<typeof sql>) => (rk ? sql`round(${col} * ${f} / 100) * 100` : sql`round(${col} * ${f})`);
+    const rnd = (col: ReturnType<typeof sql>) => (rk ? sql`round(${col} * ${f}::numeric / 100) * 100` : sql`round(${col} * ${f}::numeric)`);
     let n = 0;
     if (p.products && (await has('inv_products'))) n += (await tx`UPDATE inv_products SET sales_price = ${rnd(sql`sales_price`)} WHERE company_id = ${actor.companyId} AND active AND sales_price > 0`).count;
     if (p.agreements) n += (await tx`UPDATE price_agreements SET net_price = ${rnd(sql`net_price`)} WHERE company_id = ${actor.companyId} AND net_price IS NOT NULL AND (valid_to IS NULL OR valid_to >= ${today()})`).count;

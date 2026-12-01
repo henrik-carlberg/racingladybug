@@ -167,6 +167,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   }
   await owner.goto(AC + '/anlaggningar/inventering');
   for (const [n, tag, loc] of [['Skrivbord', 'INV-1', 'Kontoret'], ['Projektor', 'INV-2', 'Konferensrummet'], ['Laptop', 'INV-3', 'Hemma hos Anna']]) {
+    await owner.goto(AC + '/anlaggningar/inventering');
     const f = owner.locator(`table.ac-assets tr[data-name="${n}"] form`);
     await f.locator('input[name=tag]').fill(tag); await f.locator('input[name=location]').fill(loc); await f.locator('button').click(); await owner.locator('text=Uppgifterna är sparade').waitFor();
   }
