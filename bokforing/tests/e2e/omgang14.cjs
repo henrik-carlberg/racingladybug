@@ -43,7 +43,8 @@ const creditServer = http.createServer((req, res) => {
   const B = `${BASE}/c/1`;
   let t;
   const nb = (s) => s.replace(/[\s  ]/g, '');
-  const next = (() => { const d = new Date(); d.setUTCMonth(d.getUTCMonth() + 1, 1); return d.toISOString().slice(0, 7); })();
+  // Nästa månad, men inom innevarande år (i december finns varken räkenskapsår eller årsavgift för januari)
+  const next = (() => { const d = new Date(); const y = d.getUTCFullYear(); d.setUTCMonth(d.getUTCMonth() + 1, 1); return d.getUTCFullYear() === y ? d.toISOString().slice(0, 7) : `${y}-12`; })();
 
   // ================= Del 1: bostadsrättsföreningar =================
   await owner.goto(B + '/brf');
