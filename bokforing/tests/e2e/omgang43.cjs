@@ -122,6 +122,20 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   if (!(await text(owner)).includes('Fyllnadsinbetalningar bokförda hittills: 20 000,00')) throw new Error('skatteprognos: bokförd inbetalning');
   log('Del 1: skatteprognos mot preliminärskatt, fyllnadsinbetalning i två steg och bokförd inbetalning');
 
+  // ── Del 2: rörelsekapital ──
+  const WC = await newCompany('Rörelsekapital AB', '560320000');
+  const pme = (() => { const d = new Date(); d.setDate(0); return d.toLocaleDateString('sv-SE'); })(); // föregående månads sista dag
+  if (Number(pme.slice(0, 4)) < YEAR) await addFy(WC, YEAR - 1);
+  await voucher(WC, 'Kundfaktura', [[1510, 125000], [3001, -100000], [2611, -25000]], pme);
+  await voucher(WC, 'Leverantörsfaktura', [[4010, 40000], [2641, 10000], [2440, -50000]], pme);
+  await voucher(WC, 'Lagerinköp', [[1460, 20000], [1930, -20000]], pme);
+  await owner.goto(WC + '/rapporter/rorelsekapital');
+  const wc = async (c) => num(await owner.locator(`.wc-${c}`).innerText());
+  if ((await wc('dso')) !== 365 || (await wc('dio')) !== 182.5 || (await wc('dpo')) !== 365 || (await wc('ccc')) !== 182.5 || (await wc('tied')) !== 95000) throw new Error('rörelsekapital: ' + [await wc('dso'), await wc('dio'), await wc('dpo'), await wc('ccc'), await wc('tied')].join(' '));
+  await owner.goto(WC + '/rapporter/rorelsekapital?dso=73&dio=0&dpo=0');
+  if (num(await owner.locator('.wc-release-total').innerText()) !== 25000) throw new Error('rörelsekapital: frigjort kapital ' + await owner.locator('.wc-release').innerText());
+  log('Del 2: rörelsekapital med kundkredit, lager, leverantörskredit, kassacykel och frigjort kapital');
+
   //@@NEXT@@
   await browser.close(); mailServer.close(); viesServer.close();
   console.log('Omgång 43: alla steg gick igenom');

@@ -16,3 +16,16 @@ describe('Skatteprognos och fyllnadsinbetalning', () => {
     expect(topUp({ tax: 100, paid: 200, fyEnd: '2026-12-31', lowRatePct: 3 }).payments).toEqual([]);
   });
 });
+
+import { metrics, release } from '@/lib/working-capital';
+describe('Rörelsekapital', () => {
+  const p = { month: '2026-11', receivables: 12500000, inventory: 2000000, payables: 5000000, revenue12: 10000000, cogs12: 4000000, purchases12: 4000000 };
+  it('dagar och kassacykel', () => {
+    expect(metrics(p)).toMatchObject({ dso: 365, dio: 182.5, dpo: 365, ccc: 182.5, tied: 9500000 });
+    expect(metrics({ ...p, revenue12: 0, cogs12: 0, purchases12: 0 })).toMatchObject({ dso: null, dio: null, dpo: null, ccc: null });
+  });
+  it('frigjort kapital', () => {
+    expect(release(p, { dso: 73, dio: 0, dpo: 0 })).toEqual({ dso: 2500000, dio: 0, dpo: 0, total: 2500000 });
+    expect(release(p, { dso: 0, dio: 73, dpo: 73 }).total).toBe(800000 + 1000000);
+  });
+});

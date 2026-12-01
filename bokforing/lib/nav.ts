@@ -159,6 +159,7 @@ export function buildNav(o: {
       { path: '/koncerninternt', label: 'Koncerninterna flöden', perm: 'ledger', hint: 'Speglade fakturor, mellanhavanden och koncernavgifter' },
       { path: '/klimat', label: 'Klimatbokföring', perm: 'ledger', hint: 'Utsläpp ur bokföringen per scope' },
       { path: '/rapporter', label: 'Resultat & balans' },
+      { path: '/rapporter/rorelsekapital', label: 'Rörelsekapital', perm: 'ledger', hint: 'Kundkredit, lager, leverantörskredit och kassacykel månad för månad, och vad som kan frigöras' },
       { path: '/rapporter/budget', label: 'Budget' },
       { path: '/rapporter/budget/uppfoljning', label: 'Budgetuppföljning', perm: 'ledger', hint: 'Avvikelser mot budget per månad med förklaring, åtgärd och ansvarig' },
       { path: '/scenarier', label: 'Scenarioplanering', perm: 'ledger', hint: 'Tänk om-scenarier för resultat och kassa' },
