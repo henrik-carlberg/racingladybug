@@ -208,8 +208,8 @@ const creditServer = http.createServer((req, res) => {
   await owner.locator('text=0 leasingavgifter är bokförda').waitFor();
   assert((await owner.locator('tr.lease-row:has-text("Volvo") .booked').innerText()) === `${MONTH} av 36`, 'bokförda');
   // Årets kostnad räknas t.o.m. i dag: avgifter som förfaller senare i innevarande månad (den 10:e och 15:e) är inte med ännu
-  const dom = Number(day(0).slice(8, 10));
-  const yc = 4500 * (MONTH - (dom < 15 ? 1 : 0)) + 10000 * (MONTH - (dom < 10 ? 1 : 0));
+  const dayOfMonth = Number(day(0).slice(8, 10));
+  const yc = 4500 * (MONTH - (dayOfMonth < 15 ? 1 : 0)) + 10000 * (MONTH - (dayOfMonth < 10 ? 1 : 0));
   assert(nb(await owner.locator('.lease-cost').innerText()) === nb(yc.toLocaleString('sv-SE') + ',00'), 'årets kostnad');
   const left = (months, start) => { let w1 = 0, w5 = 0; for (let n = 1; n <= months; n++) { const ahead = (start - 1 + n - 1) - (MONTH - 1); if (ahead <= 0) continue; if (ahead <= 12) w1++; else if (ahead <= 60) w5++; } return [w1, w5]; };
   const [c1, c5] = left(36, 1), [g1, g5] = left(48, 1);
