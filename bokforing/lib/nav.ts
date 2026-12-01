@@ -92,6 +92,7 @@ export function buildNav(o: {
       { path: '/finansiering/kovenanter', label: 'Lånevillkor och kovenanter', perm: 'ledger', hint: 'Bankens finansiella villkor mot bokföringen, trend och kovenantintyg' },
       { path: '/vardepapper', label: 'Värdepapper och placeringar', perm: 'ledger', hint: 'Aktier, fonder och kryptotillgångar med värdering och skatt' },
       { path: '/skatt', label: 'Skatteplanering', perm: 'ledger', hint: 'Prognos för skattekontot, preliminärskatt och bokslutsdispositioner' },
+      { path: '/skatt/prognos', label: 'Skatteprognos', perm: 'ledger', hint: 'Årets bolagsskatt mot debiterad preliminärskatt och fyllnadsinbetalning' },
     ]) },
     { id: 'lon', label: t('Lön och personal'), icon: 'users', items: items([
       { path: '/lon', label: 'Lönekörningar', perm: 'payroll', hint: 'Betala ut lön och skapa AGI' },
