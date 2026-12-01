@@ -51,6 +51,7 @@ export async function setRequired(actor: Actor, account: number, on: boolean) {
   if (!Number.isInteger(account) || account < 1000 || account > 2999) throw new ValidationError('Välj ett balanskonto');
   if (on) await sql`INSERT INTO account_spec_accounts (company_id, account) VALUES (${actor.companyId}, ${account}) ON CONFLICT DO NOTHING`;
   else await sql`DELETE FROM account_spec_accounts WHERE company_id = ${actor.companyId} AND account = ${account}`;
+  await auditBy(sql, actor, on ? 'spec_required' : 'spec_not_required', 'account_spec', account);
 }
 
 async function specFor(tx: typeof sql, actor: Actor, account: number, period: string) {

@@ -6,6 +6,7 @@ import { mailConfigured, sendMail } from '@/lib/server/mail';
 import { today } from '@/lib/format';
 import { effect, notice, raise } from '@/lib/price-increase';
 import { hasPermission } from '@/lib/permissions';
+import { isModuleEnabled } from '@/lib/modules/enabled';
 import type { Actor } from './actor';
 import { str } from './input';
 
@@ -60,7 +61,15 @@ export async function apply(actor: Actor, id: number) {
     const f = 1 + p.pct / 100, rk = p.round_kr;
     const rnd = (col: ReturnType<typeof sql>) => (rk ? sql`round(${col} * ${f}::numeric / 100) * 100` : sql`round(${col} * ${f}::numeric)`);
     let n = 0;
-    if (p.products && (await has('inv_products'))) n += (await tx`UPDATE inv_products SET sales_price = ${rnd(sql`sales_price`)} WHERE company_id = ${actor.companyId} AND active AND sales_price > 0`).count;
+    // Artikelpriser ändras annars bara med inköpsbehörighet i lagermodulen – samma krav här
+    let productsOk = false;
+    if (p.products && (await has('inv_products'))) {
+      const [m] = await tx<{ role: string; permissions: string[] | null }[]>`SELECT role, permissions FROM memberships WHERE company_id = ${actor.companyId} AND user_id = ${actor.userId}`;
+      if (!m || !hasPermission(m.role, m.permissions, 'purchasing')) throw new ConflictError('Höjning av artikelpriser kräver behörighet för inköp – avmarkera artiklar eller be någon med den behörigheten');
+      if (!(await isModuleEnabled(actor.companyId, 'lager'))) throw new ConflictError('Lagermodulen är inte aktiverad – avmarkera artiklar');
+      productsOk = true;
+    }
+    if (productsOk) n += (await tx`UPDATE inv_products SET sales_price = ${rnd(sql`sales_price`)} WHERE company_id = ${actor.companyId} AND active AND sales_price > 0`).count;
     if (p.agreements) n += (await tx`UPDATE price_agreements SET net_price = ${rnd(sql`net_price`)} WHERE company_id = ${actor.companyId} AND net_price IS NOT NULL AND (valid_to IS NULL OR valid_to >= ${today()})`).count;
     if (p.contracts && (await has('avt_lines'))) n += (await tx`UPDATE avt_lines l SET unit_price = ${rnd(sql`l.unit_price`)} FROM avt_contracts a WHERE a.id = l.contract_id AND a.company_id = ${actor.companyId} AND a.status = 'active'`).count;
     await tx`UPDATE price_increases SET status = 'applied', applied_at = now(), changed = ${n} WHERE id = ${id}`;

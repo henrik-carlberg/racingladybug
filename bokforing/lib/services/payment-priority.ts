@@ -73,6 +73,6 @@ export async function answer(actor: Actor, id: number, agreed: boolean) {
     if (!d) throw new NotFoundError('Förfrågan');
     await tx`UPDATE payment_deferrals SET status = ${agreed ? 'agreed' : 'declined'} WHERE id = ${id}`;
     if (agreed) await tx`UPDATE supplier_invoices SET due_date = ${d.proposed_due} WHERE id = ${d.supplier_invoice_id} AND company_id = ${actor.companyId} AND status IN ('booked', 'approved')`;
-    await auditBy(tx, actor, agreed ? 'agreed' : 'declined', 'payment_deferral', id);
+    await auditBy(tx, actor, agreed ? 'agreed' : 'declined', 'payment_deferral', id, { invoice: d.supplier_invoice_id, newDue: agreed ? d.proposed_due : null });
   });
 }
