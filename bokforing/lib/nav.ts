@@ -88,6 +88,7 @@ export function buildNav(o: {
       { path: '/valutaexponering', label: 'Valutaexponering', perm: 'ledger', hint: 'Nettoexponering per valuta, säkrad andel och känslighet för kursändringar' },
       { path: '/ranteswappar', label: 'Räntesäkring', perm: 'ledger', hint: 'Ränteswappar mot lån, avräkning mot räntekostnaden, effektiv ränta och marknadsvärde i not' },
       { path: '/finansiering', label: 'Lån och finansiering', perm: 'ledger', hint: 'Amorteringsplaner, krediter och factoring' },
+      { path: '/finansiering/kovenanter', label: 'Lånevillkor och kovenanter', perm: 'ledger', hint: 'Bankens finansiella villkor mot bokföringen, trend och kovenantintyg' },
       { path: '/vardepapper', label: 'Värdepapper och placeringar', perm: 'ledger', hint: 'Aktier, fonder och kryptotillgångar med värdering och skatt' },
       { path: '/skatt', label: 'Skatteplanering', perm: 'ledger', hint: 'Prognos för skattekontot, preliminärskatt och bokslutsdispositioner' },
     ]) },
