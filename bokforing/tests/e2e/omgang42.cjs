@@ -161,6 +161,41 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   if (num(await r2.locator('td').nth(8).innerText()) !== num(await r2.locator('.hp-month-total').innerText())) throw new Error('personalplan: budgeten ska motsvara planen');
   log('Del 2: personalplanering med nyanställning, avgång och lönerevision, kostnad och överföring till budget');
 
+  // ── Del 3: verifikationsmallar och återkommande verifikationer ──
+  const VT = await newCompany('Mallbolaget AB', '560230000');
+  const newTpl = async (o) => {
+    await owner.goto(VT + '/verifikationer/mallar');
+    const f = owner.locator('form:has(button:has-text("Spara mall"))');
+    await f.locator('input[name=name]').fill(o.name); await f.locator('input[name=description]').fill(o.desc); await f.locator('select[name=mode]').selectOption(o.mode);
+    for (let i = 0; i < o.lines.length; i++) { await f.locator(`input[name=account_${i}]`).fill(String(o.lines[i][0])); await f.locator(`input[name=amount_${i}]`).fill(String(o.lines[i][1])); }
+    await f.locator('select[name=frequency]').selectOption(o.freq); await f.locator('input[name=next_date]').fill(o.first);
+    if (o.base) await f.locator('input[name=base_amount]').fill(o.base);
+    if (o.auto) await f.locator('input[name=auto_book]').check();
+    await f.locator('button').click(); await owner.locator('text=Mallen är sparad').waitFor();
+  };
+  await newTpl({ name: 'Hyra', desc: 'Lokalhyra', mode: 'fixed', lines: [[5010, 15000], [1930, -15000]], freq: 'monthly', first: day(40) });
+  await newTpl({ name: 'Telefoni', desc: 'Telefonabonnemang', mode: 'percent', lines: [[6212, 80], [2641, 20], [2440, -100]], freq: 'monthly', first: day(3), base: '1000', auto: true });
+  const cron = await fetch(`${BASE}/api/cron/daily`, { headers: { Authorization: 'Bearer testcron' } });
+  if (cron.status !== 200) throw new Error('mallar: dagligt jobb ' + cron.status);
+  await owner.goto(VT + '/verifikationer/mallar');
+  if ((await owner.locator('tr.vt-run[data-name="Hyra"]').count()) !== 2) throw new Error('mallar: två hyresutkast väntades ' + (await text(owner)).slice(0, 600));
+  if ((await owner.locator('table.vt-history tr[data-status="booked"]').count()) !== 1) throw new Error('mallar: telefonin ska vara bokförd automatiskt');
+  await owner.goto(VT); if (!(await text(owner)).includes('Återkommande verifikationer att bekräfta')) throw new Error('mallar: att göra-listan');
+  await owner.goto(VT + '/verifikationer/mallar');
+  await owner.locator('tr.vt-run[data-name="Hyra"] button:has-text("Bokför")').first().click(); await owner.locator('text=Verifikationen är bokförd').waitFor();
+  await owner.locator('tr.vt-run[data-name="Hyra"] button:has-text("Hoppa över")').first().click(); await owner.locator('text=Tillfället är hoppat över').waitFor();
+  if (await owner.locator('tr.vt-run').count()) throw new Error('mallar: inga utkast kvar');
+  await owner.locator('table.vt-history a').first().click(); await owner.waitForURL(/verifikationer\/\d+/);
+  const vtv = await text(owner);
+  if (!(vtv.includes('Telefonabonnemang') || vtv.includes('Lokalhyra'))) throw new Error('mallar: verifikationen');
+  await owner.fill('form.vt-save input[name=name]', 'Kopia av verifikation'); await owner.click('form.vt-save button'); await owner.locator('text=Mallen är sparad').waitFor();
+  await owner.locator('section.vt-template[data-name="Kopia av verifikation"]').waitFor();
+  await owner.locator('section.vt-template[data-name="Telefoni"] input[name=base_amount]').first().fill('500');
+  await owner.locator('section.vt-template[data-name="Telefoni"] button:has-text("Bokför nu")').click(); await owner.waitForURL(/verifikationer\/\d+\?ok/);
+  const tel = await text(owner);
+  if (!tel.includes('400,00') || !tel.includes('100,00') || !tel.includes('500,00')) throw new Error('mallar: procentmall på 500 kr ' + tel.slice(0, 600));
+  log('Del 3: verifikationsmallar, återkommande utkast och automatisk bokföring, bekräfta, hoppa över och mall från verifikation');
+
   //@@NEXT@@
   await browser.close(); mailServer.close(); viesServer.close();
   console.log('Omgång 42: alla steg gick igenom');

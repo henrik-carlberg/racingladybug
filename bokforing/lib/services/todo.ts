@@ -15,6 +15,7 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const [c] = await sql<Record<string, number | boolean>[]>`
     SELECT
       (SELECT count(*)::int FROM supplier_invoices WHERE company_id = ${companyId} AND status = 'booked') AS attest,
+      (SELECT count(*)::int FROM voucher_template_runs WHERE company_id = ${companyId} AND status = 'pending') AS template_runs,
       (SELECT count(*)::int FROM continuity_plans p WHERE p.company_id = ${companyId} AND p.reviewed_on IS NOT NULL AND p.reviewed_on < ${addDays(t, -365)}::date) AS continuity,
       (SELECT count(*)::int FROM kpi_alert_events e JOIN kpi_alerts a ON a.id = e.alert_id WHERE e.company_id = ${companyId} AND e.cleared_at IS NULL AND a.active) AS kpi_alerts,
       (SELECT count(*)::int FROM invoices WHERE company_id = ${companyId} AND reduction_status = 'to_request') AS rotrut,
@@ -45,6 +46,7 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     n('integrity') > 0 && { key: 'integrity', title: 'Integritetskontrollen hittade avvikelser i bokföringen', count: n('integrity'), href: `${b}/installningar/integritet`, level: 'danger' },
     deadlines.some((d) => d.status === 'overdue') && { key: 'deadline', title: 'Försenade deadlines', count: deadlines.filter((d) => d.status === 'overdue').length, href: `${b}/deadlines`, level: 'danger' },
     opts.owner && n('continuity') > 0 && { key: 'continuity', title: 'Kontinuitetsplanen behöver gås igenom (mer än ett år sedan)', count: 1, href: `${b}/kontinuitetsplan`, level: 'warn' },
+    n('template_runs') > 0 && { key: 'template_runs', title: 'Återkommande verifikationer att bekräfta', count: n('template_runs'), href: `${b}/verifikationer/mallar`, level: 'warn' },
     cov.breach > 0 && { key: 'covenant_breach', title: 'Lånevillkor som inte är uppfyllda – kontakta banken', count: cov.breach, href: `${b}/finansiering/kovenanter`, level: 'danger' },
     cov.warning > 0 && { key: 'covenant_warning', title: 'Lånevillkor nära gränsen', count: cov.warning, href: `${b}/finansiering/kovenanter`, level: 'warn' },
     n('kpi_alerts') > 0 && { key: 'kpi_alerts', title: 'Nyckeltal utanför dina gränser', count: n('kpi_alerts'), href: `${b}/nyckeltal/larm`, level: 'warn' },

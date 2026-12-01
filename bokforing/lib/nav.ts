@@ -173,6 +173,7 @@ export function buildNav(o: {
     { id: 'bok', label: t('Bokföring'), icon: 'ledger', items: items([
       { path: '/verifikationer', label: 'Verifikationer', perm: 'ledger' },
       { path: '/verifikationer/ny', label: 'Ny verifikation', perm: 'ledger' },
+      { path: '/verifikationer/mallar', label: 'Verifikationsmallar', perm: 'ledger', hint: 'Mallar och återkommande verifikationer – hyra, avskrivningar, periodiseringar' },
       { path: '/bokslut', label: 'Bokslut & deklaration', perm: 'ledger' },
       { path: '/revision', label: 'Revision', perm: 'ledger', hint: 'Revisorns stickprov och anmärkningar' },
       { path: '/anlaggningar', label: 'Anläggningsregister' },

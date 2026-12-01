@@ -39,3 +39,21 @@ describe('Personalplanering', () => {
     expect(salaries(['2027-01'], staff, [{ id: 3, kind: 'leave', employee_id: 2, title: '', amount: 0, month: '2027-01' }])[0].headcount).toBe(1);
   });
 });
+
+import { linesFor, nextDate, validate } from '@/lib/voucher-templates';
+describe('Verifikationsmallar', () => {
+  it('validering och rader', () => {
+    expect(validate('fixed', [{ account: 5010, amount: 100 }, { account: 1930, amount: -100 }])).toBeNull();
+    expect(validate('fixed', [{ account: 5010, amount: 100 }, { account: 1930, amount: -90 }])).toMatch(/lika stora/);
+    expect(validate('percent', [{ account: 6212, amount: 80 }, { account: 2641, amount: 20 }, { account: 2440, amount: -100 }])).toBeNull();
+    expect(linesFor('percent', [{ account: 6212, amount: 80 }, { account: 2641, amount: 20 }, { account: 2440, amount: -100 }], 100000)).toEqual([{ account: 6212, amount: 80000 }, { account: 2641, amount: 20000 }, { account: 2440, amount: -100000 }]);
+    const r = linesFor('percent', [{ account: 1, amount: 33.33 }, { account: 2, amount: 66.67 }, { account: 3, amount: -100 }], 1001);
+    expect(r.reduce((s, l) => s + l.amount, 0)).toBe(0);
+  });
+  it('nästa datum', () => {
+    expect(nextDate('2026-01-31', 'monthly')).toBe('2026-02-28');
+    expect(nextDate('2026-11-30', 'quarterly')).toBe('2027-02-28');
+    expect(nextDate('2026-03-15', 'yearly')).toBe('2027-03-15');
+    expect(nextDate('2026-03-15', 'none')).toBeNull();
+  });
+});
