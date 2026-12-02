@@ -166,7 +166,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   const pol = owner.locator('tr.iv-policy[data-kind="Företagsförsäkring"]');
   await pol.locator('select[name=covers]').selectOption('inventarier'); await pol.locator('input[name=insured_amount]').fill('30000'); await pol.locator('button:has-text("Spara")').click(); await owner.locator('text=Försäkringsbeloppet är sparat').waitFor();
   const inv = owner.locator('tr.iv-row[data-covers=inventarier]');
-  if ((await inv.getAttribute('data-state')) !== 'under' || !(await inv.innerText()).includes('Underförsäkrat 20 000,00') || !(await owner.locator('.iv-renewals').innerText()).includes('Trygga Försäkringar')) throw new Error('försäkring: underförsäkrad och förnyelse ' + (await text(owner)).slice(0, 800));
+  if ((await inv.getAttribute('data-state')) !== 'under' || !nb(await inv.innerText()).includes('Underförsäkrat20000,00') || !(await owner.locator('.iv-renewals').innerText()).includes('Trygga Försäkringar')) throw new Error('försäkring: underförsäkrad och förnyelse ' + (await text(owner)).slice(0, 800));
   log('Del 3: försäkringsvärden – saknad försäkring, underförsäkring mot IT-utrustningen och förnyelse inom 60 dagar');
 
   // ── Del 4: valutakurslarm ──
