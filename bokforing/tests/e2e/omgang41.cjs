@@ -116,6 +116,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   const num = (s) => Number(nb(s).replace(/[−–]/g, '-').replace(',', '.'));
   const PR = await newCompany('Lönsamhet AB', '560110000');
   for (const n of ['Sen Betalare AB', 'Snabb Kund AB']) { await owner.goto(PR + '/kunder'); await owner.fill('input[name=name]', n); await owner.click('button:has-text("Spara kund")'); await owner.waitForURL(/ok=/); }
+  if (day(200) < `${YEAR}-01-01`) await addFy(PR, YEAR - 1); // fakturan för 200 dagar sedan kan ligga i fjol
   await invoice(PR, 'Sen Betalare AB', 20000, day(200));
   await invoice(PR, 'Snabb Kund AB', 10000, day(2));
   await owner.goto(PR + '/lonsamhet');
