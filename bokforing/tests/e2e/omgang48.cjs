@@ -175,7 +175,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await addEmp(HF, 'Anna', 'Andersson', '19800101-1231', { employment_start: `${YEAR - 3}-01-01` });
   await addEmp(HF, 'Bo', 'Berg', '19850202-2349', { employment_start: `${YEAR - 2}-01-01`, employment_end: day(0) });
   await voucher(HF, 'Försäljning', [[1930, 125000], [3001, -100000], [2611, -25000]], day(0));
-  await voucher(HF, 'Löner', [[7010, 30000], [1930, -30000]], day(0));
+  await voucher(HF, 'Löner', [[7210, 30000], [1930, -30000]], day(0));
   await owner.goto(HF + '/lon/personalnyckeltal');
   const cell = async (key) => (await owner.locator(`tr.hr-row[data-key=${key}] td[data-year="${YEAR}"]`).innerText()).trim();
   if ((await cell('leavers')) !== '1' || (await cell('headcount')) !== '2' || (await cell('share')) !== '30 %') throw new Error('personalnyckeltal: ' + (await text(owner)).slice(0, 800));
