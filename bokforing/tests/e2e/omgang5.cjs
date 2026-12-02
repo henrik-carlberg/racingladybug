@@ -100,6 +100,7 @@ async function accept(browser, link, name, password) {
   log('kvitto: samma butik får samma kategori och moms');
 
   // ================= Del 1: mönster och förslag =================
+  let lastHyra; // verifikationerna kan ligga i fjolårets räkenskapsår tidigt på året
   const voucher = async (date) => {
     await owner.goto(B + '/verifikationer/ny');
     await owner.fill('input[name=date]', date);
@@ -111,6 +112,7 @@ async function accept(browser, link, name, password) {
     await rows.nth(1).locator('input').nth(2).fill('3000');
     await owner.click('button:text-is("Bokför")');
     await owner.waitForURL(/verifikationer\/\d+/);
+    lastHyra = owner.url().split('?')[0];
   };
   for (const n of [3, 2, 1]) await voucher(monthsAgo(n));
   await owner.goto(B);
@@ -252,8 +254,7 @@ async function accept(browser, link, name, password) {
 
   // ================= Del 4: kommentarer, @nämn och underlag =================
   const klara = await accept(browser, await invite(owner, B, 'klara.omg5@example.com', 'accountant'), 'Klara Konsult', 'konsultlosen1');
-  await owner.goto(B + '/verifikationer');
-  await owner.locator('tbody a:has-text("Hyra förråd")').first().click().catch(async () => { await owner.locator('tbody tr:has-text("Hyra förråd") a').first().click(); });
+  await owner.goto(lastHyra);
   await owner.waitForURL(/verifikationer\/\d+/);
   const voucherUrl = owner.url();
   const box = owner.locator('textarea[name=body]');
