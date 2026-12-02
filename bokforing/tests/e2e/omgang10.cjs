@@ -314,6 +314,8 @@ const inkServer = http.createServer((req, res) => {
   log('momsdeklarationen stäms av ruta för ruta innan den lämnas in');
 
   // ================= Del 4: betalt snabbare =================
+  // Fakturorna slås upp på fakturanummer – id:n beror på hur många fakturor tidigare sviter skapat
+  const invoiceByNo = async (no) => { await owner.goto(B + '/fakturor'); await owner.locator(`main table a:text-is("${no}")`).first().click(); await owner.waitForURL(/fakturor\/\d+/); };
   await owner.goto(B + '/installningar/betalningar');
   await owner.check('input[name=swish_commerce]');
   await owner.selectOption('select[name=part_payment_max]', '3');
@@ -368,7 +370,7 @@ const inkServer = http.createServer((req, res) => {
   await cust.locator('.swish-paid').waitFor();
   t = await text(cust);
   assert(t.includes('833,00 kr är mottagen') && /Del 1 \S+ 833,00 Betald/.test(t), 'betald del: ' + t.slice(0, 1500));
-  await owner.goto(B + '/fakturor/30');
+  await invoiceByNo(1016);
   assert(/833,00/.test(await text(owner)), 'inbetalningen bokförd på fakturan');
   log('när Swish bekräftar bokförs inbetalningen på fakturan automatiskt och delen visas som betald');
 
@@ -387,7 +389,7 @@ const inkServer = http.createServer((req, res) => {
   await owner.goto(B + '/m/reskontra');
   t = await text(owner);
   assert(t.includes('Gäldenären har betalat') && /Betalt/.test(t) && !(await owner.locator('tr:has-text("Sen Betalare AB") button:has-text("Påminnelse")').count()), 'status tillbaka: ' + t.slice(0, 2000));
-  await owner.goto(B + '/fakturor/20');
+  await invoiceByNo(1009);
   assert(/Betald/.test(await text(owner)), 'fakturan är betald');
   log('inkasso lämnas via API; status kommer tillbaka (signerad webhook) och betalt hos inkassobolaget bokförs på fakturan');
 

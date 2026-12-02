@@ -183,7 +183,8 @@ const finServer = http.createServer((req, res) => {
   assert((await owner.request.post(BASE + '/api/factoring/webhook', { data: body, headers: { 'content-type': 'application/json', 'x-factoring-signature': 'sha256=' + crypto.createHmac('sha256', 'factsecret').update(body).digest('hex') } })).status() === 200, 'signerad');
   await owner.goto(B + '/finansiering');
   assert((await owner.locator('tr.fact-row[data-invoice="1007"]').innerText()).includes('Såld och utbetald'), 'såld');
-  await owner.goto(B + '/fakturor/13');
+  const invoiceByNo = async (no) => { await owner.goto(B + '/fakturor'); await owner.locator(`main table a:text-is("${no}")`).first().click(); await owner.waitForURL(/fakturor\/\d+/); }; // id:n beror på tidigare sviter
+  await invoiceByNo(1007);
   assert(/Betald/.test(await text(owner)), 'kundfakturan är betald via finansiären');
   log('factoring: erbjudande från finansiären, försäljning och utbetalning bokförd (1689, 6064) när finansiären bekräftar');
 

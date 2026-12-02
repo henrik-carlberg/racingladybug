@@ -182,7 +182,8 @@ const kvServer = http.createServer((req, res) => {
   await owner.fill('input[name=orgnr]', '556677-8899');
   await owner.click('form button:text-is("Spara")');
   await owner.locator('text=Kunden är sparad').waitFor();
-  await owner.goto(B + '/fakturor/13');
+  const invoiceByNo = async (no) => { await owner.goto(B + '/fakturor'); await owner.locator(`main table a:text-is("${no}")`).first().click(); await owner.waitForURL(/fakturor\/\d+/); }; // id:n beror på tidigare sviter
+  await invoiceByNo(1007);
   assert(await owner.locator('.best-channel').innerText() === 'Kivra', 'Kivra föreslås: ' + await owner.locator('.send-best').innerText());
   await owner.click('.send-best button:has-text("Skicka via Kivra")');
   await owner.locator('text=Fakturan är skickad till kundens Kivra').waitFor();
@@ -200,9 +201,9 @@ const kvServer = http.createServer((req, res) => {
   await owner.selectOption('select[name=delivery]', 'email');
   await owner.click('form button:text-is("Spara")');
   await owner.locator('text=Kunden är sparad').waitFor();
-  await owner.goto(B + '/fakturor/14');
+  await invoiceByNo(1008);
   assert(await owner.locator('.best-channel').innerText() === 'E-post med länk', 'kundens val gäller');
-  await owner.goto(B + '/fakturor/22');
+  await invoiceByNo(1010);
   assert(await owner.locator('.best-channel').innerText() === 'Utskrift (post)' && (await text(owner)).includes('ingen digital kanal'), 'utan komplett e-faktura, Kivra eller e-post blir det post');
   log('kanalen väljs automatiskt (e-faktura, Kivra, e-post, post) – kundens eget val går före');
 
