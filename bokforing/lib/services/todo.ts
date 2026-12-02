@@ -7,6 +7,8 @@ import { likelyLate } from './forecast';
 import { todoCounts as reviewTodos } from './reviews';
 import { todoCount as checklistTodos } from './employee-checklists';
 import { overview as kpiTargets } from './kpi-targets';
+import { todoCounts as rehabTodos } from './rehab';
+import { overview as workingTime } from './working-time';
 
 export interface Todo { key: string; title: string; count: number; href: string; level: 'danger' | 'warn' | 'info' }
 
@@ -46,6 +48,8 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const cov = opts.ledger === false ? { breach: 0, warning: 0 } : await covenantAlerts(companyId).catch(() => ({ breach: 0, warning: 0 }));
   const rv = opts.payroll === false ? { overdue: 0, goals: 0 } : await reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 }));
   const cl = opts.payroll === false ? 0 : await checklistTodos(companyId).catch(() => 0);
+  const rh = opts.payroll === false ? { needsPlan: 0, due: 0 } : await rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 }));
+  const wt = opts.payroll === false ? 0 : await workingTime(companyId).then((o) => o.flagged).catch(() => 0);
   const kt = opts.ledger === false || !(await sql`SELECT 1 FROM kpi_targets WHERE company_id = ${companyId} LIMIT 1`).length ? [] : (await kpiTargets(companyId).catch(() => ({ reds: [] as string[] }))).reds;
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
@@ -56,6 +60,9 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     rv.overdue > 0 && { key: 'reviews', title: 'Medarbetarsamtal som är förfallna', count: rv.overdue, href: `${b}/lon/samtal`, level: 'warn' },
     rv.goals > 0 && { key: 'review_goals', title: 'Mål från medarbetarsamtal att följa upp', count: rv.goals, href: `${b}/lon/samtal`, level: 'info' },
     cl > 0 && { key: 'employee_checklists', title: 'Checklistor för nya eller avslutade anställningar med öppna punkter', count: cl, href: `${b}/lon/checklistor`, level: 'warn' },
+    rh.needsPlan > 0 && { key: 'rehab', title: 'Sjukfrånvaro som behöver en rehabiliteringsplan', count: rh.needsPlan, href: `${b}/lon/rehabilitering`, level: 'warn' },
+    rh.due > 0 && { key: 'rehab_actions', title: 'Rehabiliteringsåtgärder att följa upp', count: rh.due, href: `${b}/lon/rehabilitering`, level: 'warn' },
+    wt > 0 && { key: 'working_time', title: 'Arbetstid att se över (vila eller övertid enligt arbetstidslagen)', count: wt, href: `${b}/lon/arbetstid`, level: 'warn' },
     kt.length > 0 && { key: 'kpi_targets', title: `Nyckeltal rött två månader i rad: ${kt.join(', ')}`, count: kt.length, href: `${b}/nyckeltal/mal`, level: 'warn' },
     n('nps_detractors') > 0 && { key: 'nps_detractors', title: 'Missnöjda kunder att följa upp', count: n('nps_detractors'), href: `${b}/kunder/nps`, level: 'warn' },
     opts.ledger !== false && n('template_runs') > 0 && { key: 'template_runs', title: 'Återkommande verifikationer att bekräfta', count: n('template_runs'), href: `${b}/verifikationer/mallar`, level: 'warn' },
