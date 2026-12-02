@@ -4,6 +4,7 @@ import { NotFoundError, ValidationError } from '@/lib/errors';
 import { auditBy } from '@/lib/server/audit';
 import { today } from '@/lib/format';
 import { CHECKLIST, autoDone, neededKinds, type ChecklistKind } from '@/lib/employee-checklists';
+import { enabledModules } from '@/lib/modules/enabled';
 import type { Actor } from './actor';
 import { str } from './input';
 
@@ -16,23 +17,40 @@ export async function overview(companyId: number, ensure = true) {
       (SELECT count(*)::int FROM it_equipment q WHERE q.company_id = e.company_id AND q.employee_id = e.id AND q.status = 'in_use') AS equipment,
       (e.user_id IS NOT NULL AND EXISTS (SELECT 1 FROM memberships m WHERE m.user_id = e.user_id AND m.company_id = e.company_id)) AS has_login
     FROM employees e WHERE e.company_id = ${companyId} ORDER BY e.last_name, e.first_name`;
+  // Med HR-modulen påslagen används HR-processens checklista (onboarding/offboarding) när en sådan finns – ingen dubbel lista
+  const hrOn = (await enabledModules(companyId)).some((m) => m.id === 'hr');
+  const hr = hrOn ? await sql<{ id: number; employee_id: number; type: 'onboarding' | 'offboarding'; status: string; effective_date: string | null }[]>`SELECT id, employee_id, type, status,
+    to_char(effective_date,'YYYY-MM-DD') AS effective_date FROM hr_processes WHERE company_id = ${companyId} AND type IN ('onboarding', 'offboarding') AND status <> 'cancelled' ORDER BY id DESC` : [];
+  const hrFor = (employeeId: number, kind: ChecklistKind) => hr.find((p) => p.employee_id === employeeId && p.type === (kind === 'start' ? 'onboarding' : 'offboarding'));
   if (ensure) for (const e of emps) for (const kind of neededKinds(e, t)) {
     if (kind === 'end' && e.end && e.end < new Date(Date.parse(t) - 180 * 864e5).toISOString().slice(0, 10)) continue; // gamla avslut skapas inte i efterhand
+    if (hrFor(e.id, kind)) continue;
     await sql`INSERT INTO employee_checklists (company_id, employee_id, kind) VALUES (${companyId}, ${e.id}, ${kind}) ON CONFLICT (employee_id, kind) DO NOTHING`;
   }
   const lists = await sql<{ id: number; employee_id: number; kind: ChecklistKind }[]>`SELECT id, employee_id, kind FROM employee_checklists WHERE company_id = ${companyId} ORDER BY kind DESC, id`;
   const items = await sql<{ checklist_id: number; key: string; done_at: Date | null; note: string }[]>`SELECT i.checklist_id, i.key, i.done_at, i.note FROM employee_checklist_items i
     JOIN employee_checklists c ON c.id = i.checklist_id WHERE c.company_id = ${companyId}`;
-  const out = lists.map((l) => {
+  const hrTasks = hr.length ? await sql<{ process_id: number; title: string; done: boolean }[]>`SELECT process_id, title, done FROM hr_tasks WHERE process_id IN ${sql(hr.map((p) => p.id))} ORDER BY process_id, position` : [];
+  const factsOf = (e: (typeof emps)[number]) => ({ taxSet: e.tax_set, bankSet: e.bank_set, equipmentAssigned: e.equipment, hasLogin: e.has_login });
+  const fromHr = hr.flatMap((p) => {
+    const e = emps.find((x) => x.id === p.employee_id); if (!e) return [];
+    const kind: ChecklistKind = p.type === 'onboarding' ? 'start' : 'end';
+    const autos = CHECKLIST[kind].filter((i) => i.auto).map((i) => ({ ...i, done: !!autoDone(kind, i.key, factsOf(e)), auto: true, note: '' }));
+    const tasks = hrTasks.filter((x) => x.process_id === p.id).map((x, n) => ({ key: `hr${n}`, title: x.title, done: x.done, auto: false, note: '', link: undefined as string | undefined }));
+    const rows = [...tasks, ...autos];
+    return [{ id: p.id, source: 'hr' as const, href: `/c/${companyId}/m/hr/process/${p.id}`, kind, employeeId: e.id, employee: e.name, date: p.effective_date ?? (kind === 'start' ? e.start : e.end), items: rows, open: rows.filter((r) => !r.done).length }];
+  });
+  const out = lists.filter((l) => !hrFor(l.employee_id, l.kind)).map((l) => {
     const e = emps.find((x) => x.id === l.employee_id)!;
     const facts = { taxSet: e.tax_set, bankSet: e.bank_set, equipmentAssigned: e.equipment, hasLogin: e.has_login };
     const rows = CHECKLIST[l.kind].map((it) => {
       const auto = autoDone(l.kind, it.key, facts), manual = items.find((m) => m.checklist_id === l.id && m.key === it.key);
       return { ...it, done: auto ?? !!manual?.done_at, auto: auto != null, note: manual?.note ?? '' };
     });
-    return { id: l.id, kind: l.kind, employeeId: e.id, employee: e.name, date: l.kind === 'start' ? e.start : e.end, items: rows, open: rows.filter((r) => !r.done).length };
+    return { id: l.id, source: 'own' as const, href: null as string | null, kind: l.kind, employeeId: e.id, employee: e.name, date: l.kind === 'start' ? e.start : e.end, items: rows, open: rows.filter((r) => !r.done).length };
   });
-  return { lists: out, open: out.filter((l) => l.open > 0) };
+  const all = [...out, ...fromHr];
+  return { lists: all, open: all.filter((l) => l.open > 0), hrOn };
 }
 
 /** Öppna punkter i checklistor där datumet har passerat (för att göra-listan) */
