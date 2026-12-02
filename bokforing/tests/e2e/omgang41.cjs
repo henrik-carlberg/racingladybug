@@ -192,7 +192,9 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   if ((await bv('substance')) !== 325000 || (await bv('earnings')) !== 1588000 || (await bv('multiple')) !== 1925000) throw new Error('värdering: värden ' + (await bv('substance')) + ' ' + (await bv('earnings')) + ' ' + (await bv('multiple')));
   await owner.selectOption('select[name=owner_id]', { label: 'Ägare Ett (100 %)' }); await owner.fill('input[name=price]', '1000000'); await owner.fill('input[name=recipient]', 'Köpare AB');
   await owner.click('button:has-text("Spara")'); await owner.locator('text=Värderingen är sparad').waitFor();
-  if (num(await owner.locator('.bv-taxsum').innerText()) !== 403832) throw new Error('ägarskifte: skatt vid försäljning ' + await owner.locator('.bv-transfer').innerText());
+  // Gränsbeloppet (förenklingsregeln) är 4 inkomstbasbelopp för året före: kapitalvinst 975 000 kr, 20 % inom gränsen och 52 % över
+  const gb = 4 * ({ 2025: 80600, 2026: 83400 }[YEAR - 1] ?? 83400), taxExp = Math.round(0.2 * gb + 0.52 * (975000 - gb));
+  if (num(await owner.locator('.bv-taxsum').innerText()) !== taxExp) throw new Error('ägarskifte: skatt vid försäljning ' + await owner.locator('.bv-transfer').innerText());
   await owner.selectOption('select[name=transfer_kind]', 'gift'); await owner.fill('input[name=price]', ''); await owner.fill('input[name=recipient]', 'Barnet');
   await owner.click('button:has-text("Spara")'); await owner.locator('text=Värderingen är sparad').waitFor();
   await owner.locator('.bv-gift').waitFor();
