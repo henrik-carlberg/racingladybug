@@ -135,8 +135,8 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
 
   // ================= Del 2: kontrollbalansräkning =================
   const KB = await newCompany('Kapitalbrist AB', 559400000);
-  await voucher(KB, 'Aktiekapital inbetalt', [[1930, 25000], [2081, -25000]], `${YEAR}-01-02`);
-  await voucher(KB, 'Stora förluster', [[5010, 20000], [1930, -20000]], `${YEAR}-02-01`);
+  await voucher(KB, 'Aktiekapital inbetalt', [[1930, 25000], [2081, -25000]], `${YEAR}-01-01`);
+  await voucher(KB, 'Stora förluster', [[5010, 20000], [1930, -20000]], `${YEAR}-01-01`);
   await owner.goto(KB + '/bokslut');
   await owner.locator(`tr:has-text("${YEAR}-01-01") a:has-text("Öppna")`).first().click();
   await owner.waitForURL(/bokslut\/\d+/);
