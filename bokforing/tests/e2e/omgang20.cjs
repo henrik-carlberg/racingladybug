@@ -216,7 +216,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   let fouUrl = null;
   for (const r of runs) {
     await owner.goto(BASE + r + '/fou');
-    if ((await owner.locator('.fou-row').count()) >= 2 && (await owner.locator('button:not([disabled]):has-text("Bokför avdraget")').count())) { fouUrl = BASE + r + '/fou'; break; }
+    if ((await owner.locator('.fou-row').count()) >= 2 && (await owner.locator('button:has-text("Bokför avdraget")').count()) && !(await owner.locator('text=Bokför lönekörningen först').count())) { fouUrl = BASE + r + '/fou'; break; }
   }
   assert(fouUrl, 'en bokförd lönekörning med minst två anställda: ' + runs.join(','));
   const r0 = owner.locator('.fou-row').nth(0), r1 = owner.locator('.fou-row').nth(1);
