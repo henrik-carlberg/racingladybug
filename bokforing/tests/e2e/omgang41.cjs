@@ -56,7 +56,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   let t;
   const nb = (s) => s.replace(/[\s  ]/g, '');
 
-  const newCompany = async (name, prefix) => {
+  const newCompany = async (name, prefix, opts = {}) => {
     await owner.goto(BASE + '/');
     await owner.fill('input[name=name]', name);
     await owner.selectOption('select[name=company_type]', 'AB');
@@ -66,7 +66,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.waitForURL(/kom-igang/);
     const B0 = owner.url().replace(/\/kom-igang.*/, '');
     // EARLY_PREV_FY: tidigt på året hamnar day(n) i fjol – lägg då till fjolårets räkenskapsår
-    if (new Date(Date.now() - 100 * 864e5).getFullYear() < YEAR) {
+    if (!opts.noPrevFy && new Date(Date.now() - 100 * 864e5).getFullYear() < YEAR) {
       await owner.goto(B0 + '/installningar');
       await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${YEAR - 1}-01-01`);
       await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${YEAR - 1}-12-31`);
@@ -178,7 +178,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   log('Del 3: försäljningsprognos från avtal och viktad pipeline, överförd till likviditetsprognosen');
 
   // ── Del 4: företagsvärdering och ägarskifte ──
-  const BV = await newCompany('Värderingsbolaget AB', '560140000');
+  const BV = await newCompany('Värderingsbolaget AB', '560140000', { noPrevFy: true }); // utan avslutat år används senaste 12 månaderna
   const inYr = (d) => (d < `${YEAR}-01-01` ? `${YEAR}-01-01` : d); // värderingen utgår från innevarande räkenskapsår
   await voucher(BV, 'Aktiekapital', [[1930, 25000], [2081, -25000]], inYr(day(30)));
   await voucher(BV, 'Försäljning', [[1930, 500000], [3001, -400000], [2611, -100000]], inYr(day(20)));
