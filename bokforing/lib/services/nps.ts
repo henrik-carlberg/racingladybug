@@ -41,7 +41,7 @@ export async function sendDue() {
   let n = 0;
   const due = await sql<{ company_id: number; customer_id: number; invoice_id: number }[]>`
     SELECT DISTINCT ON (i.company_id, i.customer_id) i.company_id, i.customer_id, i.id AS invoice_id
-    FROM invoices i JOIN nps_settings s ON s.company_id = i.company_id AND s.enabled JOIN customers c ON c.id = i.customer_id AND c.email <> ''
+    FROM invoices i JOIN nps_settings s ON s.company_id = i.company_id AND s.enabled JOIN customers c ON c.id = i.customer_id AND c.company_id = i.company_id AND c.email <> ''
     WHERE i.status = 'paid' AND i.paid_date = ${today()}::date - s.delay_days
       AND NOT EXISTS (SELECT 1 FROM nps_surveys x WHERE x.company_id = i.company_id AND x.customer_id = i.customer_id AND x.sent_at > now() - make_interval(days => s.min_days_between))
     ORDER BY i.company_id, i.customer_id, i.id DESC`;
@@ -50,17 +50,22 @@ export async function sendDue() {
 }
 
 /** Publik svarssida: frågan och om enkäten redan är besvarad */
+/** En enkätlänk kan besvaras i 60 dagar */
+const ANSWER_DAYS = 60;
+
 export async function publicSurvey(token: string) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) return null;
-  const [s] = await sql<{ company: string; question: string | null; answered: boolean }[]>`SELECT co.name AS company, ns.question, x.answered_at IS NOT NULL AS answered
+  const [s] = await sql<{ company: string; question: string | null; answered: boolean; expired: boolean }[]>`SELECT co.name AS company, ns.question, x.answered_at IS NOT NULL AS answered,
+      x.sent_at < now() - make_interval(days => ${ANSWER_DAYS}) AS expired
     FROM nps_surveys x JOIN companies co ON co.id = x.company_id LEFT JOIN nps_settings ns ON ns.company_id = x.company_id WHERE x.token = ${token}`;
   if (!s) return null;
-  return { company: s.company, question: s.question ?? 'Hur troligt är det att du skulle rekommendera oss till en vän eller kollega?', answered: s.answered };
+  return { company: s.company, question: s.question ?? 'Hur troligt är det att du skulle rekommendera oss till en vän eller kollega?', answered: s.answered, expired: s.expired };
 }
 export async function answer(token: string, input: Record<string, unknown>) {
   const score = Number(input.score);
   if (!Number.isInteger(score) || score < 0 || score > 10) throw new ValidationError('Välj ett betyg mellan 0 och 10');
-  const r = await sql`UPDATE nps_surveys SET score = ${score}, comment = ${str(input, 'comment', { max: 2000 })}, answered_at = now() WHERE token = ${token} AND answered_at IS NULL RETURNING id`;
+  const r = await sql`UPDATE nps_surveys SET score = ${score}, comment = ${str(input, 'comment', { max: 2000 })}, answered_at = now() WHERE token = ${token} AND answered_at IS NULL
+    AND sent_at >= now() - make_interval(days => ${ANSWER_DAYS}) RETURNING id`;
   if (!r.length) throw new ConflictError('Enkäten är redan besvarad eller finns inte');
 }
 
