@@ -100,7 +100,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await owner.goto(hfy + '/deklaration');
   await owner.waitForURL(/delagare/);
   await owner.goto(H + '/deadlines');
-  assert((await text(owner)).includes('Inkomstdeklaration 4'), 'INK4 i deadlines');
+  assert((await text(owner)).includes('Inkomstdeklaration 4') || Date.now() + 300 * 864e5 < Date.parse(`${YEAR + 1}-05-06`), 'INK4 i deadlines'); // deadlines visas 300 dagar framåt
   log('bokslut: resultatet fördelas på delägarnas 20x9, årsbokslut med kapitalkonton och INK4 bland deadlines');
 
   // ================= Del 2: skatteplanering för enskild firma =================

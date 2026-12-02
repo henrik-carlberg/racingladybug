@@ -158,7 +158,7 @@ const ppServer = http.createServer((req, res) => {
   await owner.waitForURL(/\/inlamning\?/);
   const ar = owner.locator('section.filing:has-text("Årsredovisning")');
   assert(!(await ar.locator('button:has-text("Lämna in direkt")').count()), 'Bolagsverket är inte uppsatt – ingen direktknapp');
-  const ix = await owner.request.get(BASE + (await ar.locator('a:has-text("arsredovisning_2026")').getAttribute('href')));
+  const ix = await owner.request.get(BASE + (await ar.locator(`a:has-text("arsredovisning_${YR}")`).getAttribute('href')));
   assert(ix.status() === 200 && (await ix.text()).includes('ix:'), 'iXBRL-fil');
   await ar.locator('input[name=receipt]').fill(`BV-${YR + 1}-123`);
   await ar.locator('button:has-text("Registrera som inlämnad")').click();
@@ -306,7 +306,7 @@ const ppServer = http.createServer((req, res) => {
   const colX = await col.text();
   assert(col.status() === 200 && colX.includes('typ="nyanmalan" plan="ITP1"') && colX.includes(`personnummer="${pA.replace('-', '')}"`) && colX.includes('Ingrid Ingenjör') && !colX.includes('Olle'), 'Collectum-fil: ' + colX);
   const fora = await (await owner.request.get(owner.url() + '/fora')).text();
-  assert(fora.includes(';202612;') && fora.includes('"Olle Montör";30000'), 'Fora-rapport: ' + fora);
+  assert(fora.includes(`;${YR}12;`) && fora.includes('"Olle Montör";30000'), 'Fora-rapport: ' + fora);
   log('pension enligt ITP 1 (4,5 %/30 %) med löneväxling, SAF-LO och Fora-försäkringar; Collectum-fil och Fora-rapport');
   await owner.goto(B + '/lon/2');
   await owner.click('button:has-text("Bokför lönekörning")');

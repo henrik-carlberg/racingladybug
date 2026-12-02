@@ -64,7 +64,16 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.fill('input[name=fy_start]', `${YEAR}-01-01`); await owner.fill('input[name=fy_end]', `${YEAR}-12-31`);
     await owner.click('button:has-text("Skapa bolag")');
     await owner.waitForURL(/kom-igang/);
-    return owner.url().replace(/\/kom-igang.*/, '');
+    const B0 = owner.url().replace(/\/kom-igang.*/, '');
+    // EARLY_PREV_FY: tidigt på året hamnar day(n) i fjol – lägg då till fjolårets räkenskapsår
+    if (new Date(Date.now() - 100 * 864e5).getFullYear() < YEAR) {
+      await owner.goto(B0 + '/installningar');
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${YEAR - 1}-01-01`);
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${YEAR - 1}-12-31`);
+      await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
+      await owner.locator('text=Räkenskapsåret är tillagt').waitFor();
+    }
+    return B0;
   };
   const invoice = async (B, customer, amount, dateStr = day(1)) => {
     await owner.goto(B + '/fakturor/ny');
@@ -96,6 +105,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
 
   const addFy = async (B, y) => {
     await owner.goto(B + '/installningar');
+    if (await owner.locator(`input[name=start][value="${y}-01-01"]`).count()) return;
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${y}-01-01`);
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${y}-12-31`);
     await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
@@ -218,6 +228,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   // ================= Del 5: ackord =================
   const AK = await newCompany('Rekonstruerade AB', 559440000);
   await addFy(AK, YEAR - 1);
+  const inYr = (d) => (d < `${YEAR}-01-01` ? `${YEAR}-01-01` : d); // skulderna hör till i år även tidigt i januari
   await voucher(AK, 'Förlust i fjol', [[5010, 100000], [1930, -100000]], `${YEAR - 1}-06-01`);
   await owner.goto(AK + '/leverantorer');
   await owner.fill('input[name=name]', 'Fordringsägaren AB');
@@ -225,7 +236,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   for (const [no, amt] of [['F-1', '50000'], ['F-2', '30000']]) {
     await owner.goto(AK + '/leverantorsfakturor/ny');
     await owner.selectOption('select[name=supplier_id]', { label: 'Fordringsägaren AB' });
-    await owner.fill('input[name=invoice_number]', no); await owner.fill('input[name=invoice_date]', day(30)); await owner.fill('input[name=due_date]', day(10));
+    await owner.fill('input[name=invoice_number]', no); await owner.fill('input[name=invoice_date]', inYr(day(30))); await owner.fill('input[name=due_date]', inYr(day(10)));
     await owner.fill('input[name=total]', amt); await owner.locator('input[name=total]').blur(); await owner.fill('input[name=vat]', '0');
     await owner.fill('input[name=account_0]', '4010'); await owner.fill('input[name=amount_0]', amt);
     await owner.click('button:has-text("Registrera och bokför")'); await owner.waitForURL(/ok=/);

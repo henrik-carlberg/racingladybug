@@ -177,7 +177,10 @@ async function accept(browser, link, name, password) {
   await waitMsg(owner, '2 transaktioner bokförda mot 1630');
   await owner.locator('td:text-is("Bokförd") >> nth=1').waitFor();
   t = await text(owner);
-  assert(t.includes(`Saldo ${YR}-11-14`) && t.includes('Skillnad 5 000,00'), 'saldo jämförs (inbetalningen stäms av via banken): ' + t.slice(0, 900));
+  const sk = t.match(/Skatteverket ([-\d\s ]+,\d\d) · bokfört på 1630 ([-\d\s ]+,\d\d) Skillnad ([-\d\s ]+,\d\d)/);
+  const kr = (x) => Number(x.replace(/[\s ]/g, '').replace(',', '.'));
+  // Andra sviter kan ha bokfört på 1630 tidigare under året: kontrollera att skillnaden är Skatteverkets saldo minus bokfört
+  assert(t.includes(`Saldo ${YR}-11-14`) && sk && kr(sk[1]) === 3 && Math.abs(kr(sk[3]) - (kr(sk[1]) - kr(sk[2]))) < 0.005, 'saldo jämförs (inbetalningen stäms av via banken): ' + t.slice(0, 900));
   log('skattekontot läses in, konteras och stäms av mot 1630');
 
   // ================= Del 3: överblick =================

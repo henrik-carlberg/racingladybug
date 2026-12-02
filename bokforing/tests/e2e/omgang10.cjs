@@ -210,7 +210,8 @@ const inkServer = http.createServer((req, res) => {
   assert(!(await text(owner)).includes('CLAS OHLSON XK'), 'köpet har kvitto');
   log('”Fota kvitto” på ett kortköp: förifyllt belopp och datum, kvittot bokförs och stäms av mot köpet direkt');
 
-  await importCard([['89.00', day(3), 'KORT-3', 'KORTKOP PARKERING XK']]);
+  // belopp som inga kvitton i andra sviter har (omgång 5 bokför kvitton på 89 kr samma dag)
+  await importCard([['73.00', day(3), 'KORT-3', 'KORTKOP PARKERING XK']]);
   const cronDaily = async () => (await (await owner.request.get(`${BASE}/api/cron/daily`, { headers: { authorization: 'Bearer testcron' } })).json()).kortkvitton;
   const k1 = await cronDaily(), k2 = await cronDaily();
   assert(k1 && k1.reminded >= 1 && k2.reminded === 0, 'påminnelse om kvitto en gång: ' + JSON.stringify([k1, k2]));
@@ -313,6 +314,8 @@ const inkServer = http.createServer((req, res) => {
   log('momsdeklarationen stäms av ruta för ruta innan den lämnas in');
 
   // ================= Del 4: betalt snabbare =================
+  // Fakturorna slås upp på fakturanummer – id:n beror på hur många fakturor tidigare sviter skapat
+  const invoiceByNo = async (no) => { await owner.goto(B + '/fakturor'); await owner.locator(`main table a:text-is("${no}")`).first().click(); await owner.waitForURL(/fakturor\/\d+/); };
   await owner.goto(B + '/installningar/betalningar');
   await owner.check('input[name=swish_commerce]');
   await owner.selectOption('select[name=part_payment_max]', '3');
@@ -367,7 +370,7 @@ const inkServer = http.createServer((req, res) => {
   await cust.locator('.swish-paid').waitFor();
   t = await text(cust);
   assert(t.includes('833,00 kr är mottagen') && /Del 1 \S+ 833,00 Betald/.test(t), 'betald del: ' + t.slice(0, 1500));
-  await owner.goto(B + '/fakturor/30');
+  await invoiceByNo(1016);
   assert(/833,00/.test(await text(owner)), 'inbetalningen bokförd på fakturan');
   log('när Swish bekräftar bokförs inbetalningen på fakturan automatiskt och delen visas som betald');
 
@@ -386,7 +389,7 @@ const inkServer = http.createServer((req, res) => {
   await owner.goto(B + '/m/reskontra');
   t = await text(owner);
   assert(t.includes('Gäldenären har betalat') && /Betalt/.test(t) && !(await owner.locator('tr:has-text("Sen Betalare AB") button:has-text("Påminnelse")').count()), 'status tillbaka: ' + t.slice(0, 2000));
-  await owner.goto(B + '/fakturor/20');
+  await invoiceByNo(1009);
   assert(/Betald/.test(await text(owner)), 'fakturan är betald');
   log('inkasso lämnas via API; status kommer tillbaka (signerad webhook) och betalt hos inkassobolaget bokförs på fakturan');
 
@@ -423,7 +426,7 @@ const inkServer = http.createServer((req, res) => {
 
   await owner.goto(B + '/underlagsarkiv');
   t = await text(owner);
-  assert(t.includes('kvitto-parmar.pdf') && t.includes('Text ur PDF') && t.includes('Sparas till och med 2033-12-31'), 'arkivet för året: ' + t.slice(0, 1500));
+  assert(t.includes('kvitto-parmar.pdf') && t.includes('Text ur PDF') && t.includes(`Sparas till och med ${new Date().getFullYear() + 7}-12-31`), 'arkivet för året: ' + t.slice(0, 1500));
   const drow = owner.locator('tr.doc-row:has-text("kvitto-parmar.pdf")');
   await drow.locator('input[name=tag]').fill('Kontor 2026');
   await drow.locator('button:has-text("Lägg till")').click();
@@ -437,10 +440,14 @@ const inkServer = http.createServer((req, res) => {
 
   await owner.goto(B + '/sok?q=grejer');
   assert((await owner.locator('.search-hit:has-text("grejer")').count()) >= 1, 'gamla året hittas innan arkivering');
-  await owner.goto(B + '/bokslut/7');
+  // Det importerade året 2023 slås upp i bokslutslistan – id:t beror på hur många räkenskapsår bolaget har
+  await owner.goto(B + '/bokslut');
+  await owner.locator('tr:has-text("2023-01-01") a:has-text("Öppna")').first().click();
+  await owner.waitForURL(/bokslut\/\d+/);
+  const oldFy = owner.url().match(/bokslut\/(\d+)/)[1];
   await owner.click('button:has-text("Bokför resultat och stäng året")');
   await owner.locator('.flash.ok').first().waitFor();
-  await owner.goto(B + '/underlagsarkiv?ar=7');
+  await owner.goto(B + '/underlagsarkiv?ar=' + oldFy);
   await owner.click('button:has-text("Arkivera året")');
   await owner.locator('text=/Året är arkiverat och förseglat \\(\\d+ verifikationer/').waitFor();
   assert((await owner.locator('.badge.archived').count()) === 1, 'arkiverat');

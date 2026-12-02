@@ -64,7 +64,16 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.fill('input[name=fy_start]', `${YEAR}-01-01`); await owner.fill('input[name=fy_end]', `${YEAR}-12-31`);
     await owner.click('button:has-text("Skapa bolag")');
     await owner.waitForURL(/kom-igang/);
-    return owner.url().replace(/\/kom-igang.*/, '');
+    const B0 = owner.url().replace(/\/kom-igang.*/, '');
+    // EARLY_PREV_FY: tidigt på året hamnar day(n) i fjol – lägg då till fjolårets räkenskapsår
+    if (new Date(Date.now() - 100 * 864e5).getFullYear() < YEAR) {
+      await owner.goto(B0 + '/installningar');
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${YEAR - 1}-01-01`);
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${YEAR - 1}-12-31`);
+      await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
+      await owner.locator('text=Räkenskapsåret är tillagt').waitFor();
+    }
+    return B0;
   };
   const invoice = async (B, customer, amount, dateStr = day(1)) => {
     await owner.goto(B + '/fakturor/ny');
@@ -96,6 +105,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
 
   const addFy = async (B, y) => {
     await owner.goto(B + '/installningar');
+    if (await owner.locator(`input[name=start][value="${y}-01-01"]`).count()) return;
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${y}-01-01`);
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${y}-12-31`);
     await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
@@ -112,9 +122,10 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.locator('.flash').first().waitFor();
     return nb(await owner.locator('.flash').first().innerText());
   };
-  assert((await vmb('inköp', 'Byrå', '60000', `${YEAR}-01-05`)).includes('högst50000kr'), 'förenklad metod högst 50 000 kr');
-  await vmb('inköp', 'Byrå', '10000', `${YEAR}-01-05`);
-  await vmb('försäljning', 'Byrå', '8000', `${YEAR}-01-20`);
+  const VY = new Date().getMonth() < 3 ? YEAR - 1 : YEAR; // perioderna jan–mars måste vara slut för att kunna avräknas
+  assert((await vmb('inköp', 'Byrå', '60000', `${VY}-01-05`)).includes('högst50000kr'), 'förenklad metod högst 50 000 kr');
+  await vmb('inköp', 'Byrå', '10000', `${VY}-01-05`);
+  await vmb('försäljning', 'Byrå', '8000', `${VY}-01-20`);
   const settleVmb = async (from, to) => {
     await owner.goto(VM + '/vmb');
     await owner.fill('input[name=period_from]', from); await owner.fill('input[name=period_to]', to);
@@ -122,15 +133,15 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.locator('.flash').first().waitFor();
     return nb(await owner.locator('.flash').first().innerText());
   };
-  t = await settleVmb(`${YEAR}-01-01`, `${YEAR}-01-31`);
+  t = await settleVmb(`${VY}-01-01`, `${VY}-01-31`);
   assert(t.includes('Negativmarginal2000,00kr'), 'negativ marginal förs över: ' + t);
-  assert((await settleVmb(`${YEAR}-03-01`, `${YEAR}-03-31`)).includes(`Nästaperiodbörjar${YEAR}-02-01`), 'perioderna i följd');
-  await vmb('inköp', 'Tavla', '5000', `${YEAR}-02-03`);
-  await vmb('försäljning', 'Tavla', '19500', `${YEAR}-02-25`);
-  t = await settleVmb(`${YEAR}-02-01`, `${YEAR}-02-28`);
+  assert((await settleVmb(`${VY}-03-01`, `${VY}-03-31`)).includes(`Nästaperiodbörjar${VY}-02-01`), 'perioderna i följd');
+  await vmb('inköp', 'Tavla', '5000', `${VY}-02-03`);
+  await vmb('försäljning', 'Tavla', '19500', `${VY}-02-25`);
+  t = await settleVmb(`${VY}-02-01`, `${VY}-02-28`);
   assert(t.includes('Marginalenär12500,00kr:moms2500,00kr,beskattningsunderlag10000,00kriruta07'), 'moms på marginalen: ' + t);
-  assert((await vmb('försäljning', 'Sen byrå', '5000', `${YEAR}-02-10`)).includes('VMBäravräknadtillochmed'), 'försäljning i avräknad period nekas');
-  await owner.goto(VM + `/rapporter/moms?from=${YEAR}-02-01&to=${YEAR}-02-28`);
+  assert((await vmb('försäljning', 'Sen byrå', '5000', `${VY}-02-10`)).includes('VMBäravräknadtillochmed'), 'försäljning i avräknad period nekas');
+  await owner.goto(VM + `/rapporter/moms?from=${VY}-02-01&to=${VY}-02-28`);
   t = await text(owner);
   assert(t.includes('Beskattningsunderlag vid vinstmarginalbeskattning'), 'ruta 07 i momsrapporten: ' + t.slice(0, 600));
   log('VMB: förenklad metod, negativ marginal 2 000 kr förs över, marginal 12 500 kr ger moms 2 500 kr och underlag 10 000 kr i ruta 07');

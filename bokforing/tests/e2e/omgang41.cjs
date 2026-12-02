@@ -56,7 +56,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   let t;
   const nb = (s) => s.replace(/[\s  ]/g, '');
 
-  const newCompany = async (name, prefix) => {
+  const newCompany = async (name, prefix, opts = {}) => {
     await owner.goto(BASE + '/');
     await owner.fill('input[name=name]', name);
     await owner.selectOption('select[name=company_type]', 'AB');
@@ -64,7 +64,16 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.fill('input[name=fy_start]', `${YEAR}-01-01`); await owner.fill('input[name=fy_end]', `${YEAR}-12-31`);
     await owner.click('button:has-text("Skapa bolag")');
     await owner.waitForURL(/kom-igang/);
-    return owner.url().replace(/\/kom-igang.*/, '');
+    const B0 = owner.url().replace(/\/kom-igang.*/, '');
+    // EARLY_PREV_FY: tidigt på året hamnar day(n) i fjol – lägg då till fjolårets räkenskapsår
+    if (!opts.noPrevFy && new Date(Date.now() - 100 * 864e5).getFullYear() < YEAR) {
+      await owner.goto(B0 + '/installningar');
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${YEAR - 1}-01-01`);
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${YEAR - 1}-12-31`);
+      await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
+      await owner.locator('text=Räkenskapsåret är tillagt').waitFor();
+    }
+    return B0;
   };
   const invoice = async (B, customer, amount, dateStr = day(1)) => {
     await owner.goto(B + '/fakturor/ny');
@@ -96,6 +105,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
 
   const addFy = async (B, y) => {
     await owner.goto(B + '/installningar');
+    if (await owner.locator(`input[name=start][value="${y}-01-01"]`).count()) return;
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${y}-01-01`);
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${y}-12-31`);
     await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
@@ -106,6 +116,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   const num = (s) => Number(nb(s).replace(/[−–]/g, '-').replace(',', '.'));
   const PR = await newCompany('Lönsamhet AB', '560110000');
   for (const n of ['Sen Betalare AB', 'Snabb Kund AB']) { await owner.goto(PR + '/kunder'); await owner.fill('input[name=name]', n); await owner.click('button:has-text("Spara kund")'); await owner.waitForURL(/ok=/); }
+  if (day(200) < `${YEAR}-01-01`) await addFy(PR, YEAR - 1); // fakturan för 200 dagar sedan kan ligga i fjol
   await invoice(PR, 'Sen Betalare AB', 20000, day(200));
   await invoice(PR, 'Snabb Kund AB', 10000, day(2));
   await owner.goto(PR + '/lonsamhet');
@@ -168,10 +179,11 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   log('Del 3: försäljningsprognos från avtal och viktad pipeline, överförd till likviditetsprognosen');
 
   // ── Del 4: företagsvärdering och ägarskifte ──
-  const BV = await newCompany('Värderingsbolaget AB', '560140000');
-  await voucher(BV, 'Aktiekapital', [[1930, 25000], [2081, -25000]], day(30));
-  await voucher(BV, 'Försäljning', [[1930, 500000], [3001, -400000], [2611, -100000]], day(20));
-  await voucher(BV, 'Kostnader', [[5010, 100000], [1930, -100000]], day(10));
+  const BV = await newCompany('Värderingsbolaget AB', '560140000', { noPrevFy: true }); // utan avslutat år används senaste 12 månaderna
+  const inYr = (d) => (d < `${YEAR}-01-01` ? `${YEAR}-01-01` : d); // värderingen utgår från innevarande räkenskapsår
+  await voucher(BV, 'Aktiekapital', [[1930, 25000], [2081, -25000]], inYr(day(30)));
+  await voucher(BV, 'Försäljning', [[1930, 500000], [3001, -400000], [2611, -100000]], inYr(day(20)));
+  await voucher(BV, 'Kostnader', [[5010, 100000], [1930, -100000]], inYr(day(10)));
   await owner.goto(BV + '/agare');
   await owner.fill('input[name=name]', 'Ägare Ett'); await owner.fill('input[name=share_pct]', '100');
   await owner.click('button:has-text("Lägg till ägare")'); await owner.locator('text=Ägaren är sparad').waitFor();
@@ -181,7 +193,9 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   if ((await bv('substance')) !== 325000 || (await bv('earnings')) !== 1588000 || (await bv('multiple')) !== 1925000) throw new Error('värdering: värden ' + (await bv('substance')) + ' ' + (await bv('earnings')) + ' ' + (await bv('multiple')));
   await owner.selectOption('select[name=owner_id]', { label: 'Ägare Ett (100 %)' }); await owner.fill('input[name=price]', '1000000'); await owner.fill('input[name=recipient]', 'Köpare AB');
   await owner.click('button:has-text("Spara")'); await owner.locator('text=Värderingen är sparad').waitFor();
-  if (num(await owner.locator('.bv-taxsum').innerText()) !== 403832) throw new Error('ägarskifte: skatt vid försäljning ' + await owner.locator('.bv-transfer').innerText());
+  // Gränsbeloppet (förenklingsregeln) är 4 inkomstbasbelopp för året före: kapitalvinst 975 000 kr, 20 % inom gränsen och 52 % över
+  const gb = 4 * ({ 2025: 80600, 2026: 83400 }[YEAR - 1] ?? 83400), taxExp = Math.round(0.2 * gb + 0.52 * (975000 - gb));
+  if (num(await owner.locator('.bv-taxsum').innerText()) !== taxExp) throw new Error('ägarskifte: skatt vid försäljning ' + await owner.locator('.bv-transfer').innerText());
   await owner.selectOption('select[name=transfer_kind]', 'gift'); await owner.fill('input[name=price]', ''); await owner.fill('input[name=recipient]', 'Barnet');
   await owner.click('button:has-text("Spara")'); await owner.locator('text=Värderingen är sparad').waitFor();
   await owner.locator('.bv-gift').waitFor();

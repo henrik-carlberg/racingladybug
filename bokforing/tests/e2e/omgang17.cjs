@@ -40,7 +40,16 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.fill('input[name=fy_start]', `${YEAR}-01-01`); await owner.fill('input[name=fy_end]', `${YEAR}-12-31`);
     await owner.click('button:has-text("Skapa bolag")');
     await owner.waitForURL(/kom-igang/);
-    return owner.url().replace(/\/kom-igang.*/, '');
+    const B0 = owner.url().replace(/\/kom-igang.*/, '');
+    // EARLY_PREV_FY: tidigt på året hamnar day(n) i fjol – lägg då till fjolårets räkenskapsår
+    if (new Date(Date.now() - 100 * 864e5).getFullYear() < YEAR) {
+      await owner.goto(B0 + '/installningar');
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${YEAR - 1}-01-01`);
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${YEAR - 1}-12-31`);
+      await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
+      await owner.locator('text=Räkenskapsåret är tillagt').waitFor();
+    }
+    return B0;
   };
   const invoice = async (B, customer, amount, dateStr = day(1)) => {
     await owner.goto(B + '/fakturor/ny');
@@ -209,8 +218,11 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   const PU = owner.url().split('?')[0];
   // Förra månaden: sista onsdagen och sista lördagen
   const now = new Date(); const pm = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0));
-  const last = (wd) => { const d = new Date(pm); while (d.getUTCDay() !== wd) d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
-  const wed = last(3), sat = last(6), period = pm.toISOString().slice(0, 7);
+  // Andra onsdagen/lördagen i förra månaden (dag 8–14) – sista veckan kan vara jul, nyår eller midsommar. Påskafton hoppas över.
+  const easter = (y) => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451); return new Date(Date.UTC(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1)); };
+  const second = (wd) => { const d = new Date(Date.UTC(pm.getUTCFullYear(), pm.getUTCMonth(), 8)); while (d.getUTCDay() !== wd) d.setUTCDate(d.getUTCDate() + 1);
+    if (d.getTime() === easter(pm.getUTCFullYear()).getTime() - 864e5) d.setUTCDate(d.getUTCDate() + 7); return d.toISOString().slice(0, 10); };
+  const wed = second(3), sat = second(6), period = pm.toISOString().slice(0, 7);
   const logTime = async (d, start, end, kind, desc) => {
     await tina.goto(`${MO}/tid?week=${d}`);
     await tina.fill('input[name=date]', d);

@@ -2,6 +2,8 @@
 const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // Körs efter saas.cjs (Anna Andersson har inloggning som anställd, lösen annaslosen12).
 const { chromium } = require('playwright');
+// Frånvaron läggs på vardagar: från första måndagen i november (veckodagen skiljer mellan år)
+const NOV = (() => { const d = new Date(Date.UTC(YR, 10, 1)); while (d.getUTCDay() !== 1) d.setUTCDate(d.getUTCDate() + 1); return (n) => new Date(d.getTime() + n * 864e5).toISOString().slice(0, 10); })();
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const log = (...a) => console.log('✔', ...a);
 const assert = (c, m) => { if (!c) throw new Error(m); };
@@ -95,11 +97,11 @@ const login = async (browser, email, pw) => {
     await page.waitForURL(/ok=/);
     await page.goto(B + '/lon/franvaro');
   };
-  await reg('sick', `${YR}-11-02`, `${YR}-11-04`);
-  await reg('vacation', `${YR}-11-09`, `${YR}-11-13`);
+  await reg('sick', NOV(0), NOV(2));
+  await reg('vacation', NOV(7), NOV(11));
   await page.selectOption('select[name=employee_id]', { label: 'Anna Andersson' });
-  await page.fill('input[name=from]', `${YR}-11-03`);
-  await page.fill('input[name=to]', `${YR}-11-03`);
+  await page.fill('input[name=from]', NOV(1));
+  await page.fill('input[name=to]', NOV(1));
   await page.click('button:has-text("Registrera frånvaro")');
   await page.waitForURL(/error=/);
   log('sjukdom 2–4 nov och semester 9–13 nov registrerade, överlapp avvisas');
@@ -108,12 +110,12 @@ const login = async (browser, email, pw) => {
   const anna = await login(browser, 'anna@example.com', 'annaslosen12');
   await anna.goto(B + '/mitt/franvaro');
   await anna.selectOption('select[name=kind]', 'vacation');
-  await anna.fill('input[name=from]', `${YR}-11-23`);
-  await anna.fill('input[name=to]', `${YR}-11-25`);
+  await anna.fill('input[name=from]', NOV(21));
+  await anna.fill('input[name=to]', NOV(23));
   await anna.click('button:has-text("Skicka")');
   await anna.waitForURL(/ok=/);
   t = await text(anna);
-  assert(t.includes('Ansökan') && t.includes(`${YR}-11-23`), 'Annas ansökan: ' + t.slice(0, 1200));
+  assert(t.includes('Ansökan') && t.includes(NOV(21)), 'Annas ansökan: ' + t.slice(0, 1200));
   await page.goto(B + '/lon/franvaro');
   t = await text(page);
   assert(t.includes('1 ansökningar väntar'), 'väntande ansökan: ' + t.slice(0, 800));
@@ -134,7 +136,7 @@ const login = async (browser, email, pw) => {
   await page.goto(R);
   await page.waitForLoadState('networkidle');
   const rows = async (prefix) => page.locator(`input[value^="${prefix}"]`).count();
-  assert(await rows(`Sjukavdrag 3 dagar ${YR}-11-02`) === 1 && await rows('Sjuklön 80 % 3 dagar') === 1 && await rows('Karensavdrag') === 1 && await rows('Semestertillägg 5 dagar') === 1 && await rows('Semestertillägg 3 dagar') === 1,
+  assert(await rows(`Sjukavdrag 3 dagar ${NOV(0)}`) === 1 && await rows('Sjuklön 80 % 3 dagar') === 1 && await rows('Karensavdrag') === 1 && await rows('Semestertillägg 5 dagar') === 1 && await rows('Semestertillägg 3 dagar') === 1,
     'frånvaro i lönen: ' + (await text(page)).slice(0, 2500));
   await page.click('button:has-text("Räkna in frånvaro")');
   await page.waitForURL(/ok=/);

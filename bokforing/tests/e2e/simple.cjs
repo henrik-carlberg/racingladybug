@@ -78,7 +78,7 @@ const waitMsg = (page, text) => page.waitForURL((u) => decodeURIComponent(u.toSt
   // Deadlines
   await page.goto(B + '/deadlines');
   const dl = await page.locator('main').textContent();
-  assert(dl.includes('Momsdeklaration') && dl.includes('Arbetsgivardeklaration') && dl.includes('Inkomstdeklaration 2'), 'deadlines för AB med anställda');
+  assert(dl.includes('Momsdeklaration') && dl.includes('Arbetsgivardeklaration') && (dl.includes('Inkomstdeklaration 2') || Date.now() + 300 * 864e5 < Date.parse(`${YR + 1}-08-05`)), 'deadlines för AB med anställda'); // deadlines visas 300 dagar framåt
   const first = page.locator('.card:has-text("Momsdeklaration")').first();
   const title = (await first.locator('b').first().textContent()).trim();
   await first.locator('button:has-text("Markera klar")').click();
@@ -100,10 +100,10 @@ const waitMsg = (page, text) => page.waitForURL((u) => decodeURIComponent(u.toSt
   assert(decl.includes('INK2R Räkenskapsschema') && decl.includes('3.1') && decl.includes('Nettoomsättning') && decl.includes('2.26'), 'INK2-underlag');
   const [dl1] = await Promise.all([page.waitForEvent('download'), page.click('a:has-text("BLANKETTER.SRU")')]);
   const sru = require('fs').readFileSync(await dl1.path(), 'latin1');
-  assert(sru.includes('#BLANKETT INK2R-2026P4') && sru.includes('#IDENTITET 165560269986') && sru.includes('#UPPGIFT 7410 ') && sru.trim().endsWith('#FIL_SLUT'), 'SRU-fil: ' + sru.slice(0, 200));
+  assert(sru.includes(`#BLANKETT INK2R-${YR}P4`) && sru.includes('#IDENTITET 165560269986') && sru.includes('#UPPGIFT 7410 ') && sru.trim().endsWith('#FIL_SLUT'), 'SRU-fil: ' + sru.slice(0, 200));
   const [dl2] = await Promise.all([page.waitForEvent('download'), page.click('a:has-text("INFO.SRU")')]);
   assert(require('fs').readFileSync(await dl2.path(), 'latin1').includes('#MEDIELEV_START'), 'INFO.SRU');
-  log('INK2-underlag och SRU-filer (INK2R-2026P4)');
+  log(`INK2-underlag och SRU-filer (INK2R-${YR}P4)`);
 
   await page.goto(fyUrl + '/arsredovisning');
   await page.fill('textarea[name=activity]', 'Bolaget bedriver konsultverksamhet. Bolaget har sitt säte i Stockholm.');
@@ -134,7 +134,7 @@ const waitMsg = (page, text) => page.waitForURL((u) => decodeURIComponent(u.toSt
   await page.click('button:has-text("Bokför kvitto")');
   await waitMsg(page, 'Kvittot är bokfört');
   await page.goto(efBase + '/deadlines');
-  assert(await page.locator('text=Inkomstdeklaration 1 med NE-bilaga').count() && !(await page.locator('text=Inkomstdeklaration 2').count()), 'EF-deadlines');
+  assert((await page.locator('text=Inkomstdeklaration 1 med NE-bilaga').count() || Date.now() + 300 * 864e5 < Date.parse(`${YR + 1}-05-06`)) && !(await page.locator('text=Inkomstdeklaration 2').count()), 'EF-deadlines');
   await page.goto(efBase + '/bokslut');
   await page.click('a:has-text("Öppna")');
   await page.waitForURL(/bokslut\/\d+$/);

@@ -92,7 +92,7 @@ const text = async (page) => {
   await page.click('button:has-text("Skapa avräkning")');
   await waitMsg(page, 'Avräkningen är skapad');
   inv = await text(page);
-  assert(inv.includes(`Timbank – avräkning oktober ${YR}`) && inv.includes('Köpta timmar totalt10 h') && inv.includes('Använt oktober 20264,5 h')
+  assert(inv.includes(`Timbank – avräkning oktober ${YR}`) && inv.includes('Köpta timmar totalt10 h') && inv.includes(`Använt oktober ${YR}4,5 h`)
     && inv.includes('Kvar i timbanken5,5 h') && inv.includes('Att betala SEK0,00'), 'avräkning oktober: ' + inv.slice(0, 1500));
   await page.click('button:has-text("Bokför faktura")');
   await waitMsg(page, 'bokförd');
