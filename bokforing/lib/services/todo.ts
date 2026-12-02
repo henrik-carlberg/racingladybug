@@ -11,6 +11,38 @@ import { todoCounts as rehabTodos } from './rehab';
 import { overview as workingTime } from './working-time';
 import { overview as timeReports } from './time-reminders';
 import { overview as keyItems } from './keys';
+import { todoCount as safetyTodos } from './safety-rounds';
+
+export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number }
+const CACHE_MINUTES = 15;
+
+async function computeHeavy(companyId: number): Promise<HeavyCounts> {
+  const [rv, cl, rh, wt, tr, ky, kt, sr, fx] = await Promise.all([
+    reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 })),
+    checklistTodos(companyId).catch(() => 0),
+    rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 })),
+    workingTime(companyId).then((o) => o.flagged).catch(() => 0),
+    timeReports(companyId).then((o) => o.missing).catch(() => 0),
+    keyItems(companyId).then((o) => o.rows.filter((r) => r.flags.some((f) => f.startsWith('Ska lämnas'))).length).catch(() => 0),
+    sql`SELECT 1 FROM kpi_targets WHERE company_id = ${companyId} LIMIT 1`.then(async (r) => (r.length ? (await kpiTargets(companyId)).reds : [])).catch(() => [] as string[]),
+    safetyTodos(companyId).catch(() => 0),
+    sql<{ n: number }[]>`SELECT count(*)::int AS n FROM fx_alert_events WHERE company_id = ${companyId} AND cleared_at IS NULL`.then((r) => r[0].n).catch(() => 0),
+  ]);
+  return { rv, cl, rh, wt, tr, ky, kt, sr, fx };
+}
+
+/** Cachade tunga räkningar för att göra-listan */
+export async function heavyCounts(companyId: number): Promise<HeavyCounts> {
+  const [c] = await sql<{ data: HeavyCounts }[]>`SELECT data FROM todo_cache WHERE company_id = ${companyId} AND computed_at > now() - make_interval(mins => ${CACHE_MINUTES})`;
+  if (c) return c.data;
+  const data = await computeHeavy(companyId);
+  await sql`INSERT INTO todo_cache (company_id, data, computed_at) VALUES (${companyId}, ${sql.json(data as never)}, now())
+    ON CONFLICT (company_id) DO UPDATE SET data = EXCLUDED.data, computed_at = EXCLUDED.computed_at`;
+  return data;
+}
+
+/** Nollställer cachen när något sparas i bolaget */
+export async function invalidateTodos(companyId: number) { await sql`DELETE FROM todo_cache WHERE company_id = ${companyId}`; }
 
 export interface Todo { key: string; title: string; count: number; href: string; level: 'danger' | 'warn' | 'info' }
 
@@ -48,13 +80,17 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
         AND NOT EXISTS (SELECT 1 FROM passkeys WHERE user_id = ${opts.userId}) AS no_mfa`;
   const late = (await likelyLate(companyId).catch(() => [])).length;
   const cov = opts.ledger === false ? { breach: 0, warning: 0 } : await covenantAlerts(companyId).catch(() => ({ breach: 0, warning: 0 }));
-  const rv = opts.payroll === false ? { overdue: 0, goals: 0 } : await reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 }));
-  const cl = opts.payroll === false ? 0 : await checklistTodos(companyId).catch(() => 0);
-  const rh = opts.payroll === false ? { needsPlan: 0, due: 0 } : await rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 }));
-  const wt = opts.payroll === false ? 0 : await workingTime(companyId).then((o) => o.flagged).catch(() => 0);
-  const tr = opts.payroll === false ? 0 : await timeReports(companyId).then((o) => o.missing).catch(() => 0);
-  const ky = opts.payroll === false ? 0 : await keyItems(companyId).then((o) => o.rows.filter((r) => r.flags.some((f) => f.startsWith('Ska lämnas'))).length).catch(() => 0);
-  const kt = opts.ledger === false || !(await sql`SELECT 1 FROM kpi_targets WHERE company_id = ${companyId} LIMIT 1`).length ? [] : (await kpiTargets(companyId).catch(() => ({ reds: [] as string[] }))).reds;
+  // De tyngre räkningarna cachas per bolag (högst 15 minuter gamla, nollställs när något sparas) – behörigheten tillämpas här, inte i cachen
+  const h = await heavyCounts(companyId);
+  const rv = opts.payroll === false ? { overdue: 0, goals: 0 } : h.rv;
+  const cl = opts.payroll === false ? 0 : h.cl;
+  const rh = opts.payroll === false ? { needsPlan: 0, due: 0 } : h.rh;
+  const wt = opts.payroll === false ? 0 : h.wt;
+  const tr = opts.payroll === false ? 0 : h.tr;
+  const ky = opts.payroll === false ? 0 : h.ky;
+  const kt = opts.ledger === false ? [] : h.kt;
+  const sr = opts.payroll === false ? 0 : h.sr;
+  const fx = opts.ledger === false ? 0 : h.fx;
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
   const list: (Todo | false)[] = [
@@ -69,6 +105,8 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     wt > 0 && { key: 'working_time', title: 'Arbetstid att se över (vila eller övertid enligt arbetstidslagen)', count: wt, href: `${b}/lon/arbetstid`, level: 'warn' },
     tr > 0 && { key: 'time_reports', title: 'Anställda som saknar tidrapport för förra veckan', count: tr, href: `${b}/lon/tidrapporter`, level: 'info' },
     ky > 0 && { key: 'keys', title: 'Nycklar och passerkort hos anställda som slutat', count: ky, href: `${b}/nycklar`, level: 'warn' },
+    sr > 0 && { key: 'safety_rounds', title: 'Skyddsronder eller arbetsmiljöåtgärder som är försenade', count: sr, href: `${b}/arbetsmiljo/skyddsronder`, level: 'warn' },
+    fx > 0 && { key: 'fx_alerts', title: 'Valutakursförlust över din gräns', count: fx, href: `${b}/valutaexponering/larm`, level: 'warn' },
     kt.length > 0 && { key: 'kpi_targets', title: `Nyckeltal rött två månader i rad: ${kt.join(', ')}`, count: kt.length, href: `${b}/nyckeltal/mal`, level: 'warn' },
     n('nps_detractors') > 0 && { key: 'nps_detractors', title: 'Missnöjda kunder att följa upp', count: n('nps_detractors'), href: `${b}/kunder/nps`, level: 'warn' },
     opts.ledger !== false && n('template_runs') > 0 && { key: 'template_runs', title: 'Återkommande verifikationer att bekräfta', count: n('template_runs'), href: `${b}/verifikationer/mallar`, level: 'warn' },

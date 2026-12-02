@@ -28,6 +28,9 @@ export async function fileFrom(fd: FormData, k = 'file') {
 export async function attempt(back: string, fn: () => Promise<unknown>): Promise<void> {
   try {
     await fn();
+    // Något har sparats i bolaget: att göra-listans cache räknas om vid nästa sidvisning
+    const cid = back.match(/^\/c\/(\d+)(?:\/|$|\?)/)?.[1];
+    if (cid) await (await import('@/lib/services/todo')).invalidateTodos(Number(cid)).catch(() => {});
   } catch (e) {
     unstable_rethrow(e);
     const msg = e instanceof Error ? e.message : 'Något gick fel';
