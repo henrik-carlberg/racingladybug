@@ -1,4 +1,5 @@
 import 'server-only';
+import { hasPermission } from '@/lib/permissions';
 import { randomBytes } from 'node:crypto';
 import { sql } from '@/lib/db';
 import { sendMail, mailConfigured } from '@/lib/server/mail';
@@ -28,13 +29,13 @@ export async function sendDigests(now = new Date()) {
   for (const u of users) {
     if (!digestDue(u.digest, u.digest_sent_at, now)) continue;
     checked++;
-    const memberships = await sql<{ id: number; name: string; role: string }[]>`
-      SELECT c.id, c.name, m.role FROM memberships m JOIN companies c ON c.id = m.company_id
+    const memberships = await sql<{ id: number; name: string; role: string; permissions: string[] | null }[]>`
+      SELECT c.id, c.name, m.role, m.permissions FROM memberships m JOIN companies c ON c.id = m.company_id
       WHERE m.user_id = ${u.id} AND m.role IN ('owner','accountant') AND NOT c.is_demo ORDER BY c.name`;
     const companies = [];
     for (const c of memberships) {
       const modules = (await enabledModules(c.id)).map((m) => m.id);
-      companies.push({ id: c.id, name: c.name, todos: (await companyTodos(c.id, { modules, owner: c.role === 'owner', userId: u.id })).filter((t) => t.key !== 'mfa' && t.key !== 'dpa') });
+      companies.push({ id: c.id, name: c.name, todos: (await companyTodos(c.id, { modules, owner: c.role === 'owner', userId: u.id, ledger: hasPermission(c.role, c.permissions, 'ledger'), payroll: hasPermission(c.role, c.permissions, 'payroll') })).filter((t) => t.key !== 'mfa' && t.key !== 'dpa') });
     }
     const token = await unsubscribeToken(u.id, u.unsubscribe_token);
     const mail = buildDigest({ name: u.name, origin, companies, freq: u.digest, unsubscribeUrl: `${origin}/avregistrera/${token}` });

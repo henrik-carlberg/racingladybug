@@ -4,11 +4,14 @@ import { addDays, today } from '@/lib/format';
 import { alerts as covenantAlerts } from './covenants';
 import { companyDeadlines } from './deadlines';
 import { likelyLate } from './forecast';
+import { todoCounts as reviewTodos } from './reviews';
+import { todoCount as checklistTodos } from './employee-checklists';
+import { overview as kpiTargets } from './kpi-targets';
 
 export interface Todo { key: string; title: string; count: number; href: string; level: 'danger' | 'warn' | 'info' }
 
 /** Allt som väntar på någon i bolaget – visas på översikten och som siffra i menyn */
-export async function companyTodos(companyId: number, opts: { modules: string[]; owner: boolean; userId: number; ledger?: boolean }): Promise<Todo[]> {
+export async function companyTodos(companyId: number, opts: { modules: string[]; owner: boolean; userId: number; ledger?: boolean; payroll?: boolean }): Promise<Todo[]> {
   const t = today();
   const b = `/c/${companyId}`;
   const has = (m: string) => opts.modules.includes(m);
@@ -41,12 +44,19 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
         AND NOT EXISTS (SELECT 1 FROM passkeys WHERE user_id = ${opts.userId}) AS no_mfa`;
   const late = (await likelyLate(companyId).catch(() => [])).length;
   const cov = opts.ledger === false ? { breach: 0, warning: 0 } : await covenantAlerts(companyId).catch(() => ({ breach: 0, warning: 0 }));
+  const rv = opts.payroll === false ? { overdue: 0, goals: 0 } : await reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 }));
+  const cl = opts.payroll === false ? 0 : await checklistTodos(companyId).catch(() => 0);
+  const kt = opts.ledger === false || !(await sql`SELECT 1 FROM kpi_targets WHERE company_id = ${companyId} LIMIT 1`).length ? [] : (await kpiTargets(companyId).catch(() => ({ reds: [] as string[] }))).reds;
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
   const list: (Todo | false)[] = [
     n('integrity') > 0 && { key: 'integrity', title: 'Integritetskontrollen hittade avvikelser i bokföringen', count: n('integrity'), href: `${b}/installningar/integritet`, level: 'danger' },
     deadlines.some((d) => d.status === 'overdue') && { key: 'deadline', title: 'Försenade deadlines', count: deadlines.filter((d) => d.status === 'overdue').length, href: `${b}/deadlines`, level: 'danger' },
     opts.owner && n('continuity') > 0 && { key: 'continuity', title: 'Kontinuitetsplanen behöver gås igenom (mer än ett år sedan)', count: 1, href: `${b}/kontinuitetsplan`, level: 'warn' },
+    rv.overdue > 0 && { key: 'reviews', title: 'Medarbetarsamtal som är förfallna', count: rv.overdue, href: `${b}/lon/samtal`, level: 'warn' },
+    rv.goals > 0 && { key: 'review_goals', title: 'Mål från medarbetarsamtal att följa upp', count: rv.goals, href: `${b}/lon/samtal`, level: 'info' },
+    cl > 0 && { key: 'employee_checklists', title: 'Checklistor för nya eller avslutade anställningar med öppna punkter', count: cl, href: `${b}/lon/checklistor`, level: 'warn' },
+    kt.length > 0 && { key: 'kpi_targets', title: `Nyckeltal rött två månader i rad: ${kt.join(', ')}`, count: kt.length, href: `${b}/nyckeltal/mal`, level: 'warn' },
     n('nps_detractors') > 0 && { key: 'nps_detractors', title: 'Missnöjda kunder att följa upp', count: n('nps_detractors'), href: `${b}/kunder/nps`, level: 'warn' },
     opts.ledger !== false && n('template_runs') > 0 && { key: 'template_runs', title: 'Återkommande verifikationer att bekräfta', count: n('template_runs'), href: `${b}/verifikationer/mallar`, level: 'warn' },
     cov.breach > 0 && { key: 'covenant_breach', title: 'Lånevillkor som inte är uppfyllda – kontakta banken', count: cov.breach, href: `${b}/finansiering/kovenanter`, level: 'danger' },

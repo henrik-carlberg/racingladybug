@@ -8,6 +8,7 @@ import { Flash, type SP } from '@/components/ui';
 import { getSetup } from '@/lib/services/setup';
 import { companyDeadlines } from '@/lib/services/deadlines';
 import { companyTodos } from '@/lib/services/todo';
+import { overview as kpiTargetOverview } from '@/lib/services/kpi-targets';
 import { enabledModules } from '@/lib/modules/enabled';
 import { Icon } from '@/components/Icon';
 import { buildNav, createActions, type NavItem } from '@/lib/nav';
@@ -28,7 +29,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   const setup = await getSetup(id, ctx.user.id);
   const upcoming = (await companyDeadlines(id)).filter((d) => d.status !== 'done').slice(0, 3);
   const modules = await enabledModules(id);
-  const todos = await companyTodos(id, { modules: modules.map((m) => m.id), owner: ctx.role === 'owner', userId: ctx.user.id, ledger: ctx.can('ledger') });
+  const todos = await companyTodos(id, { modules: modules.map((m) => m.id), owner: ctx.role === 'owner', userId: ctx.user.id, ledger: ctx.can('ledger'), payroll: ctx.can('payroll') });
   const t = today();
   const [bank] = await sql<{ v: number }[]>`
     SELECT COALESCE(SUM(l.debit - l.credit), 0)::bigint AS v FROM voucher_lines l JOIN vouchers v ON v.id = l.voucher_id
@@ -52,6 +53,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   const hi = hour < 10 ? L('God morgon') : hour < 18 ? L('Hej') : L('God kväll');
   const first = ctx.user.name.split(' ')[0];
   const urgentTodos = todos.filter((x) => x.level !== 'info');
+  const targets = ctx.can('ledger') && (await sql`SELECT 1 FROM kpi_targets WHERE company_id = ${id} LIMIT 1`).length ? (await kpiTargetOverview(id)).rows : [];
   const tiles: [string, string, string, string][] = [
     ['receipt', L('Kvitto eller utlägg'), L('Fota kvittot – appen läser av och bokför'), `${b}/kvitto`],
     ['invoice', L('Skicka faktura'), L('Fakturera en kund på en minut'), `${b}/fakturor/ny`],
@@ -176,6 +178,10 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
         </Link>
       </div>
       <p className="small"><Link href={`${b}/rapporter/panel`}>{L('Se diagram och nyckeltal')} →</Link></p>
+      {targets.length > 0 && <div className="card dash-targets"><div className="header" style={{ marginBottom: '.4rem' }}><b>{L('Mål för nyckeltal')}</b><Link href={`${b}/nyckeltal/mal`} className="small">{L('Visa alla')}</Link></div>
+        <div className="row small">{targets.map((t) => <span key={t.metric} className="dash-target" data-metric={t.metric} data-light={t.lastCompleted}>
+          <span aria-hidden style={{ display: 'inline-block', width: '.7rem', height: '.7rem', borderRadius: '50%', marginRight: '.3rem', background: t.lastCompleted === 'green' ? 'var(--ok, #2e7d32)' : t.lastCompleted === 'yellow' ? 'var(--warn, #b7791f)' : t.lastCompleted === 'red' ? 'var(--danger, #c62828)' : '#999' }} />
+          {t.label}</span>)}</div></div>}
 
       <h2>{L("Senaste verifikationer")}</h2>
       {recent.length === 0 ? <p className="muted">{L("Inga verifikationer ännu.")}</p> : (
