@@ -92,7 +92,10 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
 
   await invoice(E, 'Alva Medlem', 30000);
   await invoice(E, 'Berit Medlem', 10000);
+  // Sidan visar som standard senast avslutade räkenskapsår (i januari fjolåret) – välj innevarande år
   await owner.goto(E + '/ekforening');
+  const EF = E + '/ekforening?fy=' + await owner.locator(`select[name=fy] option:has-text("${YEAR}-01-01")`).getAttribute('value');
+  await owner.goto(EF);
   t = nb(await owner.locator('table.refund-basis').innerText());
   assert(t.includes('AlvaMedlem30000,00') && t.includes('BeritMedlem10000,00'), 'underlag: ' + t);
   await owner.fill('form:has(button:has-text("Besluta och bokför återbäring")) input[name=total]', '4000');
@@ -100,7 +103,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await owner.locator('text=Återbäringen är bokförd och fördelad').waitFor();
   t = nb(await owner.locator('.card.refund').innerText());
   assert(t.includes('AlvaMedlem:3000,00') && t.includes('BeritMedlem:1000,00'), 'fördelning: ' + t);
-  await owner.goto(E + '/ekforening');
+  await owner.goto(EF);
   await owner.click('.card.refund button:has-text("Betala ut")');
   await owner.locator('text=Återbäringen är utbetald').waitFor();
   await owner.goto(E + '/rapporter/huvudbok?account=3739');
