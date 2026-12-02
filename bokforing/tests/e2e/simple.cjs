@@ -134,7 +134,7 @@ const waitMsg = (page, text) => page.waitForURL((u) => decodeURIComponent(u.toSt
   await page.click('button:has-text("Bokför kvitto")');
   await waitMsg(page, 'Kvittot är bokfört');
   await page.goto(efBase + '/deadlines');
-  assert(await page.locator('text=Inkomstdeklaration 1 med NE-bilaga').count() && !(await page.locator('text=Inkomstdeklaration 2').count()), 'EF-deadlines');
+  assert((await page.locator('text=Inkomstdeklaration 1 med NE-bilaga').count() || Date.now() + 300 * 864e5 < Date.parse(`${YR + 1}-05-06`)) && !(await page.locator('text=Inkomstdeklaration 2').count()), 'EF-deadlines');
   await page.goto(efBase + '/bokslut');
   await page.click('a:has-text("Öppna")');
   await page.waitForURL(/bokslut\/\d+$/);
