@@ -141,7 +141,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   // ── Del 4: besparingsprogram ──
   const SV = await newCompany('Spara AB', '560540000');
   await voucher(SV, 'Bankavgifter', [[6570, 1500], [1930, -1500]], day(0));
-  await voucher(SV, 'Dröjsmålsränta leverantör', [[8422, 300], [1930, -300]], day(0));
+  await voucher(SV, 'Kostnadsränta skattekonto', [[8423, 300], [1930, -300]], day(0));
   await owner.goto(SV + '/besparingar');
   if (num(await owner.locator('.sv-potential').innerText()) !== 1800) throw new Error('besparing: möjlig besparing ' + await owner.locator('.sv-potential').innerText());
   await owner.locator('tr.sv-idea[data-account="6570"] button:has-text("Gör till åtgärd")').click(); await owner.locator('text=Åtgärden är tillagd').waitFor();
@@ -159,7 +159,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.fill('input[name=personal_number]', pn); await owner.fill('input[name=monthly_salary]', '30000'); await owner.fill('input[name=tax_table]', '32');
     await owner.click('form:has(input[name=first_name]) button:has-text("Spara")'); await owner.waitForURL(/ok=/);
   }
-  const km = async (btn, fill) => { await owner.goto(KM + '/lon/kompetens'); const f = owner.locator(`form:has(button:has-text("${btn}"))`); await fill(f); await f.locator('button').click(); await owner.waitForURL(/ok=/); };
+  const km = async (btn, fill) => { await owner.goto(KM + '/lon/kompetens'); const f = owner.locator(`form:has(button:has-text("${btn}"))`).first(); await fill(f); await f.locator('button').click(); await owner.waitForURL(/ok=/); };
   await km('Lägg till', async (f) => { await f.locator('input[name=name]').first().fill('Truckkort'); await f.locator('input[name=training_title]').fill('Truckkort A'); });
   await owner.goto(KM + '/lon/kompetens');
   { const f = owner.locator('form:has(input[name=name]):has(button:has-text("Lägg till"))').nth(1); await f.locator('input[name=name]').fill('Lagerarbetare'); await f.locator('button').click(); await owner.waitForURL(/ok=/); }
