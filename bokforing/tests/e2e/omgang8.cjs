@@ -306,7 +306,7 @@ const ppServer = http.createServer((req, res) => {
   const colX = await col.text();
   assert(col.status() === 200 && colX.includes('typ="nyanmalan" plan="ITP1"') && colX.includes(`personnummer="${pA.replace('-', '')}"`) && colX.includes('Ingrid Ingenjör') && !colX.includes('Olle'), 'Collectum-fil: ' + colX);
   const fora = await (await owner.request.get(owner.url() + '/fora')).text();
-  assert(fora.includes(';202612;') && fora.includes('"Olle Montör";30000'), 'Fora-rapport: ' + fora);
+  assert(fora.includes(`;${YR}12;`) && fora.includes('"Olle Montör";30000'), 'Fora-rapport: ' + fora);
   log('pension enligt ITP 1 (4,5 %/30 %) med löneväxling, SAF-LO och Fora-försäkringar; Collectum-fil och Fora-rapport');
   await owner.goto(B + '/lon/2');
   await owner.click('button:has-text("Bokför lönekörning")');
