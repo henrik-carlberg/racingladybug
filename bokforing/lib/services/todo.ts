@@ -89,7 +89,7 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const tr = opts.payroll === false ? 0 : h.tr;
   const ky = opts.payroll === false ? 0 : h.ky;
   const kt = opts.ledger === false ? [] : h.kt;
-  const sr = h.sr;
+  const sr = opts.payroll === false ? 0 : h.sr;
   const fx = opts.ledger === false ? 0 : h.fx;
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
