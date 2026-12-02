@@ -72,7 +72,7 @@ export async function addBenefit(actor: Actor, employeeId: number, year: number,
   if (!r) throw new NotFoundError('Den anställda');
   if (r.state !== 'over') throw new ValidationError('Bidraget är inom den skattefria gränsen');
   if (r.toAdd <= 0) throw new ConflictError('Förmånen är redan lagd på lönen');
-  await addExtraToRun(actor.companyId, { kind: 'wellness', ref: `${employeeId}:${year}`, employeeId, runId, item: { type: 'benefit', description: `Friskvårdsbidrag ${year} över skattefri gräns (förmån)`, amount: r.toAdd } });
-  await auditBy(sql, actor, 'wellness_benefit', 'payroll_run', runId, { employee_id: employeeId, amount: r.toAdd });
-  return r.toAdd;
+  const added = await addExtraToRun(actor.companyId, { kind: 'wellness', ref: `${employeeId}:${year}`, employeeId, runId, cap: r.benefit, item: { type: 'benefit', description: `Friskvårdsbidrag ${year} över skattefri gräns (förmån)`, amount: r.toAdd } });
+  await auditBy(sql, actor, 'wellness_benefit', 'payroll_run', runId, { employee_id: employeeId, amount: added });
+  return added;
 }

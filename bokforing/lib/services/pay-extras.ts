@@ -8,9 +8,12 @@ export type ExtraKind = 'parental' | 'wellness' | 'gift';
 const KINDS: ExtraKind[] = ['parental', 'wellness', 'gift'];
 
 /** Lägger en rad på den anställdas lönespec i en lönekörning som inte är bokförd och noterar den */
-export async function addExtraToRun(companyId: number, x: { kind: ExtraKind; ref: string; employeeId: number; runId: number; item: PayItem; once?: boolean }) {
+/** once: raden får bara läggas en gång. cap: totalt högst detta belopp för referensen (beloppet blir det som återstår). */
+export async function addExtraToRun(companyId: number, x: { kind: ExtraKind; ref: string; employeeId: number; runId: number; item: PayItem; once?: boolean; cap?: number }) {
   if (x.item.amount <= 0) throw new ValidationError('Inget belopp att lägga på lönen');
   return sql.begin(async (tx) => {
+    // Lås per referens så att dubbelklick eller samtidiga anrop (även mot olika lönekörningar) inte lägger raden två gånger
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${`pay_extra:${companyId}:${x.kind}:${x.ref}`}))`;
     const [r] = await tx<{ status: string }[]>`SELECT status FROM payroll_runs WHERE id = ${x.runId} AND company_id = ${companyId} FOR UPDATE`;
     if (!r || r.status !== 'draft') throw new ConflictError('Välj en lönekörning som inte är bokförd');
     const [slip] = await tx<{ id: number; items: PayItem[] }[]>`SELECT id, items FROM payslips WHERE run_id = ${x.runId} AND employee_id = ${x.employeeId} FOR UPDATE`;
@@ -19,9 +22,16 @@ export async function addExtraToRun(companyId: number, x: { kind: ExtraKind; ref
       const dup = await tx`SELECT 1 FROM pay_extra_payouts WHERE company_id = ${companyId} AND kind = ${x.kind} AND ref = ${x.ref}`;
       if (dup.length) throw new ConflictError('Raden är redan lagd på en lönekörning');
     }
-    await tx`UPDATE payslips SET items = ${tx.json([...slip.items, { ...x.item, code: x.kind }] as never)} WHERE id = ${slip.id}`;
+    let amount = x.item.amount;
+    if (x.cap != null) {
+      const [{ s }] = await tx<{ s: number }[]>`SELECT COALESCE(sum(amount), 0)::float8 AS s FROM pay_extra_payouts WHERE company_id = ${companyId} AND kind = ${x.kind} AND ref = ${x.ref}`;
+      amount = Math.min(amount, x.cap - s);
+      if (amount <= 0) throw new ConflictError('Raden är redan lagd på lönen');
+    }
+    await tx`UPDATE payslips SET items = ${tx.json([...slip.items, { ...x.item, amount, code: x.kind }] as never)} WHERE id = ${slip.id}`;
     await recomputeSlip(tx, slip.id);
-    await tx`INSERT INTO pay_extra_payouts (company_id, employee_id, run_id, kind, ref, amount) VALUES (${companyId}, ${x.employeeId}, ${x.runId}, ${x.kind}, ${x.ref}, ${x.item.amount})`;
+    await tx`INSERT INTO pay_extra_payouts (company_id, employee_id, run_id, kind, ref, amount) VALUES (${companyId}, ${x.employeeId}, ${x.runId}, ${x.kind}, ${x.ref}, ${amount})`;
+    return amount;
   });
 }
 
