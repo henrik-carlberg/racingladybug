@@ -137,7 +137,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await owner.locator('text=Bidraget är utbetalt').waitFor();
   await owner.goto(F + '/ekforening');
   assert((await owner.locator('tr.grant-row').innerText()).includes('Utbetalt'), 'utbetalt');
-  t = nb(await owner.locator('tr.ff-row').first().innerText());
+  t = nb(await owner.locator(`tr.ff-row:has(td:first-child:text-is("${YEAR}"))`).first().innerText());
   assert(t.includes('5000,00'), 'ändamålskostnad i fullföljd: ' + t);
   log('stiftelse: ändamål, beviljade och utbetalda bidrag (6993/2895) och fullföljdskravet över fem år');
 
