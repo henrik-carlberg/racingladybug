@@ -64,7 +64,16 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.fill('input[name=fy_start]', `${YEAR}-01-01`); await owner.fill('input[name=fy_end]', `${YEAR}-12-31`);
     await owner.click('button:has-text("Skapa bolag")');
     await owner.waitForURL(/kom-igang/);
-    return owner.url().replace(/\/kom-igang.*/, '');
+    const B0 = owner.url().replace(/\/kom-igang.*/, '');
+    // EARLY_PREV_FY: tidigt på året hamnar day(n) i fjol – lägg då till fjolårets räkenskapsår
+    if (new Date(Date.now() - 100 * 864e5).getFullYear() < YEAR) {
+      await owner.goto(B0 + '/installningar');
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${YEAR - 1}-01-01`);
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${YEAR - 1}-12-31`);
+      await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
+      await owner.locator('text=Räkenskapsåret är tillagt').waitFor();
+    }
+    return B0;
   };
   const invoice = async (B, customer, amount, dateStr = day(1)) => {
     await owner.goto(B + '/fakturor/ny');
@@ -96,6 +105,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
 
   const addFy = async (B, y) => {
     await owner.goto(B + '/installningar');
+    if (await owner.locator(`input[name=start][value="${y}-01-01"]`).count()) return;
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${y}-01-01`);
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${y}-12-31`);
     await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
@@ -316,6 +326,9 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.selectOption('select[name=direction]', dir); await owner.fill('input[name=amount]', amount); await owner.fill('form:has(button:has-text("Bokför överföring")) input[name=date]', d);
     await owner.click('button:has-text("Bokför överföring")'); await owner.locator('text=är bokförd i båda bolagen').waitFor();
   };
+  // Verifikationslistan för det räkenskapsår som förra månaden hör till (i januari är det fjolåret)
+  const vouchersIn = async (B, y) => { await owner.goto(B + '/verifikationer'); const o = owner.locator(`select[name=fy] option:has-text("${y}-01-01")`);
+    await owner.selectOption('select[name=fy]', await o.getAttribute('value')); await owner.click('form:has(select[name=fy]) button'); await owner.waitForURL(/fy=/); };
   await sweepTo('Dotter Ett AB', 'in', '100000', `${PREV}-01`);
   await sweepTo('Dotter Två AB', 'out', '50000', `${PREV}-16`);
   const dim = new Date(Date.UTC(Number(PREV.slice(0, 4)), Number(PREV.slice(5)), 0)).getUTCDate();
@@ -330,10 +343,10 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await owner.click(`button:has-text("Bokför internränta för ${PREV}")`); await owner.locator('text=ingen ränta att bokföra').waitFor();
   await owner.goto(D1 + '/koncernkonto');
   t = nb(await owner.locator('.cp-member').innerText()); assert(t.includes(krs(100000 * 100 + i1).replace(/(\d)(?=(\d{3})+,)/g, '$1')) && t.includes('fordranpåmoderbolaget'), 'dotterbolagets vy: ' + t);
-  await owner.goto(D1 + '/verifikationer');
+  await vouchersIn(D1, PREV.slice(0, 4));
   await owner.locator('tr:has-text("internränta") a').first().click(); await owner.waitForURL(/verifikationer\/\d+/);
   t = nb(await text(owner)); assert(t.includes('1660') && t.includes('8310'), 'dotterbolaget: ränteintäkt 1660/8310: ' + t.slice(0, 600));
-  await owner.goto(D2 + '/verifikationer');
+  await vouchersIn(D2, PREV.slice(0, 4));
   await owner.locator('tr:has-text("överföring från huvudkontot") a').first().click(); await owner.waitForURL(/verifikationer\/\d+/);
   t = nb(await text(owner)); assert(t.includes('1930') && t.includes('1660') && t.includes('50000,00'), 'dotterbolaget lånar från huvudkontot: ' + t.slice(0, 600));
   log('koncernkonto: överföringar bokförs i dotterbolaget (1660) och moderbolaget (2860), internränta på dagligt saldo med olika in- och utlåningsränta, avstämning mellan bolagen');

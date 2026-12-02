@@ -46,7 +46,16 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.fill('input[name=fy_start]', `${YEAR}-01-01`); await owner.fill('input[name=fy_end]', `${YEAR}-12-31`);
     await owner.click('button:has-text("Skapa bolag")');
     await owner.waitForURL(/kom-igang/);
-    return owner.url().replace(/\/kom-igang.*/, '');
+    const B0 = owner.url().replace(/\/kom-igang.*/, '');
+    // EARLY_PREV_FY: tidigt på året hamnar day(n) i fjol – lägg då till fjolårets räkenskapsår
+    if (new Date(Date.now() - 100 * 864e5).getFullYear() < YEAR) {
+      await owner.goto(B0 + '/installningar');
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${YEAR - 1}-01-01`);
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${YEAR - 1}-12-31`);
+      await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
+      await owner.locator('text=Räkenskapsåret är tillagt').waitFor();
+    }
+    return B0;
   };
   const invoice = async (B, customer, amount, dateStr = day(1)) => {
     await owner.goto(B + '/fakturor/ny');
@@ -78,6 +87,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
 
   const addFy = async (B, y) => {
     await owner.goto(B + '/installningar');
+    if (await owner.locator(`input[name=start][value="${y}-01-01"]`).count()) return;
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${y}-01-01`);
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${y}-12-31`);
     await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
@@ -177,9 +187,9 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await gl.locator('input[name=ownership]').fill('100'); await gl.locator('input[name=acquisition_cost]').fill('50000');
   await gl.locator('button:has-text("Koppla som dotterbolag")').click();
   await owner.locator('text=Koncernuppgifterna är sparade').waitFor();
-  await voucher(MO, 'Köp av aktierna i dotterbolaget', [[1311, 50000], [1930, -50000]], `${YEAR}-01-02`);
-  await voucher(DO, 'Aktiekapital', [[1930, 50000], [2081, -50000]], `${YEAR}-01-02`);
-  await voucher(DO, 'Vinst i dotterbolaget', [[1930, 30000], [3001, -30000]], `${YEAR}-02-01`);
+  await voucher(MO, 'Köp av aktierna i dotterbolaget', [[1311, 50000], [1930, -50000]], `${YEAR}-01-01`);
+  await voucher(DO, 'Aktiekapital', [[1930, 50000], [2081, -50000]], `${YEAR}-01-01`);
+  await voucher(DO, 'Vinst i dotterbolaget', [[1930, 30000], [3001, -30000]], day(0));
   await owner.goto(MO + '/fusion');
   const mg = owner.locator('.merger[data-name="Fusionsdotter AB"]');
   assert(nb(await mg.locator('.mg-net').innerText()) === '80000,00' && nb(await mg.locator('.mg-diff').innerText()) === '30000,00', 'fusionsdifferens: ' + await mg.innerText());

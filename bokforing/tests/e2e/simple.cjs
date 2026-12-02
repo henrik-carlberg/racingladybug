@@ -78,7 +78,7 @@ const waitMsg = (page, text) => page.waitForURL((u) => decodeURIComponent(u.toSt
   // Deadlines
   await page.goto(B + '/deadlines');
   const dl = await page.locator('main').textContent();
-  assert(dl.includes('Momsdeklaration') && dl.includes('Arbetsgivardeklaration') && dl.includes('Inkomstdeklaration 2'), 'deadlines för AB med anställda');
+  assert(dl.includes('Momsdeklaration') && dl.includes('Arbetsgivardeklaration') && (dl.includes('Inkomstdeklaration 2') || Date.now() + 300 * 864e5 < Date.parse(`${YR + 1}-08-05`)), 'deadlines för AB med anställda'); // deadlines visas 300 dagar framåt
   const first = page.locator('.card:has-text("Momsdeklaration")').first();
   const title = (await first.locator('b').first().textContent()).trim();
   await first.locator('button:has-text("Markera klar")').click();

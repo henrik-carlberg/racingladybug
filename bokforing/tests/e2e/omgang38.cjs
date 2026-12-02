@@ -64,7 +64,16 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.fill('input[name=fy_start]', `${YEAR}-01-01`); await owner.fill('input[name=fy_end]', `${YEAR}-12-31`);
     await owner.click('button:has-text("Skapa bolag")');
     await owner.waitForURL(/kom-igang/);
-    return owner.url().replace(/\/kom-igang.*/, '');
+    const B0 = owner.url().replace(/\/kom-igang.*/, '');
+    // EARLY_PREV_FY: tidigt på året hamnar day(n) i fjol – lägg då till fjolårets räkenskapsår
+    if (new Date(Date.now() - 100 * 864e5).getFullYear() < YEAR) {
+      await owner.goto(B0 + '/installningar');
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${YEAR - 1}-01-01`);
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${YEAR - 1}-12-31`);
+      await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
+      await owner.locator('text=Räkenskapsåret är tillagt').waitFor();
+    }
+    return B0;
   };
   const invoice = async (B, customer, amount, dateStr = day(1)) => {
     await owner.goto(B + '/fakturor/ny');
@@ -96,6 +105,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
 
   const addFy = async (B, y) => {
     await owner.goto(B + '/installningar');
+    if (await owner.locator(`input[name=start][value="${y}-01-01"]`).count()) return;
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${y}-01-01`);
     await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${y}-12-31`);
     await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
@@ -305,7 +315,10 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await sw.locator('form.sw-value input[name=market_value]').fill('-12500'); await sw.locator('form.sw-value button').click(); await owner.locator('text=är sparat för upplysningen').waitFor();
   await owner.goto(RS + '/ranteswappar');
   t = nb(await sw.locator('.sw-note').innerText()); assert(t.includes('betalarfastränta3%') && t.includes(`Verkligtvärdeper${YEAR}-12-31uppgicktill-12500,00kr`), 'upplysning: ' + t);
+  // Verifikationslistan för räkenskapsåret som avräkningen hör till (tidigt på året är det fjolåret)
   await owner.goto(RS + '/verifikationer');
+  { const o = owner.locator(`select[name=fy] option:has-text("${swP1End.slice(0, 4)}-01-01")`); await owner.selectOption('select[name=fy]', await o.getAttribute('value'));
+    await owner.click('form:has(select[name=fy]) button'); await owner.waitForURL(/fy=/); }
   await owner.locator('tr:has-text("Ränteswap Banken") a').first().click(); await owner.waitForURL(/verifikationer\/\d+/);
   t = nb(await text(owner)); assert(t.includes('1930') && t.includes('8410') && t.includes(exp), 'verifikation 1930/8410: ' + t.slice(0, 500));
   log('räntesäkring: ränteswap kopplad till lån, avräkning per period mot räntekostnaden, ej avslutad period stoppas, effektiv ränta efter säkring, marknadsvärde som upplysning');

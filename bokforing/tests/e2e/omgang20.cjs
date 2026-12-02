@@ -46,7 +46,16 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.fill('input[name=fy_start]', `${YEAR}-01-01`); await owner.fill('input[name=fy_end]', `${YEAR}-12-31`);
     await owner.click('button:has-text("Skapa bolag")');
     await owner.waitForURL(/kom-igang/);
-    return owner.url().replace(/\/kom-igang.*/, '');
+    const B0 = owner.url().replace(/\/kom-igang.*/, '');
+    // EARLY_PREV_FY: tidigt på året hamnar day(n) i fjol – lägg då till fjolårets räkenskapsår
+    if (new Date(Date.now() - 100 * 864e5).getFullYear() < YEAR) {
+      await owner.goto(B0 + '/installningar');
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${YEAR - 1}-01-01`);
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${YEAR - 1}-12-31`);
+      await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
+      await owner.locator('text=Räkenskapsåret är tillagt').waitFor();
+    }
+    return B0;
   };
   const invoice = async (B, customer, amount, dateStr = day(1)) => {
     await owner.goto(B + '/fakturor/ny');
@@ -178,10 +187,11 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   // ================= Del 4: underskottsavdrag och spärrar =================
   const UA = await newCompany('Förlustbolaget AB', 559080000);
   await owner.goto(UA + '/installningar');
+  if (!(await owner.locator(`input[name=start][value="${YEAR - 1}-01-01"]`).count())) {
   await owner.fill(`form:has(button:has-text("Lägg till")) input[name=start]`, `${YEAR - 1}-01-01`);
   await owner.fill(`form:has(button:has-text("Lägg till")) input[name=end]`, `${YEAR - 1}-12-31`);
   await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
-  await owner.locator('text=Räkenskapsåret är tillagt').waitFor();
+  await owner.locator('text=Räkenskapsåret är tillagt').waitFor(); }
   await voucher(UA, 'Förlustår', [[5010, 100000], [1930, -100000]], `${YEAR - 1}-06-01`);
   await voucher(UA, 'Vinst i år', [[1930, 30000], [3001, -30000]], `${YEAR}-03-01`);
   await owner.goto(UA + '/bokslut/underskott');

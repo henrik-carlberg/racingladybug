@@ -46,7 +46,16 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
     await owner.fill('input[name=fy_start]', `${YEAR}-01-01`); await owner.fill('input[name=fy_end]', `${YEAR}-12-31`);
     await owner.click('button:has-text("Skapa bolag")');
     await owner.waitForURL(/kom-igang/);
-    return owner.url().replace(/\/kom-igang.*/, '');
+    const B0 = owner.url().replace(/\/kom-igang.*/, '');
+    // EARLY_PREV_FY: tidigt på året hamnar day(n) i fjol – lägg då till fjolårets räkenskapsår
+    if (new Date(Date.now() - 100 * 864e5).getFullYear() < YEAR) {
+      await owner.goto(B0 + '/installningar');
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${YEAR - 1}-01-01`);
+      await owner.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${YEAR - 1}-12-31`);
+      await owner.click('form:has(input[name=end]) button:has-text("Lägg till")');
+      await owner.locator('text=Räkenskapsåret är tillagt').waitFor();
+    }
+    return B0;
   };
   const invoice = async (B, customer, amount, dateStr = day(1)) => {
     await owner.goto(B + '/fakturor/ny');
@@ -86,9 +95,10 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await owner.fill('input[name=name]', 'Sen Betalare AB');
   await owner.click('button:has-text("Spara kund")');
   await owner.locator('text=Kunden är sparad').waitFor();
-  await invoice(KF, 'Konkursbolaget AB', '10000', `${YEAR}-01-15`);
+  const IY = new Date().getMonth() < 3 ? YEAR - 1 : YEAR; // fakturorna ska ha hunnit förfalla
+  await invoice(KF, 'Konkursbolaget AB', '10000', `${IY}-01-15`);
   const kfInv = owner.url().split('?')[0];
-  await invoice(KF, 'Sen Betalare AB', '4000', `${YEAR}-02-01`);
+  await invoice(KF, 'Sen Betalare AB', '4000', `${IY}-02-01`);
   await owner.goto(kfInv);
   await owner.click('summary:has-text("Konstaterad kundförlust")');
   await owner.fill('.bad-debt input[name=reason]', 'Kunden försatt i konkurs, ingen utdelning');

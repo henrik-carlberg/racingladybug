@@ -95,7 +95,7 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   await page.click('button:has-text("Spara budget")');
   await waitMsg(page, 'Marknadsbudgeten är sparad');
   t = await text(page);
-  assert(t.includes('Marknadsbudget 20265 000,00') && t.includes('Kunder1'), 'budget och tratt: ' + t.slice(0, 800));
+  assert(t.includes(`Marknadsbudget ${YR}5 000,00`) && t.includes('Kunder1'), 'budget och tratt: ' + t.slice(0, 800));
   log('marknadsbudget och tratt på översikten');
 
   await browser.close();

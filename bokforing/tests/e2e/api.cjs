@@ -105,7 +105,7 @@ const receiver = http.createServer((req, res) => {
   // Verifikationer
   const unbal = await api('POST', '/vouchers', { date: `${YR}-06-11`, description: 'Obalans', lines: [{ account: 6110, debit: 100 }, { account: 1930, credit: 99 }] });
   assert(unbal.status === 422 && unbal.json.error.code === 'bookkeeping_error', 'obalans ska ge 422');
-  const locked = await api('POST', '/vouchers', { date: `${YR - 1}-06-11`, description: 'Utanför år', lines: [{ account: 6110, debit: 100 }, { account: 1930, credit: 100 }] });
+  const locked = await api('POST', '/vouchers', { date: `${YR - 2}-06-11`, description: 'Utanför år', lines: [{ account: 6110, debit: 100 }, { account: 1930, credit: 100 }] });
   assert(locked.status === 422, 'datum utanför räkenskapsår ska ge 422');
   const v = await api('POST', '/vouchers', { date: `${YR}-06-11`, description: 'Pennor', lines: [{ account: 6110, debit: 8000 }, { account: 2641, debit: 2000 }, { account: 1930, credit: 10000 }] });
   assert(v.status === 201 && v.json.series === 'A', 'verifikation');

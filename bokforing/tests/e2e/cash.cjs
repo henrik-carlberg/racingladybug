@@ -82,7 +82,7 @@ async function apiFor(page, base) {
   await waitMsg(page, 'Uppgifterna är sparade');
   await page.goto(B + '/deadlines');
   const dl = await page.locator('main').textContent();
-  assert(!dl.includes(`Preliminärskatt november ${YR}`) && !dl.includes(`Preliminärskatt februari ${YR + 1}`) && dl.includes(`Preliminärskatt mars ${YR + 1}`), `preliminärskatt från mars ${YR + 1}: ` + dl.replace(/\s+/g, ' ').slice(0, 1500));
+  assert(!dl.includes(`Preliminärskatt november ${YR}`) && !dl.includes(`Preliminärskatt februari ${YR + 1}`) && (dl.includes(`Preliminärskatt mars ${YR + 1}`) || Date.now() + 300 * 864e5 < Date.parse(`${YR + 1}-03-16`)), `preliminärskatt från mars ${YR + 1}: ` + dl.replace(/\s+/g, ' ').slice(0, 1500));
   log(`förlängt räkenskapsår, ändring med 18-månadersgräns och preliminärskatt från mars ${YR + 1}`);
 
   const api = await apiFor(page, B);

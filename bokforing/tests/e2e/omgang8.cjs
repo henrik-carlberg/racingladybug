@@ -158,7 +158,7 @@ const ppServer = http.createServer((req, res) => {
   await owner.waitForURL(/\/inlamning\?/);
   const ar = owner.locator('section.filing:has-text("Årsredovisning")');
   assert(!(await ar.locator('button:has-text("Lämna in direkt")').count()), 'Bolagsverket är inte uppsatt – ingen direktknapp');
-  const ix = await owner.request.get(BASE + (await ar.locator('a:has-text("arsredovisning_2026")').getAttribute('href')));
+  const ix = await owner.request.get(BASE + (await ar.locator(`a:has-text("arsredovisning_${YR}")`).getAttribute('href')));
   assert(ix.status() === 200 && (await ix.text()).includes('ix:'), 'iXBRL-fil');
   await ar.locator('input[name=receipt]').fill(`BV-${YR + 1}-123`);
   await ar.locator('button:has-text("Registrera som inlämnad")').click();

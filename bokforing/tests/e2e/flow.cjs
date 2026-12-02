@@ -52,6 +52,14 @@ async function expectNoError(page, step) {
   await page.click('form:has(input[name=address]) button:has-text("Spara")');
   await page.waitForURL(/ok=/);
   log('bolag skapat', cid);
+  // Tidigt på året hamnar datum några veckor bakåt i fjol – då behövs även fjolårets räkenskapsår
+  if (new Date(Date.now() - 100 * 864e5).getFullYear() < YR) {
+    await page.goto(B + '/installningar');
+    await page.fill('form:has(button:has-text("Lägg till")) input[name=start]', `${YR - 1}-01-01`);
+    await page.fill('form:has(button:has-text("Lägg till")) input[name=end]', `${YR - 1}-12-31`);
+    await page.click('form:has(input[name=end]) button:has-text("Lägg till")');
+    await page.locator('text=Räkenskapsåret är tillagt').waitFor();
+  }
 
   // Kund + faktura
   await page.goto(B + '/kunder');
