@@ -207,9 +207,10 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   log('fusion: helägt dotterbolag går upp i moderbolaget med fusionsplan och registrering, fusionsdifferens 30 000 kr mot eget kapital');
 
   // ================= Del 5: högkostnadsskydd för sjuklön =================
+  const SPM = MONTH === 1 ? '02' : '01'; // en annan månad än lönekörningen ovan (innevarande månad)
   await owner.goto(SK + '/lon');
-  await owner.fill('input[name=period]', `${YEAR}-01`);
-  await owner.fill('input[name=payment_date]', `${YEAR}-01-25`);
+  await owner.fill('input[name=period]', `${YEAR}-${SPM}`);
+  await owner.fill('input[name=payment_date]', `${YEAR}-${SPM}-25`);
   await owner.click('button:has-text("Ny lönekörning")');
   await owner.waitForURL(/lon\/\d+\?ok/);
   const slipForm = owner.locator('form:has(input[name=desc_1])').first();
