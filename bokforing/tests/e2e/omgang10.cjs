@@ -440,10 +440,14 @@ const inkServer = http.createServer((req, res) => {
 
   await owner.goto(B + '/sok?q=grejer');
   assert((await owner.locator('.search-hit:has-text("grejer")').count()) >= 1, 'gamla året hittas innan arkivering');
-  await owner.goto(B + '/bokslut/7');
+  // Det importerade året 2023 slås upp i bokslutslistan – id:t beror på hur många räkenskapsår bolaget har
+  await owner.goto(B + '/bokslut');
+  await owner.locator('tr:has-text("2023-01-01") a:has-text("Öppna")').first().click();
+  await owner.waitForURL(/bokslut\/\d+/);
+  const oldFy = owner.url().match(/bokslut\/(\d+)/)[1];
   await owner.click('button:has-text("Bokför resultat och stäng året")');
   await owner.locator('.flash.ok').first().waitFor();
-  await owner.goto(B + '/underlagsarkiv?ar=7');
+  await owner.goto(B + '/underlagsarkiv?ar=' + oldFy);
   await owner.click('button:has-text("Arkivera året")');
   await owner.locator('text=/Året är arkiverat och förseglat \\(\\d+ verifikationer/').waitFor();
   assert((await owner.locator('.badge.archived').count()) === 1, 'arkiverat');
