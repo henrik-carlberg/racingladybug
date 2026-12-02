@@ -12,6 +12,7 @@ export async function overview(companyId: number) {
   const emps = await sql<{ id: number; name: string; user_id: number; email: string; hours: number }[]>`SELECT e.id, e.first_name || ' ' || e.last_name AS name, e.user_id,
       COALESCE(NULLIF(e.email, ''), u.email) AS email, COALESCE(e.hours_per_week, 40)::float8 AS hours
     FROM employees e JOIN users u ON u.id = e.user_id WHERE e.company_id = ${companyId} AND e.active AND (e.employment_end IS NULL OR e.employment_end >= ${week})
+      AND EXISTS (SELECT 1 FROM memberships m WHERE m.user_id = e.user_id AND m.company_id = e.company_id)
       AND EXISTS (SELECT 1 FROM time_entries t WHERE t.company_id = e.company_id AND t.user_id = e.user_id AND t.date >= ${week}::date - 56)
     ORDER BY e.last_name, e.first_name`;
   if (!emps.length) return { week, rows: [], missing: 0 };
