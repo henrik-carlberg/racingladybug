@@ -1,3 +1,4 @@
+import { flagsForClaim } from '@/lib/services/travel-policy';
 import Link from 'next/link';
 import { sql } from '@/lib/db';
 import type { ModuleDefinition, ModulePageProps } from '@/lib/modules/types';
@@ -58,6 +59,7 @@ async function Claim({ companyId, actor, basePath, params }: ModulePageProps) {
     if (me?.id !== c.employee_id) return <p>Du har inte tillgång till den här räkningen.</p>;
   }
   const s = await svc.settings(sql, companyId);
+  const policyFlags = actor.role === 'employee' ? [] : await flagsForClaim(companyId, c.id);
   const editable = c.status === 'draft' || c.status === 'rejected';
   const trips = editable ? Number((await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM exp_trips WHERE company_id = ${companyId} AND employee_id = ${c.employee_id} AND vehicle = 'private' AND line_id IS NULL`)[0].n) : 0;
   const [mem] = actor.role === 'employee' ? [] : await sql<{ role: string; permissions: string[] | null }[]>`SELECT role, permissions FROM memberships WHERE company_id = ${companyId} AND user_id = ${actor.userId}`;
@@ -126,6 +128,10 @@ async function Claim({ companyId, actor, basePath, params }: ModulePageProps) {
         <form action={a.submit.bind(null, companyId, c.id)} className="card actions"><button>Skicka in för attest</button><span className="small muted">Alla kvitton måste ha en bild.</span></form>
       </>)}
 
+      {c.status !== 'draft' && actor.role !== 'employee' && policyFlags.length > 0 && (
+        <div className="card tp-flags" style={{ borderColor: 'var(--warn, #b7791f)' }}><b>Avvikelser mot resepolicyn</b>
+          <ul className="small">{policyFlags.map((f) => <li key={f.id} className="tp-flag">{f.description || 'Rad'}: {f.flags.join(' · ')}</li>)}</ul></div>
+      )}
       {c.status === 'submitted' && actor.role === 'owner' && (
         <div className="card actions">
           <form action={a.approve.bind(null, companyId, c.id)}><button>Attestera och bokför</button></form>
