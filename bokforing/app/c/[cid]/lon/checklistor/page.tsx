@@ -11,7 +11,7 @@ export default async function Checklists({ params, searchParams }: { params: Pro
   const { company } = await requireCompany(cid, { perm: 'payroll' });
   const o = await overview(company.id);
   const id = company.id, b = `/c/${id}`;
-  const href = (link: string | undefined, eid: number) => link === 'anstallda' ? `${b}/lon/anstallda/${eid}` : link === 'it-utrustning' ? `${b}/it-utrustning` : link ? `${b}/lon/anstallda/${eid}/${link}` : null;
+  const href = (link: string | undefined, eid: number) => link === 'anstallda' ? `${b}/lon/anstallda/${eid}` : link === 'it-utrustning' ? `${b}/it-utrustning` : link === 'nycklar' ? `${b}/nycklar` : link ? `${b}/lon/anstallda/${eid}/${link}` : null;
   return (
     <div style={{ maxWidth: 1000 }}>
       <h1>Checklistor när någon börjar eller slutar</h1>

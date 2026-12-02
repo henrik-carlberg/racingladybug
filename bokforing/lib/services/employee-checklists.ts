@@ -11,10 +11,11 @@ import { str } from './input';
 /** Skapar de checklistor som behövs (idempotent) och returnerar dem med status per punkt */
 export async function overview(companyId: number, ensure = true) {
   const t = today();
-  const emps = await sql<{ id: number; name: string; start: string | null; end: string | null; tax_set: boolean; bank_set: boolean; equipment: number; has_login: boolean }[]>`
+  const emps = await sql<{ id: number; name: string; start: string | null; end: string | null; tax_set: boolean; bank_set: boolean; equipment: number; keys_out: number; has_login: boolean }[]>`
     SELECT e.id, e.first_name || ' ' || e.last_name AS name, to_char(e.employment_start,'YYYY-MM-DD') AS start, to_char(e.employment_end,'YYYY-MM-DD') AS "end",
       (e.tax_mode IS NOT NULL AND (e.tax_table IS NOT NULL OR e.tax_percent IS NOT NULL)) AS tax_set, (COALESCE(e.bank_account, '') <> '') AS bank_set,
       (SELECT count(*)::int FROM it_equipment q WHERE q.company_id = e.company_id AND q.employee_id = e.id AND q.status = 'in_use') AS equipment,
+      (SELECT count(*)::int FROM key_items k WHERE k.company_id = e.company_id AND k.employee_id = e.id AND k.status = 'in_use') AS keys_out,
       (e.user_id IS NOT NULL AND EXISTS (SELECT 1 FROM memberships m WHERE m.user_id = e.user_id AND m.company_id = e.company_id)) AS has_login
     FROM employees e WHERE e.company_id = ${companyId} ORDER BY e.last_name, e.first_name`;
   // Med HR-modulen påslagen används HR-processens checklista (onboarding/offboarding) när en sådan finns – ingen dubbel lista
@@ -31,7 +32,7 @@ export async function overview(companyId: number, ensure = true) {
   const items = await sql<{ checklist_id: number; key: string; done_at: Date | null; note: string }[]>`SELECT i.checklist_id, i.key, i.done_at, i.note FROM employee_checklist_items i
     JOIN employee_checklists c ON c.id = i.checklist_id WHERE c.company_id = ${companyId}`;
   const hrTasks = hr.length ? await sql<{ process_id: number; title: string; done: boolean }[]>`SELECT process_id, title, done FROM hr_tasks WHERE process_id IN ${sql(hr.map((p) => p.id))} ORDER BY process_id, position` : [];
-  const factsOf = (e: (typeof emps)[number]) => ({ taxSet: e.tax_set, bankSet: e.bank_set, equipmentAssigned: e.equipment, hasLogin: e.has_login });
+  const factsOf = (e: (typeof emps)[number]) => ({ taxSet: e.tax_set, bankSet: e.bank_set, equipmentAssigned: e.equipment, hasLogin: e.has_login, keysOut: e.keys_out });
   const fromHr = hr.flatMap((p) => {
     const e = emps.find((x) => x.id === p.employee_id); if (!e) return [];
     const kind: ChecklistKind = p.type === 'onboarding' ? 'start' : 'end';
@@ -42,7 +43,7 @@ export async function overview(companyId: number, ensure = true) {
   });
   const out = lists.filter((l) => !hrFor(l.employee_id, l.kind)).map((l) => {
     const e = emps.find((x) => x.id === l.employee_id)!;
-    const facts = { taxSet: e.tax_set, bankSet: e.bank_set, equipmentAssigned: e.equipment, hasLogin: e.has_login };
+    const facts = { taxSet: e.tax_set, bankSet: e.bank_set, equipmentAssigned: e.equipment, hasLogin: e.has_login, keysOut: e.keys_out };
     const rows = CHECKLIST[l.kind].map((it) => {
       const auto = autoDone(l.kind, it.key, facts), manual = items.find((m) => m.checklist_id === l.id && m.key === it.key);
       return { ...it, done: auto ?? !!manual?.done_at, auto: auto != null, note: manual?.note ?? '' };

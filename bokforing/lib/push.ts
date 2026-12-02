@@ -7,6 +7,7 @@ export const PUSH_KINDS = {
   bank: 'Bankkopplingen behöver förnyas',
   mention: 'Någon nämner dig i en kommentar',
   receipt: 'Kvitto saknas för ett kortköp',
+  time: 'Tidrapporten för förra veckan saknas',
 } as const;
 export type PushKind = keyof typeof PUSH_KINDS;
 export const isPushKind = (k: string): k is PushKind => k in PUSH_KINDS;

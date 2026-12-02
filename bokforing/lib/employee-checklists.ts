@@ -14,6 +14,7 @@ export const CHECKLIST: Record<ChecklistKind, ChecklistItem[]> = {
   ],
   end: [
     { key: 'equipment_return', title: 'Utrustning återlämnad', auto: true, link: 'it-utrustning' },
+    { key: 'keys_return', title: 'Nycklar, passerkort och koder återlämnade', auto: true, link: 'nycklar' },
     { key: 'access_removed', title: 'Behörigheter och inloggning borttagna', auto: true },
     { key: 'final_pay', title: 'Slutlön med semesterersättning', link: 'slutlon' },
     { key: 'certificate', title: 'Arbetsgivarintyg och tjänstgöringsintyg', link: 'intyg' },
@@ -21,7 +22,7 @@ export const CHECKLIST: Record<ChecklistKind, ChecklistItem[]> = {
   ],
 };
 
-export interface EmployeeFacts { taxSet: boolean; bankSet: boolean; equipmentAssigned: number; hasLogin: boolean }
+export interface EmployeeFacts { taxSet: boolean; bankSet: boolean; equipmentAssigned: number; hasLogin: boolean; keysOut?: number }
 
 /** Automatiskt uppfyllda punkter utifrån registren */
 export function autoDone(kind: ChecklistKind, key: string, f: EmployeeFacts): boolean | null {
@@ -32,6 +33,7 @@ export function autoDone(kind: ChecklistKind, key: string, f: EmployeeFacts): bo
   } else {
     if (key === 'equipment_return') return f.equipmentAssigned === 0;
     if (key === 'access_removed') return !f.hasLogin;
+    if (key === 'keys_return') return (f.keysOut ?? 0) === 0;
   }
   return null;
 }
