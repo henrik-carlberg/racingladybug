@@ -1,4 +1,5 @@
 // End-to-end-test av hela flödet mot en TOM databas och en körande server.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // Kör: npm run build && npm start (i annat fönster), sedan: BASE_URL=http://localhost:3000 npm run test:e2e
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -35,7 +36,7 @@ async function expectNoError(page, step) {
   // Bolag
   await page.fill('input[name=name]', 'Testbolaget AB');
   await page.fill('input[name=orgnr]', '5560269986');
-  await page.fill('input[name=fy_start]', '2026-01-01');
+  await page.fill('input[name=fy_start]', `${YR}-01-01`);
   await page.click('button:has-text("Skapa bolag")');
   await page.waitForURL(/kom-igang/);
   await expectNoError(page, 'bolag');
@@ -60,7 +61,7 @@ async function expectNoError(page, step) {
   await page.waitForURL(/ok=/);
   await page.goto(B + '/fakturor/ny');
   await page.selectOption('select[name=customer_id]', { label: 'Kund AB' });
-  await page.fill('input[name=invoice_date]', '2026-05-10');
+  await page.fill('input[name=invoice_date]', `${YR}-05-10`);
   const row = page.locator('tbody tr').first();
   await row.locator('td:nth-child(1) input').fill('Konsulttimmar');
   await row.locator('td:nth-child(2) input').fill('10');
@@ -76,7 +77,7 @@ async function expectNoError(page, step) {
   if (!invText.includes('Godkänd för F-skatt')) throw new Error('F-skatt saknas');
   log('faktura bokförd', invText.match(/OCR(\d+)/)?.[1]);
   await page.screenshot({ path: OUT + '/faktura.png', fullPage: true });
-  await page.fill('input[name=date]', '2026-05-30');
+  await page.fill('input[name=date]', `${YR}-05-30`);
   await page.click('button:has-text("Registrera inbetalning")');
   await waitMsg(page, 'Inbetalningen är bokförd');
   await expectNoError(page, 'inbetalning');
@@ -91,9 +92,9 @@ async function expectNoError(page, step) {
   await page.waitForURL(/ok=/);
   await page.goto(B + '/leverantorsfakturor/ny');
   await page.selectOption('select[name=supplier_id]', { label: 'Hyresvärden AB' });
-  await page.fill('input[name=invoice_number]', 'H-2026-05');
-  await page.fill('input[name=invoice_date]', '2026-05-01');
-  await page.fill('input[name=due_date]', '2026-05-31');
+  await page.fill('input[name=invoice_number]', `H-${YR}-05`);
+  await page.fill('input[name=invoice_date]', `${YR}-05-01`);
+  await page.fill('input[name=due_date]', `${YR}-05-31`);
   await page.fill('input[name=payment_reference]', '12345678');
   await page.fill('input[name=total]', '10000');
   await page.click('button:has-text("25 % moms")');
@@ -103,7 +104,7 @@ async function expectNoError(page, step) {
   await page.click('button:has-text("Attestera")');
   await waitMsg(page, 'attesterad för betalning');
   await page.goto(B + '/leverantorsfakturor/betalning');
-  await page.fill('input[name=date]', '2026-05-29');
+  await page.fill('input[name=date]', `${YR}-05-29`);
   await page.click('button:has-text("Bokför valda som betalda")');
   await page.waitForURL(/ok=/);
   await expectNoError(page, 'betalning');
@@ -111,7 +112,7 @@ async function expectNoError(page, step) {
 
   // Skattetabell + anställd + lön
   await page.goto(B + '/lon/skattetabeller');
-  await page.fill('input[name=year]', '2026');
+  await page.fill('input[name=year]', `${YR}`);
   await page.fill('input[name=tables]', '32');
   await page.click('button:has-text("Hämta från Skatteverket")');
   await page.waitForURL(/(ok|error)=/, { timeout: 60000 });
@@ -127,8 +128,8 @@ async function expectNoError(page, step) {
   await page.waitForURL(/ok=/);
   await expectNoError(page, 'anställd');
   await page.goto(B + '/lon');
-  await page.fill('input[name=period]', '2026-05');
-  await page.fill('input[name=payment_date]', '2026-05-25');
+  await page.fill('input[name=period]', `${YR}-05`);
+  await page.fill('input[name=payment_date]', `${YR}-05-25`);
   await page.click('button:has-text("Ny lönekörning")');
   await page.waitForURL(/lon\/\d+\?ok/);
   await expectNoError(page, 'lönekörning');
@@ -151,19 +152,19 @@ async function expectNoError(page, step) {
   log('AGI validerar mot XSD');
 
   // Moms
-  await page.goto(B + '/rapporter/moms?from=2026-04-01&to=2026-06-30');
+  await page.goto(B + `/rapporter/moms?from=${YR}-04-01&to=${YR}-06-30`);
   const vatText = await page.locator('table').textContent();
   log('moms', vatText.replace(/\s+/g, ' ').slice(0, 300));
   await page.click('button:has-text("Bokför momsavräkning")');
   await page.waitForURL(/verifikationer\/\d+\?ok/);
   await expectNoError(page, 'momsavräkning');
-  await page.goto(B + '/rapporter/moms?from=2026-04-01&to=2026-06-30');
+  await page.goto(B + `/rapporter/moms?from=${YR}-04-01&to=${YR}-06-30`);
   if (!(await page.locator('text=Momsen för perioden är avräknad').count())) throw new Error('avräkning syns inte');
   log('momsavräkning');
 
   // Manuell verifikation + rättelse
   await page.goto(B + '/verifikationer/ny');
-  await page.fill('input[name=date]', '2026-06-02');
+  await page.fill('input[name=date]', `${YR}-06-02`);
   await page.fill('input[name=description]', 'Kontorsmaterial kvitto');
   const r1 = page.locator('tbody tr').nth(0), r2 = page.locator('tbody tr').nth(1);
   await r1.locator('td:nth-child(1) input').fill('6110');
@@ -179,7 +180,7 @@ async function expectNoError(page, step) {
   log('manuell verifikation + rättelse');
 
   // Rapporter
-  await page.goto(B + '/rapporter?fy=&from=2026-01-01&to=2026-12-31');
+  await page.goto(B + `/rapporter?fy=&from=${YR}-01-01&to=${YR}-12-31`);
   const rep = await page.locator('main').textContent();
   await page.screenshot({ path: OUT + '/rapport.png', fullPage: true });
   log('rapport', rep.match(/Beräknat resultat([-\d\s ,]+)/)?.[1], '| tillgångar', rep.match(/Summa tillgångar([-\d\s ,]+)/)?.[1], '| resultat bal', rep.match(/Årets resultat hittills([-\d\s ,]+)/)?.[1]);

@@ -4,6 +4,7 @@ import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { sendMail } from '@/lib/server/mail';
 import { lockChecks, type LockCheck } from './lockcheck';
 import { requireFirm } from './firms';
+import { closeCheck } from './account-specs';
 
 const lastDay = (period: string) => { const [y, m] = period.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
 export const prevPeriod = (today: string) => { const d = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 2, 1)); return d.toISOString().slice(0, 7); };
@@ -26,6 +27,8 @@ export async function monthChecks(companyId: number, period: string): Promise<Lo
     (SELECT count(*)::int FROM client_questions WHERE company_id = ${companyId} AND status = 'open' AND needs_document) AS docs`;
   const b = `/c/${companyId}`;
   if (x.employees) checks.push({ key: 'payroll', ok: x.payroll > 0, title: 'Lönen är bokförd', detail: x.payroll ? 'Lönekörningen för månaden är bokförd' : `Ingen bokförd lönekörning för ${period}`, href: `${b}/lon` });
+  const specs = await closeCheck(companyId, period);
+  if (specs.required) checks.push({ key: 'specs', ok: !specs.open, title: 'Balanskonton är specificerade och granskade', detail: specs.open ? `${specs.open} av ${specs.required} konton saknar granskad specifikation (${specs.accounts.join(', ')})` : `Alla ${specs.required} valda konton är granskade`, href: `${b}/rapporter/kontospecifikationer?period=${period}` });
   checks.push({ key: 'docs', ok: !x.docs, title: 'Kunden har skickat begärda underlag', detail: x.docs ? `${x.docs} underlag väntar på kunden` : 'Inga underlag väntar', href: `${b}/fragor` });
   return checks;
 }

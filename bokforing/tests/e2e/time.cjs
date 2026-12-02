@@ -1,4 +1,5 @@
 // End-to-end: uppdrag, aktiviteter, tidrapportering, fakturaunderlag, timbank med månadsavräkning, API och cron.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // Körs efter flow.cjs (ägarkonto, aktiebolag 1 och minst en kund finns). Servern startas med CRON_SECRET=testcron.
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -51,18 +52,18 @@ const text = async (page) => {
   await waitMsg(page, 'Aktiviteten är tillagd');
   log('uppdrag med aktiviteter och eget timpris');
 
-  await report('2026-11-16', 'Webbshop – Utveckling', '1,5', 'Startmöte och kravlista');
-  await report('2026-11-17', 'Webbshop – Utveckling', '2:30', 'Produktsidor');
-  await report('2026-11-17', 'Webbshop – Projektledning', '1', 'Planering');
-  await report('2026-11-18', 'Webbshop – Utveckling', '0,5', 'Intern genomgång', false);
-  await page.goto(`${B}/tid?week=2026-11-16`);
+  await report(`${YR}-11-16`, 'Webbshop – Utveckling', '1,5', 'Startmöte och kravlista');
+  await report(`${YR}-11-17`, 'Webbshop – Utveckling', '2:30', 'Produktsidor');
+  await report(`${YR}-11-17`, 'Webbshop – Projektledning', '1', 'Planering');
+  await report(`${YR}-11-18`, 'Webbshop – Utveckling', '0,5', 'Intern genomgång', false);
+  await page.goto(`${B}/tid?week=${YR}-11-16`);
   const week = await text(page);
   assert(week.includes('Vecka 47') && week.includes('5,5 h') && week.includes('Ej debiterbar'), 'veckovy: ' + week.slice(0, 600));
   log('tid rapporterad: 5,5 h varav 5 h debiterbart');
 
   await page.goto(P1);
   assert((await text(page)).includes('Ofakturerat') && (await text(page)).includes('5 200,00'), 'ofakturerat värde');
-  await page.fill('input[name=to]', '2026-11-30');
+  await page.fill('input[name=to]', `${YR}-11-30`);
   await page.click('button:has-text("Skapa fakturaunderlag")');
   await waitMsg(page, 'Fakturaunderlaget är skapat');
   let inv = await text(page);
@@ -70,7 +71,7 @@ const text = async (page) => {
     && inv.includes('Tidsspecifikation') && inv.includes('Produktsidor') && !inv.includes('Intern genomgång') && inv.includes('6 500,00'), 'fakturaunderlag: ' + inv.slice(0, 1500));
   await page.click('button:has-text("Bokför faktura")');
   await waitMsg(page, 'bokförd');
-  await page.goto(`${B}/tid?week=2026-11-16`);
+  await page.goto(`${B}/tid?week=${YR}-11-16`);
   assert(await page.locator('a:has-text("Fakturerad")').count() === 3, 'tre rader fakturerade');
   log('fakturaunderlag: 4 h utveckling + 1 h projektledning = 6 500 kr inkl. moms, tidsspecifikation, tiden låst');
 
@@ -83,31 +84,31 @@ const text = async (page) => {
   assert(inv.includes('Timbank 10 h – Support') && inv.includes('11 250,00'), 'timbanksfaktura: ' + inv.slice(0, 800));
   await page.click('button:has-text("Bokför faktura")');
   await waitMsg(page, 'bokförd');
-  await report('2026-10-15', 'Support – Support', '3', 'Felsökning');
-  await report('2026-10-20', 'Support – Support', '1:30', 'Uppdatering');
+  await report(`${YR}-10-15`, 'Support – Support', '3', 'Felsökning');
+  await report(`${YR}-10-20`, 'Support – Support', '1:30', 'Uppdatering');
   await page.goto(P2);
   assert((await text(page)).includes('5,5 hKöpt 10 h · avräknat 0 h · ej avräknat 4,5 h'), 'kvar före avräkning: ' + (await text(page)).slice(0, 600));
-  await page.fill('input[name=period]', '2026-10');
+  await page.fill('input[name=period]', `${YR}-10`);
   await page.click('button:has-text("Skapa avräkning")');
   await waitMsg(page, 'Avräkningen är skapad');
   inv = await text(page);
-  assert(inv.includes('Timbank – avräkning oktober 2026') && inv.includes('Köpta timmar totalt10 h') && inv.includes('Använt oktober 20264,5 h')
+  assert(inv.includes(`Timbank – avräkning oktober ${YR}`) && inv.includes('Köpta timmar totalt10 h') && inv.includes('Använt oktober 20264,5 h')
     && inv.includes('Kvar i timbanken5,5 h') && inv.includes('Att betala SEK0,00'), 'avräkning oktober: ' + inv.slice(0, 1500));
   await page.click('button:has-text("Bokför faktura")');
   await waitMsg(page, 'bokförd');
   assert(await page.locator('.badge:has-text("Betald")').count(), 'avräkning på 0 kr är reglerad');
   log('timbank 10 h köpt, oktober: 4,5 h använda, 5,5 h kvar (faktura 0 kr)');
 
-  await report('2026-11-10', 'Support – Support', '7', 'Migrering');
+  await report(`${YR}-11-10`, 'Support – Support', '7', 'Migrering');
   await page.goto(P2);
-  await page.fill('input[name=period]', '2026-10');
+  await page.fill('input[name=period]', `${YR}-10`);
   await page.click('button:has-text("Skapa avräkning")');
-  await waitMsg(page, 'Det finns redan en avräkning för oktober 2026');
-  await page.fill('input[name=period]', '2026-11');
+  await waitMsg(page, `Det finns redan en avräkning för oktober ${YR}`);
+  await page.fill('input[name=period]', `${YR}-11`);
   await page.click('button:has-text("Skapa avräkning")');
   await waitMsg(page, 'Avräkningen är skapad');
   inv = await text(page);
-  assert(inv.includes('Varav utöver timbanken (faktureras)1,5 h') && inv.includes('Kvar i timbanken0 h') && inv.includes('Timmar utöver timbanken, november 2026')
+  assert(inv.includes('Varav utöver timbanken (faktureras)1,5 h') && inv.includes('Kvar i timbanken0 h') && inv.includes(`Timmar utöver timbanken, november ${YR}`)
     && inv.includes('1 350,00') && inv.includes('1 688,00'), 'avräkning november med övertid: ' + inv.slice(0, 1500));
   log('november: 7 h använda, 5,5 h från banken, 1,5 h övertid faktureras 1 688 kr (avrundat)');
 
@@ -124,7 +125,7 @@ const text = async (page) => {
   const projects = await api('GET', '/projects?active=true');
   const support = projects.json.data.find((p) => p.name === 'Support');
   assert(support && support.bank && support.bank.remaining === 0, 'projekt via API: ' + JSON.stringify(projects.json).slice(0, 400));
-  const te = await api('POST', '/time-entries', { activity_id: support.activities[0].id, date: '2026-12-01', hours: '1,5', description: 'Via API' });
+  const te = await api('POST', '/time-entries', { activity_id: support.activities[0].id, date: `${YR}-12-01`, hours: '1,5', description: 'Via API' });
   assert(te.status === 201 && te.json.minutes === 90, 'tid via API: ' + JSON.stringify(te.json));
   const del = await api('DELETE', `/time-entries/${te.json.id}`);
   assert(del.status === 200 && del.json.deleted, 'ta bort tid via API');

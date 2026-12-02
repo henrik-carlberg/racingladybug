@@ -209,7 +209,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   assert(nb(await pl.locator('.pw-produced').innerText()) === '2500kWh' && nb(await pl.locator('.pw-sold').innerText()) === '1500kWh' && nb(await pl.locator('.pw-own').innerText()) === '1000kWh', 'produktionsår');
   assert(nb(await pl.locator('.pw-revenue').innerText()) === '1100,00' && nb(await pl.locator('.pw-payback').innerText()) === '10år', 'intäkter och återbetalningstid');
   t = nb(await pl.locator('.pw-reduction').innerText());
-  assert(t.includes('250kWh') && (PY <= 2025 ? t.includes('150,00kr') : t.includes('kontrolleraholsSkatteverket')), 'skattereduktion begränsad av köpt el: ' + t);
+  assert(t.includes('250kWh') && (PY <= 2025 ? t.includes('150,00kr') : t.includes('kontrollerahosSkatteverket')), 'skattereduktion begränsad av köpt el: ' + t);
   await owner.goto(EP + '/verifikationer');
   await owner.locator(`tr:has-text("Såld el ${PY}-06") a`).first().click(); await owner.waitForURL(/verifikationer\/\d+/);
   t = nb(await text(owner)); assert(t.includes('3060') && t.includes('2611') && t.includes('525,00'), 'elförsäljning med moms: ' + t.slice(0, 600));

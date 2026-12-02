@@ -1,4 +1,5 @@
 // End-to-end: CRM-säljpipeline – affär, offert, e-signering av kund → vunnen, faktura, projekt, förlorad affär och prognos.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
 const log = (...a) => console.log('✔', ...a);
@@ -29,7 +30,7 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   await page.fill('input[name=contact_name]', 'Karin Kund');
   await page.fill('input[name=contact_email]', 'karin@example.com');
   await page.fill('input[name=value]', '100000');
-  await page.fill('input[name=expected_close]', '2026-12-15');
+  await page.fill('input[name=expected_close]', `${YR}-12-15`);
   await page.fill('input[name=source]', 'Rekommendation');
   await page.click('button:has-text("Skapa affär")');
   await waitMsg(page, 'Affären är skapad');
@@ -78,9 +79,9 @@ const text = async (page) => { await page.waitForLoadState('networkidle'); await
   // Andra affären förloras – orsak krävs
   await page.goto(M + '/pipeline');
   await page.selectOption('form:has(button:has-text("Skapa affär")) select[name=customer_id]', { index: 1 });
-  await page.fill('input[name=title]', 'Support 2027');
+  await page.fill('input[name=title]', `Support ${YR + 1}`);
   await page.fill('input[name=value]', '50000');
-  await page.fill('input[name=expected_close]', '2027-01-20');
+  await page.fill('input[name=expected_close]', `${YR + 1}-01-20`);
   await page.click('button:has-text("Skapa affär")');
   await waitMsg(page, 'Affären är skapad');
   const lostStage = await page.locator('.card:has(b:text-is("Fas")) select[name=stage_id] option:text-is("Förlorad")').getAttribute('value');

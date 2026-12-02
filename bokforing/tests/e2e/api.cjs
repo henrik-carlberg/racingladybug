@@ -1,4 +1,5 @@
 // End-to-end-test av REST-API, webhooks och moduler. Körs EFTER flow.cjs mot samma databas.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // Servern måste startas med WEBHOOK_ALLOW_INSECURE=1 (för webhook till localhost) och CRON_SECRET=testcron.
 const { chromium } = require('playwright');
 const http = require('http');
@@ -91,30 +92,30 @@ const receiver = http.createServer((req, res) => {
   log('kund + idempotens + validering');
 
   // Faktura: skapa och bokför direkt, betala
-  const inv = await api('POST', '/invoices', { customer_id: c1.json.id, invoice_date: '2026-06-10', book: true,
+  const inv = await api('POST', '/invoices', { customer_id: c1.json.id, invoice_date: `${YR}-06-10`, book: true,
     lines: [{ description: 'Licens', quantity: 2, unit_price: 50000, vat_rate: 25 }, { description: 'Bok', unit_price: 19900, vat_rate: 6 }] });
   assert(inv.status === 201 && inv.json.status === 'booked' && inv.json.number && inv.json.ocr, 'faktura: ' + JSON.stringify(inv.json));
   assert(inv.json.total === 146100, 'total ' + inv.json.total); // 1000 + 250 + 199 + 11,94 = 1460,94 → 1461
   const again = await api('POST', `/invoices/${inv.json.id}/book`);
   assert(again.status === 409, 'dubbel bokföring ska ge 409');
-  const paid = await api('POST', `/invoices/${inv.json.id}/payments`, { date: '2026-06-20' });
+  const paid = await api('POST', `/invoices/${inv.json.id}/payments`, { date: `${YR}-06-20` });
   assert(paid.json.status === 'paid', 'betald');
   log('faktura', inv.json.number, 'bokförd och betald via API, total', inv.json.total);
 
   // Verifikationer
-  const unbal = await api('POST', '/vouchers', { date: '2026-06-11', description: 'Obalans', lines: [{ account: 6110, debit: 100 }, { account: 1930, credit: 99 }] });
+  const unbal = await api('POST', '/vouchers', { date: `${YR}-06-11`, description: 'Obalans', lines: [{ account: 6110, debit: 100 }, { account: 1930, credit: 99 }] });
   assert(unbal.status === 422 && unbal.json.error.code === 'bookkeeping_error', 'obalans ska ge 422');
-  const locked = await api('POST', '/vouchers', { date: '2025-06-11', description: 'Utanför år', lines: [{ account: 6110, debit: 100 }, { account: 1930, credit: 100 }] });
+  const locked = await api('POST', '/vouchers', { date: `${YR - 1}-06-11`, description: 'Utanför år', lines: [{ account: 6110, debit: 100 }, { account: 1930, credit: 100 }] });
   assert(locked.status === 422, 'datum utanför räkenskapsår ska ge 422');
-  const v = await api('POST', '/vouchers', { date: '2026-06-11', description: 'Pennor', lines: [{ account: 6110, debit: 8000 }, { account: 2641, debit: 2000 }, { account: 1930, credit: 10000 }] });
+  const v = await api('POST', '/vouchers', { date: `${YR}-06-11`, description: 'Pennor', lines: [{ account: 6110, debit: 8000 }, { account: 2641, debit: 2000 }, { account: 1930, credit: 10000 }] });
   assert(v.status === 201 && v.json.series === 'A', 'verifikation');
-  const rev = await api('POST', `/vouchers/${v.json.id}/reverse`, { date: '2026-06-12', reason: 'Test' });
+  const rev = await api('POST', `/vouchers/${v.json.id}/reverse`, { date: `${YR}-06-12`, reason: 'Test' });
   assert(rev.status === 201 && rev.json.corrects_id === v.json.id, 'rättelse');
   const bser = await api('GET', '/vouchers?series=B&limit=2');
   assert(bser.json.data.length === 2 && bser.json.has_more === true, 'sidindelning');
   const next = await api('GET', `/vouchers?series=B&limit=2&starting_after=${bser.json.data[1].id}`);
   assert(next.json.data[0].id > bser.json.data[1].id, 'nästa sida');
-  const vat = await api('GET', '/reports/vat?from=2026-06-01&to=2026-06-30');
+  const vat = await api('GET', `/reports/vat?from=${YR}-06-01&to=${YR}-06-30`);
   assert(vat.json.boxes.find((b) => b.box === '10').amount === 25000, 'moms 25 % ' + JSON.stringify(vat.json.boxes));
   log('verifikationer, rättelse, sidindelning, momsrapport');
 
@@ -127,7 +128,7 @@ const receiver = http.createServer((req, res) => {
   const acts = await api('GET', `/m/crm/activities?customer_id=${c1.json.id}`);
   const subjects = acts.json.data.map((a) => a.subject);
   assert(subjects.some((s) => s.includes('bokförd')) && subjects.some((s) => s.includes('betald')) && subjects.some((s) => s.includes('skapades')), 'CRM-tidslinje: ' + subjects);
-  const na = await api('POST', '/m/crm/activities', { customer_id: c1.json.id, kind: 'task', subject: 'Följ upp förnyelse', due_date: '2026-07-01' });
+  const na = await api('POST', '/m/crm/activities', { customer_id: c1.json.id, kind: 'task', subject: 'Följ upp förnyelse', due_date: `${YR}-07-01` });
   assert(na.status === 201, 'crm-aktivitet');
   await page.goto(`${B}/m/crm/kund/${c1.json.id}`);
   assert(await page.locator('text=Följ upp förnyelse').count(), 'CRM-sida visar aktiviteten');

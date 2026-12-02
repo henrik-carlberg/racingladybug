@@ -1,4 +1,5 @@
 // End-to-end: kortbetalning av kundfakturor via (fejkad) Stripe Connect, och byråvy för redovisningskonsulter.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 const { chromium } = require('playwright');
 const http = require('node:http');
 const crypto = require('node:crypto');
@@ -81,7 +82,7 @@ async function register(browser, name, email, pw) {
   log('Stripe-konto kopplat via Connect (standard, SE) och aktivt');
 
   const cust = await api('POST', '/customers', { name: 'Kortkund AB', email: 'kort@kund.example' });
-  const inv = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: '2026-11-15', book: true, lines: [{ description: 'Konsult', quantity: 1, unit_price: 100000, vat_rate: 25 }] });
+  const inv = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: `${YR}-11-15`, book: true, lines: [{ description: 'Konsult', quantity: 1, unit_price: 100000, vat_rate: 25 }] });
   await owner.goto(`${B}/fakturor/${inv.json.id}`);
   await owner.fill('form:has(button:has-text("Skicka faktura")) input[name=to]', 'kort@kund.example');
   await owner.click('button:has-text("Skicka faktura")');
@@ -104,7 +105,7 @@ async function register(browser, name, email, pw) {
   assert((await connectHook(paid('cs_inv_1', 125000))).json.result === 'duplicate', 'dubblett');
   const after = await api('GET', `/invoices/${inv.json.id}`);
   assert(after.json.status === 'paid', 'betald: ' + after.json.status);
-  const bal = await api('GET', '/reports/balances?from=2026-01-01&to=2026-12-31');
+  const bal = await api('GET', `/reports/balances?from=${YR}-01-01&to=${YR}-12-31`);
   const row1580 = (bal.json.data ?? bal.json.accounts ?? bal.json).find((x) => x.account === 1580);
   assert(row1580 && row1580.change >= 125000, '1580: ' + JSON.stringify(row1580));
   await guest.goto(pub);
@@ -113,7 +114,7 @@ async function register(browser, name, email, pw) {
   log('webhook (signerad) bokför inbetalningen mot 1580, samma händelse två gånger ignoreras');
 
   // Betalning av redan betald faktura → kontrollera
-  const inv2 = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: '2026-11-15', book: true, lines: [{ description: 'Konsult', quantity: 1, unit_price: 40000, vat_rate: 25 }] });
+  const inv2 = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: `${YR}-11-15`, book: true, lines: [{ description: 'Konsult', quantity: 1, unit_price: 40000, vat_rate: 25 }] });
   await owner.goto(`${B}/fakturor/${inv2.json.id}`);
   await owner.fill('form:has(button:has-text("Skicka faktura")) input[name=to]', 'kort@kund.example');
   await owner.click('button:has-text("Skicka faktura")');
@@ -122,7 +123,7 @@ async function register(browser, name, email, pw) {
   await guest.goto(pub2);
   await guest.click('button:has-text("Betala nu")');
   await guest.waitForURL(/betalning=klar/);
-  await api('POST', `/invoices/${inv2.json.id}/payments`, { date: '2026-11-16' });
+  await api('POST', `/invoices/${inv2.json.id}/payments`, { date: `${YR}-11-16` });
   assert((await connectHook(paid('cs_inv_2', 50000))).json.result === 'mismatch', 'mismatch');
   await owner.goto(B);
   assert((await text(owner)).includes('Kortbetalningar att kontrollera'), 'att göra');

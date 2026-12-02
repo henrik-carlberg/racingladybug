@@ -1,4 +1,5 @@
 // End-to-end: e-faktura (Peppol BIS 3), Swish-QR på fakturan, betalfil (pain.001) och frånvaro i lönen.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // Körs efter saas.cjs (Anna Andersson har inloggning som anställd, lösen annaslosen12).
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -46,7 +47,7 @@ const login = async (browser, email, pw) => {
   assert(bad.status === 400, 'felaktigt Peppol-ID avvisas: ' + JSON.stringify(bad));
   const cust = await api('POST', '/customers', { name: 'Kommunen', orgnr: '212000-0142', address: 'Torget 1', postal_code: '411 01', city: 'Göteborg', peppol_id: '0007:2120000142' });
   assert(cust.status === 201, 'kund: ' + JSON.stringify(cust));
-  const inv = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: '2026-11-17', book: true, lines: [{ description: 'Konsult & stöd', quantity: 2, unit: 'h', unit_price: 100000, vat_rate: 25 }] });
+  const inv = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: `${YR}-11-17`, book: true, lines: [{ description: 'Konsult & stöd', quantity: 2, unit: 'h', unit_price: 100000, vat_rate: 25 }] });
   assert(inv.json.status === 'booked', 'faktura: ' + JSON.stringify(inv));
   await page.goto(`${B}/fakturor/${inv.json.id}`);
   let t = await text(page);
@@ -55,7 +56,7 @@ const login = async (browser, email, pw) => {
   assert(res.status() === 422, 'utan referens: 422');
   log('Peppol-kontroll: fel format på Peppol-ID avvisas, faktura utan "Er referens" stoppas');
 
-  const inv2 = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: '2026-11-17', your_reference: 'Ref 4711', book: true, lines: [{ description: 'Konsult & stöd', quantity: 2, unit: 'h', unit_price: 100000, vat_rate: 25 }] });
+  const inv2 = await api('POST', '/invoices', { customer_id: cust.json.id, invoice_date: `${YR}-11-17`, your_reference: 'Ref 4711', book: true, lines: [{ description: 'Konsult & stöd', quantity: 2, unit: 'h', unit_price: 100000, vat_rate: 25 }] });
   await page.goto(`${B}/fakturor/${inv2.json.id}`);
   t = await text(page);
   assert(t.includes('Ladda ner e-faktura (XML)') && t.includes('0007:2120000142'), 'nedladdning: ' + t.slice(0, 1500));
@@ -71,7 +72,7 @@ const login = async (browser, email, pw) => {
 
   // ---------- Betalfil pain.001 ----------
   const sup = await api('POST', '/suppliers', { name: 'Giro AB', bankgiro: '5050-1055', default_account: 5410 });
-  const si = await api('POST', '/supplier-invoices', { supplier_id: sup.json.id, invoice_number: 'G-1', invoice_date: '2026-11-10', due_date: '2026-12-10', payment_reference: '100123', total: 125000, vat: 25000 });
+  const si = await api('POST', '/supplier-invoices', { supplier_id: sup.json.id, invoice_number: 'G-1', invoice_date: `${YR}-11-10`, due_date: `${YR}-12-10`, payment_reference: '100123', total: 125000, vat: 25000 });
   assert(si.status === 201, 'levfaktura: ' + JSON.stringify(si));
   await api('POST', `/supplier-invoices/${si.json.id}/approve`);
   await page.goto(B + '/leverantorsfakturor/betalning');
@@ -80,7 +81,7 @@ const login = async (browser, email, pw) => {
   const p = await res.text();
   assert(res.status() === 200, 'pain.001: ' + res.status() + ' ' + p);
   assert(p.includes('pain.001.001.03') && p.includes('<IBAN>SE4550000000058398257466</IBAN>') && p.includes('<BIC>ESSESESS</BIC>')
-    && p.includes('<Id>50501055</Id><SchmeNm><Prtry>BGNR</Prtry></SchmeNm>') && p.includes('<Ref>100123</Ref>') && p.includes('<InstdAmt Ccy="SEK">1250.00</InstdAmt>') && p.includes('2026-12-10'), 'pain.001-innehåll: ' + p.slice(0, 3000));
+    && p.includes('<Id>50501055</Id><SchmeNm><Prtry>BGNR</Prtry></SchmeNm>') && p.includes('<Ref>100123</Ref>') && p.includes('<InstdAmt Ccy="SEK">1250.00</InstdAmt>') && p.includes(`${YR}-12-10`), 'pain.001-innehåll: ' + p.slice(0, 3000));
   log('betalfil pain.001: bankgiro (BGNR), OCR (SCOR), 1 250 kr på förfallodagen');
 
   // ---------- Frånvaro ----------
@@ -94,11 +95,11 @@ const login = async (browser, email, pw) => {
     await page.waitForURL(/ok=/);
     await page.goto(B + '/lon/franvaro');
   };
-  await reg('sick', '2026-11-02', '2026-11-04');
-  await reg('vacation', '2026-11-09', '2026-11-13');
+  await reg('sick', `${YR}-11-02`, `${YR}-11-04`);
+  await reg('vacation', `${YR}-11-09`, `${YR}-11-13`);
   await page.selectOption('select[name=employee_id]', { label: 'Anna Andersson' });
-  await page.fill('input[name=from]', '2026-11-03');
-  await page.fill('input[name=to]', '2026-11-03');
+  await page.fill('input[name=from]', `${YR}-11-03`);
+  await page.fill('input[name=to]', `${YR}-11-03`);
   await page.click('button:has-text("Registrera frånvaro")');
   await page.waitForURL(/error=/);
   log('sjukdom 2–4 nov och semester 9–13 nov registrerade, överlapp avvisas');
@@ -107,25 +108,25 @@ const login = async (browser, email, pw) => {
   const anna = await login(browser, 'anna@example.com', 'annaslosen12');
   await anna.goto(B + '/mitt/franvaro');
   await anna.selectOption('select[name=kind]', 'vacation');
-  await anna.fill('input[name=from]', '2026-11-23');
-  await anna.fill('input[name=to]', '2026-11-25');
+  await anna.fill('input[name=from]', `${YR}-11-23`);
+  await anna.fill('input[name=to]', `${YR}-11-25`);
   await anna.click('button:has-text("Skicka")');
   await anna.waitForURL(/ok=/);
   t = await text(anna);
-  assert(t.includes('Ansökan') && t.includes('2026-11-23'), 'Annas ansökan: ' + t.slice(0, 1200));
+  assert(t.includes('Ansökan') && t.includes(`${YR}-11-23`), 'Annas ansökan: ' + t.slice(0, 1200));
   await page.goto(B + '/lon/franvaro');
   t = await text(page);
   assert(t.includes('1 ansökningar väntar'), 'väntande ansökan: ' + t.slice(0, 800));
   await page.click('button:has-text("Godkänn")');
   await page.waitForURL(/ok=/);
-  await page.goto(B + '/lon/franvaro?ar=2026');
+  await page.goto(B + `/lon/franvaro?ar=${YR}`);
   t = await text(page);
   assert(!t.includes('ansökningar väntar') && /Anna Andersson\s*25\s*8\s*\d+\s*17/.test(t), 'semestersaldo 25 − 8 = 17: ' + t.slice(0, 1500));
   log('Anna ansöker om semester 23–25 nov, ägaren godkänner; saldo 17 dagar kvar');
 
   // Lönekörningen 2026-12 (utkast från lonerevision.cjs)
   await page.goto(B + '/lon');
-  await page.click('a:has-text("2026-12")');
+  await page.click(`a:has-text("${YR}-12")`);
   await page.waitForURL(/lon\/\d+/);
   const R = page.url().split('?')[0];
   await page.click('button:has-text("Räkna in frånvaro")');
@@ -133,14 +134,14 @@ const login = async (browser, email, pw) => {
   await page.goto(R);
   await page.waitForLoadState('networkidle');
   const rows = async (prefix) => page.locator(`input[value^="${prefix}"]`).count();
-  assert(await rows('Sjukavdrag 3 dagar 2026-11-02') === 1 && await rows('Sjuklön 80 % 3 dagar') === 1 && await rows('Karensavdrag') === 1 && await rows('Semestertillägg 5 dagar') === 1 && await rows('Semestertillägg 3 dagar') === 1,
+  assert(await rows(`Sjukavdrag 3 dagar ${YR}-11-02`) === 1 && await rows('Sjuklön 80 % 3 dagar') === 1 && await rows('Karensavdrag') === 1 && await rows('Semestertillägg 5 dagar') === 1 && await rows('Semestertillägg 3 dagar') === 1,
     'frånvaro i lönen: ' + (await text(page)).slice(0, 2500));
   await page.click('button:has-text("Räkna in frånvaro")');
   await page.waitForURL(/ok=/);
   await page.goto(R);
   await page.waitForLoadState('networkidle');
   assert(await rows('Karensavdrag') === 1, 'frånvaro räknas bara in en gång');
-  log('lönekörning 2026-12: sjukavdrag, sjuklön 80 %, karensavdrag och semestertillägg inräknade, en gång');
+  log(`lönekörning ${YR}-12: sjukavdrag, sjuklön 80 %, karensavdrag och semestertillägg inräknade, en gång`);
 
   await anna.goto(B + '/mitt/franvaro');
   t = await text(anna);

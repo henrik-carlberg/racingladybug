@@ -1,4 +1,5 @@
 // End-to-end: SaaS-grunden – fri registrering, provperiod, abonnemang via (fejkad) Stripe med webhooks, modulpris,
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // spärr när abonnemanget gått ut, anställd med självservice och faktura som skickas med länk.
 // Servern startas med STRIPE_SECRET_KEY, STRIPE_API_URL=http://localhost:3302, STRIPE_WEBHOOK_SECRET=whsec_test och BILLING_ENFORCED=true.
 const { chromium } = require('playwright');
@@ -136,7 +137,7 @@ async function webhook(event, secret = 'whsec_test') {
   await anna.waitForURL(/\/mitt/);
   await anna.goto(B + '/mitt/lon');
   t = await text(anna);
-  assert(t.includes('Lönespecifikation 2026-05') && t.includes('Att få utbetalt') && t.includes('XXXX'), 'lönespec: ' + t.slice(0, 600));
+  assert(t.includes(`Lönespecifikation ${YR}-05`) && t.includes('Att få utbetalt') && t.includes('XXXX'), 'lönespec: ' + t.slice(0, 600));
   await anna.goto(B + '/m/utlagg');
   t = await text(anna);
   assert(t.includes('Kundbesök Borås') && !t.includes('Attestera'), 'egna utlägg: ' + t.slice(0, 600));

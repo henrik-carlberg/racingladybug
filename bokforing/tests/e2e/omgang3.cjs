@@ -1,4 +1,5 @@
 // End-to-end: faktura i euro på engelska med kursvinst, EU-rapport, arbetsorder, budget mot utfall, månadsrapport,
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // AI-assistent, checklista före periodlås, revisor med läsbehörighet, koncern, bilförmån och arbetsgivarintyg.
 const http = require('http');
 const { chromium } = require('playwright');
@@ -48,7 +49,7 @@ const claude = http.createServer((req, res) => {
   await page.goto(B + '/fakturor/ny');
   await page.selectOption('select[name=customer_id]', { label: 'Berlin GmbH' });
   assert(await page.inputValue('select[name=currency]') === 'EUR' && await page.inputValue('select[name=language]') === 'en', 'kundens valuta och språk föreslås');
-  await page.fill('input[name=invoice_date]', '2026-11-03');
+  await page.fill('input[name=invoice_date]', `${YR}-11-03`);
   await page.fill('input[name=exchange_rate]', '11,50');
   const row = page.locator('tbody tr').first();
   await row.locator('td:nth-child(1) input').fill('Consulting');
@@ -67,7 +68,7 @@ const claude = http.createServer((req, res) => {
   assert(t.includes('1510') && t.includes('11 500,00') && t.includes('3308'), 'bokförd i kronor: ' + t.slice(0, 700));
   await page.goto(invUrl);
   assert(await page.inputValue('input[name=amount]') === '11500,00', 'fordran i kronor föreslås');
-  await page.fill('input[name=date]', '2026-11-20');
+  await page.fill('input[name=date]', `${YR}-11-20`);
   await page.fill('input[name=amount]', '11700');
   await page.click('button:has-text("Registrera inbetalning")');
   await waitMsg(page, 'Inbetalningen är bokförd');
@@ -78,11 +79,11 @@ const claude = http.createServer((req, res) => {
   log('faktura i euro på engelska bokförs i kronor, kursvinsten går till 3960');
 
   // ---- EU-rapport ----
-  await page.goto(B + '/rapporter/eu?period=2026-Q4');
+  await page.goto(B + `/rapporter/eu?period=${YR}-Q4`);
   t = await text(page);
   assert(t.includes('DE123456789') && t.includes('Berlin GmbH') && t.includes('11 500'), 'periodisk sammanställning: ' + t.slice(0, 900));
-  const csv = await (await page.request.get(B + '/rapporter/eu/csv?period=2026-Q4')).text();
-  assert(csv.includes(';2026-Q4;DE123456789;0;0;11500'), 'CSV: ' + csv);
+  const csv = await (await page.request.get(B + `/rapporter/eu/csv?period=${YR}-Q4`)).text();
+  assert(csv.includes(`;${YR}-Q4;DE123456789;0;0;11500`), 'CSV: ' + csv);
   log('periodisk sammanställning per momsnummer med CSV');
 
   // ---- Arbetsorder ----
@@ -121,9 +122,9 @@ const claude = http.createServer((req, res) => {
   await page.goto(B + '/m/projekt/budget');
   t = await text(page);
   assert(t.includes('Budget mot utfall') && t.includes('Intäkt budget'), 'budget mot utfall: ' + t.slice(0, 600));
-  await page.goto(B + '/rapporter/manad?period=2026-11');
+  await page.goto(B + `/rapporter/manad?period=${YR}-11`);
   t = await text(page);
-  assert(t.includes('Månadsrapport 2026-11') && t.includes('Intäkter') && t.includes('Kassa och bank') && t.includes('Största kostnaderna') || t.includes('Ställning vid månadens slut'), 'månadsrapport: ' + t.slice(0, 900));
+  assert(t.includes(`Månadsrapport ${YR}-11`) && t.includes('Intäkter') && t.includes('Kassa och bank') && t.includes('Största kostnaderna') || t.includes('Ställning vid månadens slut'), 'månadsrapport: ' + t.slice(0, 900));
   log('budget mot utfall och månadsrapport');
 
   // ---- AI-assistent ----
@@ -141,7 +142,7 @@ const claude = http.createServer((req, res) => {
   log('assistenten svarar utifrån bolagets siffror och minns konversationen');
 
   // ---- Checklista före periodlås ----
-  await page.goto(B + '/installningar?lockcheck=2026-10-31');
+  await page.goto(B + `/installningar?lockcheck=${YR}-10-31`);
   t = await text(page);
   assert(t.includes('Banken är avstämd') && t.includes('Momsen är redovisad') && t.includes('Underlag finns'), 'checklista: ' + t.slice(0, 400));
   log('checklista före periodlås');

@@ -1,4 +1,5 @@
 // End-to-end, omgång 4: behörighet per användare, attest i två steg, ändringshistorik och att revisorn inte kan ändra något
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 // ens när formuläret skickas utan JavaScript.
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:3000';
@@ -83,8 +84,8 @@ async function accept(browser, link, name, password) {
   await owner.goto(B + '/leverantorsfakturor/ny');
   await owner.selectOption('select[name=supplier_id]', { label: 'Hyresvärden AB' });
   await owner.fill('input[name=invoice_number]', 'H-ATTEST-1');
-  await owner.fill('input[name=invoice_date]', '2026-11-10');
-  await owner.fill('input[name=due_date]', '2026-12-10');
+  await owner.fill('input[name=invoice_date]', `${YR}-11-10`);
+  await owner.fill('input[name=due_date]', `${YR}-12-10`);
   await owner.fill('input[name=total]', '12500');
   await owner.click('button:has-text("25 % moms")');
   await owner.click('button:has-text("Registrera och bokför")');
@@ -129,8 +130,8 @@ async function accept(browser, link, name, password) {
   await owner.goto(B + '/leverantorsfakturor/ny');
   await owner.selectOption('select[name=supplier_id]', { label: 'Hyresvärden AB' });
   await owner.fill('input[name=invoice_number]', 'H-CAMT-1');
-  await owner.fill('input[name=invoice_date]', '2026-11-12');
-  await owner.fill('input[name=due_date]', '2026-11-30');
+  await owner.fill('input[name=invoice_date]', `${YR}-11-12`);
+  await owner.fill('input[name=due_date]', `${YR}-11-30`);
   await owner.fill('input[name=total]', '1250');
   await owner.click('button:has-text("25 % moms")');
   await owner.click('button:has-text("Registrera och bokför")');
@@ -139,19 +140,19 @@ async function accept(browser, link, name, password) {
   await att.goto(`${B}/leverantorsfakturor/${siId}`);
   await att.click('button:has-text("Attestera")');
   await waitMsg(att, 'attesterad för betalning');
-  const camt = `<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.054.001.02"><BkToCstmrDbtCdtNtfctn><Ntfctn><Ntry><Amt Ccy="SEK">1250.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-11-29</Dt></BookgDt><NtryDtls><TxDtls><Refs><EndToEndId>LF${siId}</EndToEndId></Refs><Amt Ccy="SEK">1250.00</Amt></TxDtls></NtryDtls></Ntry></Ntfctn></BkToCstmrDbtCdtNtfctn></Document>`;
+  const camt = `<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.054.001.02"><BkToCstmrDbtCdtNtfctn><Ntfctn><Ntry><Amt Ccy="SEK">1250.00</Amt><CdtDbtInd>DBIT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>${YR}-11-29</Dt></BookgDt><NtryDtls><TxDtls><Refs><EndToEndId>LF${siId}</EndToEndId></Refs><Amt Ccy="SEK">1250.00</Amt></TxDtls></NtryDtls></Ntry></Ntfctn></BkToCstmrDbtCdtNtfctn></Document>`;
   await owner.goto(B + '/leverantorsfakturor/betalning');
   await owner.setInputFiles('form:has-text("camt.054") input[name=file]', { name: 'camt054.xml', mimeType: 'application/xml', buffer: Buffer.from(camt) });
   await owner.click('button:has-text("Läs in")');
   await waitMsg(owner, '1 betalningar bokförda');
   await owner.goto(`${B}/leverantorsfakturor/${siId}`);
   t = await text(owner);
-  assert(t.includes('Betald') && t.includes('2026-11-29'), 'leverantörsfakturan betald via camt.054: ' + t.slice(0, 600));
+  assert(t.includes('Betald') && t.includes(`${YR}-11-29`), 'leverantörsfakturan betald via camt.054: ' + t.slice(0, 600));
   log('bankens avisering (camt.054) bokför betalningen på bankens datum');
 
   // ---- Mottagen e-faktura ----
   const ubl = `<?xml version="1.0" encoding="UTF-8"?><Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
-<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID><cbc:ID>EF-7781</cbc:ID><cbc:IssueDate>2026-11-14</cbc:IssueDate><cbc:DueDate>2026-12-14</cbc:DueDate><cbc:DocumentCurrencyCode>SEK</cbc:DocumentCurrencyCode>
+<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID><cbc:ID>EF-7781</cbc:ID><cbc:IssueDate>${YR}-11-14</cbc:IssueDate><cbc:DueDate>${YR}-12-14</cbc:DueDate><cbc:DocumentCurrencyCode>SEK</cbc:DocumentCurrencyCode>
 <cac:AccountingSupplierParty><cac:Party><cac:PartyName><cbc:Name>Elbolaget</cbc:Name></cac:PartyName><cac:PartyTaxScheme><cbc:CompanyID>SE559900112201</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme><cac:PartyLegalEntity><cbc:RegistrationName>Elbolaget i Norden AB</cbc:RegistrationName><cbc:CompanyID>5599001122</cbc:CompanyID></cac:PartyLegalEntity></cac:Party></cac:AccountingSupplierParty>
 <cac:AccountingCustomerParty><cac:Party><cac:PartyLegalEntity><cbc:RegistrationName>Testbolaget AB</cbc:RegistrationName></cac:PartyLegalEntity></cac:Party></cac:AccountingCustomerParty>
 <cac:PaymentMeans><cbc:PaymentMeansCode>30</cbc:PaymentMeansCode><cbc:PaymentID>778100</cbc:PaymentID><cac:PayeeFinancialAccount><cbc:ID>55551234</cbc:ID><cac:FinancialInstitutionBranch><cbc:ID>9900</cbc:ID></cac:FinancialInstitutionBranch></cac:PayeeFinancialAccount></cac:PaymentMeans>
@@ -167,16 +168,16 @@ async function accept(browser, link, name, password) {
 
   // ---- Skattekontot ----
   await owner.goto(B + '/skattekonto');
-  await owner.fill('textarea[name=text]', 'Datum\tTransaktion\tBelopp\tSaldo\n2026-11-12\tMoms okt 2026\t-5 000\t-5 000\n2026-11-12\tInbetalning bokförd\t5 000\t0\n2026-11-14\tIntäktsränta\t3\t3');
+  await owner.fill('textarea[name=text]', `Datum\tTransaktion\tBelopp\tSaldo\n${YR}-11-12\tMoms okt ${YR}\t-5 000\t-5 000\n${YR}-11-12\tInbetalning bokförd\t5 000\t0\n${YR}-11-14\tIntäktsränta\t3\t3`);
   await owner.click('button:has-text("Läs in")');
   await waitMsg(owner, '3 nya transaktioner av 3');
   t = await text(owner);
-  assert(t.includes('Moms okt 2026') && t.includes('Via banken') && await owner.inputValue('input[name^=account_] >> nth=0') !== '', 'skattekontot inläst: ' + t.slice(0, 900));
+  assert(t.includes(`Moms okt ${YR}`) && t.includes('Via banken') && await owner.inputValue('input[name^=account_] >> nth=0') !== '', 'skattekontot inläst: ' + t.slice(0, 900));
   await owner.click('button:has-text("Bokför markerade")');
   await waitMsg(owner, '2 transaktioner bokförda mot 1630');
   await owner.locator('td:text-is("Bokförd") >> nth=1').waitFor();
   t = await text(owner);
-  assert(t.includes('Saldo 2026-11-14') && t.includes('Skillnad 5 000,00'), 'saldo jämförs (inbetalningen stäms av via banken): ' + t.slice(0, 900));
+  assert(t.includes(`Saldo ${YR}-11-14`) && t.includes('Skillnad 5 000,00'), 'saldo jämförs (inbetalningen stäms av via banken): ' + t.slice(0, 900));
   log('skattekontot läses in, konteras och stäms av mot 1630');
 
   // ================= Del 3: överblick =================
@@ -184,10 +185,10 @@ async function accept(browser, link, name, password) {
   t = await text(owner);
   assert(t.includes('Soliditet') && t.includes('Kassalikviditet') && t.includes('Kundernas betaltid') && (await owner.locator('svg.viz').count()) >= 2, 'instrumentpanel: ' + t.slice(0, 600));
   log('instrumentpanel med nyckeltal och diagram');
-  await owner.goto(B + '/rapporter/budget?year=2027');
-  await owner.click('button:has-text("Fyll från 2026")');
-  await waitMsg(owner, 'Budgeten är ifylld från 2026 års utfall');
-  await owner.goto(B + '/rapporter/budget?year=2026');
+  await owner.goto(B + `/rapporter/budget?year=${YR + 1}`);
+  await owner.click(`button:has-text("Fyll från ${YR}")`);
+  await waitMsg(owner, `Budgeten är ifylld från ${YR} års utfall`);
+  await owner.goto(B + `/rapporter/budget?year=${YR}`);
   await owner.fill('input[name=new_account]', '6110');
   await owner.fill('input[name=new_amount]', '12000');
   await owner.click('button:has-text("Spara budget")');
@@ -236,7 +237,7 @@ async function accept(browser, link, name, password) {
   await waitMsg(owner, 'Kunden är sparad');
   await owner.goto(B + '/fakturor/ny');
   await owner.selectOption('select[name=customer_id]', { label: 'Byggare AB' });
-  await owner.fill('input[name=invoice_date]', '2026-11-16');
+  await owner.fill('input[name=invoice_date]', `${YR}-11-16`);
   const brow = owner.locator('tbody tr').first();
   await brow.locator('td:nth-child(1) input').fill('Snickeriarbete');
   await brow.locator('td:nth-child(4) input').fill('8000');
@@ -318,7 +319,7 @@ async function accept(browser, link, name, password) {
   log('inventering med streckkodsläsare räknar upp artikeln');
 
   // ---- Beläggning ----
-  await owner.goto(B + '/tid/belaggning?from=2026-01-01&to=2026-12-31');
+  await owner.goto(B + `/tid/belaggning?from=${YR}-01-01&to=${YR}-12-31`);
   t = await text(owner);
   assert(t.includes('Beläggning') && t.includes('Debiterbart') && t.includes('Ägare Testsson'), 'beläggning: ' + t.slice(0, 800));
   log('beläggning per person med debiterbar tid och värde');

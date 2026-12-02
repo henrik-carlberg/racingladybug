@@ -1,4 +1,5 @@
 // End-to-end, omgång 8: inlämning till myndigheter, Peppol, lön på djupet, kassor och utbetalningar, valuta och koncern.
+const YR = new Date().getFullYear(); // testerna räknar år från dagens datum (2026 i de ursprungliga testerna)
 const { chromium } = require('playwright');
 const http = require('node:http');
 const crypto = require('node:crypto');
@@ -159,11 +160,11 @@ const ppServer = http.createServer((req, res) => {
   assert(!(await ar.locator('button:has-text("Lämna in direkt")').count()), 'Bolagsverket är inte uppsatt – ingen direktknapp');
   const ix = await owner.request.get(BASE + (await ar.locator('a:has-text("arsredovisning_2026")').getAttribute('href')));
   assert(ix.status() === 200 && (await ix.text()).includes('ix:'), 'iXBRL-fil');
-  await ar.locator('input[name=receipt]').fill('BV-2027-123');
+  await ar.locator('input[name=receipt]').fill(`BV-${YR + 1}-123`);
   await ar.locator('button:has-text("Registrera som inlämnad")').click();
   await owner.locator('section.filing:has-text("Årsredovisning") .badge:has-text("Godkänd")').waitFor();
   t = await text(owner);
-  assert(t.includes('BV-2027-123') && t.includes('deadlinen är klar'), 'kvittens från Bolagsverket: ' + t.slice(0, 500));
+  assert(t.includes(`BV-${YR + 1}-123`) && t.includes('deadlinen är klar'), 'kvittens från Bolagsverket: ' + t.slice(0, 500));
   log('årsredovisningen laddas ner som iXBRL och registreras med kvittens från Bolagsverkets e-tjänst');
 
   await owner.goto(BASE + '/drift/installningar');
@@ -266,7 +267,7 @@ const ppServer = http.createServer((req, res) => {
   };
   const pA = pnr('19820315010'), pB = pnr('19950707020');
   await addEmp('Ingrid', 'Ingenjör', pA, '60000', 'itp1', { salary_sacrifice: '3000' });
-  await addEmp('Olle', 'Montör', pB, '30000', 'saf_lo', { employment_start: '2026-12-01' });
+  await addEmp('Olle', 'Montör', pB, '30000', 'saf_lo', { employment_start: `${YR}-12-01` });
   log('anställda med ITP 1 och löneväxling respektive avtalspension SAF-LO');
 
   await owner.goto(B + '/lon/2');
@@ -369,14 +370,14 @@ const ppServer = http.createServer((req, res) => {
   await owner.fill('form:has(button:has-text("Lägg till")) input[name=currency]', 'EUR');
   await owner.click('form:has(button:has-text("Lägg till")) button');
   await owner.waitForURL(/ok=/);
-  const camtEur = `<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="EUR">1000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-11-02</Dt></BookgDt><AcctSvcrRef>EUR-1</AcctSvcrRef><NtryDtls><TxDtls><RmtInf><Ustrd>Insättning</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`;
+  const camtEur = `<?xml version="1.0"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02"><BkToCstmrStmt><Stmt><Ntry><Amt Ccy="EUR">1000.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>${YR}-11-02</Dt></BookgDt><AcctSvcrRef>EUR-1</AcctSvcrRef><NtryDtls><TxDtls><RmtInf><Ustrd>Insättning</Ustrd></RmtInf></TxDtls></NtryDtls></Ntry></Stmt></BkToCstmrStmt></Document>`;
   const erow = owner.locator('tr:has-text("EUR-konto")').first();
   await erow.locator('input[type=file]').setInputFiles({ name: 'eur.xml', mimeType: 'application/xml', buffer: Buffer.from(camtEur) });
   await erow.locator('button:has-text("Importera")').click();
   await owner.waitForURL(/ok=/);
-  const eurInv = await api('POST', '/invoices', { customer_id: reg.json.id, invoice_date: '2026-11-10', currency: 'EUR', exchange_rate: '11', your_reference: 'EU 1', book: true, lines: [{ description: 'Licens', quantity: 1, unit: 'st', unit_price: 100000, vat_rate: 25 }] });
+  const eurInv = await api('POST', '/invoices', { customer_id: reg.json.id, invoice_date: `${YR}-11-10`, currency: 'EUR', exchange_rate: '11', your_reference: 'EU 1', book: true, lines: [{ description: 'Licens', quantity: 1, unit: 'st', unit_price: 100000, vat_rate: 25 }] });
   assert(eurInv.json.status === 'booked' && eurInv.json.total === 1375000, 'faktura i euro: ' + JSON.stringify(eurInv.json).slice(0, 300));
-  await owner.goto(B + '/bokslut/valuta?datum=2026-12-31');
+  await owner.goto(B + `/bokslut/valuta?datum=${YR}-12-31`);
   t = await text(owner);
   assert(t.includes('EUR-konto') && t.includes('Bankkonto') && t.includes('Kundfordran') && t.includes('1250,00 EUR') && t.includes('13 750,00'), 'underlag för omvärdering: ' + t.slice(0, 1200));
   assert(await owner.locator('input[name^=amount_bank_]').inputValue() === '1000,00', 'valutasaldo från kontoutdraget');
@@ -386,12 +387,12 @@ const ppServer = http.createServer((req, res) => {
   await owner.click('a:has-text("visa verifikation")');
   await owner.waitForURL(/verifikationer\/\d+/);
   t = await text(owner);
-  assert(t.includes('Omvärdering av valuta per 2026-12-31') && t.includes('1932') && t.includes('8330') && t.includes('11 250,00') && t.includes('1510') && t.includes('3960') && t.includes('312,50'), 'omvärderingens kontering: ' + t.slice(0, 1500));
-  await owner.goto(B + '/bokslut/valuta?datum=2026-12-31');
-  assert((await text(owner)).includes('Omvärderingen per 2026-12-31 är bokförd'), 'kan inte bokas två gånger');
+  assert(t.includes(`Omvärdering av valuta per ${YR}-12-31`) && t.includes('1932') && t.includes('8330') && t.includes('11 250,00') && t.includes('1510') && t.includes('3960') && t.includes('312,50'), 'omvärderingens kontering: ' + t.slice(0, 1500));
+  await owner.goto(B + `/bokslut/valuta?datum=${YR}-12-31`);
+  assert((await text(owner)).includes(`Omvärderingen per ${YR}-12-31 är bokförd`), 'kan inte bokas två gånger');
   log('valutakonto och kundfordran i euro omvärderas till balansdagens kurs (8330 och 3960)');
 
-  await owner.goto(`${BASE}/koncern?from=2026-01-01&to=2026-12-31&c=1&c=2&moder=1`);
+  await owner.goto(`${BASE}/koncern?from=${YR}-01-01&to=${YR}-12-31&c=1&c=2&moder=1`);
   const link = owner.locator('form.group-link:has-text("Firma Test")');
   await link.locator('input[name=ownership]').fill('80');
   await link.locator('input[name=acquisition_cost]').fill('20000');
