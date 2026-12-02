@@ -210,7 +210,8 @@ const inkServer = http.createServer((req, res) => {
   assert(!(await text(owner)).includes('CLAS OHLSON XK'), 'köpet har kvitto');
   log('”Fota kvitto” på ett kortköp: förifyllt belopp och datum, kvittot bokförs och stäms av mot köpet direkt');
 
-  await importCard([['89.00', day(3), 'KORT-3', 'KORTKOP PARKERING XK']]);
+  // belopp som inga kvitton i andra sviter har (omgång 5 bokför kvitton på 89 kr samma dag)
+  await importCard([['73.00', day(3), 'KORT-3', 'KORTKOP PARKERING XK']]);
   const cronDaily = async () => (await (await owner.request.get(`${BASE}/api/cron/daily`, { headers: { authorization: 'Bearer testcron' } })).json()).kortkvitton;
   const k1 = await cronDaily(), k2 = await cronDaily();
   assert(k1 && k1.reminded >= 1 && k2.reminded === 0, 'påminnelse om kvitto en gång: ' + JSON.stringify([k1, k2]));
