@@ -121,7 +121,7 @@ export async function firmClients(firmId: number, userId: number): Promise<Clien
   const out: ClientRow[] = [];
   for (const r of rows) {
     const [todos, deadlines] = await Promise.all([
-      companyTodos(r.id, { modules: (await enabledModules(r.id)).map((m) => m.id), owner: false, userId }),
+      companyTodos(r.id, { modules: (await enabledModules(r.id)).map((m) => m.id), owner: false, userId, payroll: false }), // personaluppgifter (sjukfrånvaro, arbetstid) räknas inte in i byråns översikt
       companyDeadlines(r.id),
     ]);
     const open = deadlines.filter((d) => d.status !== 'done');

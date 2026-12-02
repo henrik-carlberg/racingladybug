@@ -50,7 +50,7 @@ export async function addAction(actor: Actor, planId: number, input: Record<stri
 }
 
 export async function doneAction(actor: Actor, actionId: number) {
-  const r = await sql`UPDATE rehab_actions a SET done_on = ${today()} FROM rehab_plans p WHERE a.id = ${actionId} AND p.id = a.plan_id AND p.company_id = ${actor.companyId} RETURNING a.id`;
+  const r = await sql`UPDATE rehab_actions a SET done_on = ${today()} FROM rehab_plans p WHERE a.id = ${actionId} AND p.id = a.plan_id AND p.company_id = ${actor.companyId} AND p.status = 'open' RETURNING a.id`;
   if (!r.length) throw new NotFoundError('Åtgärden');
 }
 

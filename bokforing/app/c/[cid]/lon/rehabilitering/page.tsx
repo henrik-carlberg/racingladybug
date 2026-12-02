@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import { requireCompany } from '@/lib/server/auth';
 import { Flash, type SP } from '@/components/ui';
 import { overview } from '@/lib/services/rehab';
@@ -7,7 +8,9 @@ export const dynamic = 'force-dynamic';
 
 export default async function Rehab({ params, searchParams }: { params: Promise<{ cid: string }>; searchParams: SP }) {
   const { cid } = await params;
-  const { company } = await requireCompany(cid, { perm: 'payroll' });
+  const ctx = await requireCompany(cid, { perm: 'payroll' });
+  if (ctx.role === 'auditor') notFound(); // hälsouppgifter behövs inte för revisionen
+  const { company } = ctx;
   const o = await overview(company.id);
   const id = company.id;
   return (
