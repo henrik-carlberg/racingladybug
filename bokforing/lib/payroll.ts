@@ -85,7 +85,7 @@ export interface PayItem {
   description: string;
   amount: number; // öre. salary kan vara negativ (t.ex. sjukavdrag)
   account?: number; // för reimbursement: kostnadskonto
-  code?: 'agreement' | 'sacrifice' | 'vacation' | 'loan' | 'garnishment' | 'final' | 'tantiem'; // rader som skapats automatiskt (avtalstillägg, löneväxling, semester)
+  code?: 'agreement' | 'sacrifice' | 'vacation' | 'loan' | 'garnishment' | 'final' | 'tantiem' | 'parental' | 'wellness' | 'gift'; // rader som skapats automatiskt (avtalstillägg, löneväxling, semester)
 }
 
 export const PAY_ITEM_LABELS: Record<PayItemType, string> = {

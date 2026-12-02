@@ -11,6 +11,7 @@ import { buildAgiXml } from '@/lib/agi';
 import { agiId, normalizePersonalNumber } from '@/lib/validate';
 import type { Actor } from './actor';
 import { releaseForRun, syncRun } from './profit-share';
+import { syncExtras } from './pay-extras';
 import { arr, bool, date, has, int, list, optInt, str, type Page } from './input';
 
 // ---------- Anställda ----------
@@ -211,7 +212,7 @@ export function parseItems(input: Record<string, unknown>): PayItem[] {
     if (type !== 'salary' && amount < 0) throw new ValidationError(`Negativt belopp är bara tillåtet för lönerader ("${description}")`);
     const item: PayItem = { type, description, amount };
     const code = str(r, 'code');
-    if (code === 'agreement' || code === 'sacrifice' || code === 'vacation' || code === 'loan' || code === 'garnishment' || code === 'final' || code === 'tantiem') item.code = code;
+    if (code === 'agreement' || code === 'sacrifice' || code === 'vacation' || code === 'loan' || code === 'garnishment' || code === 'final' || code === 'tantiem' || code === 'parental' || code === 'wellness' || code === 'gift') item.code = code;
     if (type === 'reimbursement') item.account = optInt(r, 'account', 'Konto') ?? 5800;
     return item;
   });
@@ -227,6 +228,7 @@ export async function updatePayslip(actor: Actor, runId: number, slipId: number,
     if (!items.some((i) => i.code === 'loan')) await dropLoanInstallments(tx, runId, r[0].employee_id);
     if (!items.some((i) => i.code === 'final')) await undoFinalPay(tx, runId, r[0].employee_id);
     await syncRun(tx, runId, r[0].employee_id, items);
+    await syncExtras(tx, runId, r[0].employee_id, items);
     if (!items.some((i) => i.code === 'garnishment')) await tx`DELETE FROM garnishment_deductions d USING wage_garnishments g WHERE g.id = d.garnishment_id AND d.run_id = ${runId} AND g.employee_id = ${r[0].employee_id}`;
     await recomputeSlip(tx, slipId);
     await auditBy(tx, actor, 'update', 'payslip', slipId);
@@ -255,6 +257,7 @@ export async function removePayslip(actor: Actor, runId: number, slipId: number)
       await dropLoanInstallments(tx, runId, d.employee_id);
       await undoFinalPay(tx, runId, d.employee_id);
       await syncRun(tx, runId, d.employee_id, null);
+      await syncExtras(tx, runId, d.employee_id, null);
       await tx`DELETE FROM garnishment_deductions x USING wage_garnishments g WHERE g.id = x.garnishment_id AND x.run_id = ${runId} AND g.employee_id = ${d.employee_id}`;
     }
     await auditBy(tx, actor, 'remove', 'payslip', slipId);
