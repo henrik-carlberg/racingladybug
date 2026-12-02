@@ -426,7 +426,7 @@ const inkServer = http.createServer((req, res) => {
 
   await owner.goto(B + '/underlagsarkiv');
   t = await text(owner);
-  assert(t.includes('kvitto-parmar.pdf') && t.includes('Text ur PDF') && t.includes('Sparas till och med 2033-12-31'), 'arkivet för året: ' + t.slice(0, 1500));
+  assert(t.includes('kvitto-parmar.pdf') && t.includes('Text ur PDF') && t.includes(`Sparas till och med ${new Date().getFullYear() + 7}-12-31`), 'arkivet för året: ' + t.slice(0, 1500));
   const drow = owner.locator('tr.doc-row:has-text("kvitto-parmar.pdf")');
   await drow.locator('input[name=tag]').fill('Kontor 2026');
   await drow.locator('button:has-text("Lägg till")').click();
