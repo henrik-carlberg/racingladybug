@@ -20,12 +20,17 @@ import { pendingReport as dac7Pending } from './platform-reporting';
 import { todoCount as postedTodos } from './posted-workers';
 import { todoCount as artistTodos } from './artist-tax';
 import { reclaimCount as foreignReclaims } from './foreign-tax';
+import { todoCount as vatGroupTodos } from './vat-group';
+import { todoCount as investorTodos } from './investor-deduction';
+import { todoCount as lotteryTodos } from './fundraising';
+import { todoCount as travelTodos } from './travel-vmb';
+import { todoCount as taxiTodos } from './taxi';
 
-export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number }
+export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number }
 const CACHE_MINUTES = 15;
 
 async function computeHeavy(companyId: number): Promise<HeavyCounts> {
-  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft] = await Promise.all([
+  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx] = await Promise.all([
     reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 })),
     checklistTodos(companyId).catch(() => 0),
     rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 })),
@@ -43,8 +48,13 @@ async function computeHeavy(companyId: number): Promise<HeavyCounts> {
     postedTodos(companyId).catch(() => 0),
     artistTodos(companyId).catch(() => 0),
     foreignReclaims(companyId).catch(() => 0),
+    vatGroupTodos(companyId).catch(() => 0),
+    investorTodos(companyId).catch(() => 0),
+    lotteryTodos(companyId).catch(() => 0),
+    travelTodos(companyId).catch(() => 0),
+    taxiTodos(companyId).catch(() => 0),
   ]);
-  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft };
+  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx };
 }
 
 /** Cachade tunga räkningar för att göra-listan */
@@ -115,6 +125,8 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const pw = opts.payroll === false ? 0 : (h.pw ?? 0);
   const at = opts.payroll === false ? 0 : (h.at ?? 0);
   const ft = opts.ledger === false ? 0 : (h.ft ?? 0);
+  const L = (v?: number) => (opts.ledger === false ? 0 : (v ?? 0));
+  const vg = L(h.vg), idd = L(h.idd), lo = L(h.lo), tv = L(h.tv), tx = L(h.tx);
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
   const list: (Todo | false)[] = [
@@ -137,6 +149,11 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     pw > 0 && { key: 'posted_a1', title: 'Utsända där intyg A1 saknas, har gått ut eller går ut före utsändningens slut', count: pw, href: `${b}/lon/utsanda`, level: 'warn' },
     at > 0 && { key: 'artist_tax', title: 'A-SINK att redovisa i arbetsgivardeklarationen', count: at, href: `${b}/a-sink`, level: 'warn' },
     ft > 0 && { key: 'foreign_tax_reclaim', title: 'Utländsk källskatt över skatteavtalets nivå att återkräva', count: ft, href: `${b}/skatt/utlandsk-skatt`, level: 'info' },
+    vg > 0 && { key: 'vat_group', title: 'Momsgruppen: ändringar att anmäla eller fakturor med moms inom gruppen', count: vg, href: `${b}/moms/grupp`, level: 'warn' },
+    idd > 0 && { key: 'investor_ku28', title: 'Kontrolluppgift för investeraravdrag (KU28) att lämna', count: idd, href: `${b}/aktiebok/investeraravdrag`, level: 'warn' },
+    lo > 0 && { key: 'lottery_report', title: 'Lotterier att redovisa till kommunens kontrollant', count: lo, href: `${b}/forening/insamling`, level: 'info' },
+    tv > 0 && { key: 'travel_vmb', title: 'Resor som har gått men inte bokförts med vinstmarginalbeskattning', count: tv, href: `${b}/vmb/resor`, level: 'warn' },
+    tx > 0 && { key: 'taxi_passes', title: 'Taxibilar med saknade körpassnummer', count: tx, href: `${b}/taxi`, level: 'warn' },
     dac != null && { key: 'dac7', title: `Plattformsrapporteringen (DAC7) för ${dac} är inte lämnad – senast 31 januari`, count: 1, href: `${b}/plattformsrapportering?year=${dac}`, level: 'warn' },
     fx > 0 && { key: 'fx_alerts', title: 'Valutakursförlust över din gräns', count: fx, href: `${b}/valutaexponering/larm`, level: 'warn' },
     kt.length > 0 && { key: 'kpi_targets', title: `Nyckeltal rött två månader i rad: ${kt.join(', ')}`, count: kt.length, href: `${b}/nyckeltal/mal`, level: 'warn' },
