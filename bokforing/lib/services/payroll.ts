@@ -11,7 +11,7 @@ import { buildAgiXml } from '@/lib/agi';
 import { agiId, normalizePersonalNumber } from '@/lib/validate';
 import type { Actor } from './actor';
 import { releaseForRun, syncRun } from './profit-share';
-import { syncExtras } from './pay-extras';
+import { EXTRA_KINDS, syncExtras } from './pay-extras';
 import { arr, bool, date, has, int, list, optInt, str, type Page } from './input';
 
 // ---------- Anställda ----------
@@ -212,7 +212,7 @@ export function parseItems(input: Record<string, unknown>): PayItem[] {
     if (type !== 'salary' && amount < 0) throw new ValidationError(`Negativt belopp är bara tillåtet för lönerader ("${description}")`);
     const item: PayItem = { type, description, amount };
     const code = str(r, 'code');
-    if (code === 'agreement' || code === 'sacrifice' || code === 'vacation' || code === 'loan' || code === 'garnishment' || code === 'final' || code === 'tantiem' || code === 'parental' || code === 'wellness' || code === 'gift') item.code = code;
+    if (code === 'agreement' || code === 'sacrifice' || code === 'vacation' || code === 'loan' || code === 'garnishment' || code === 'final' || code === 'tantiem' || (EXTRA_KINDS as string[]).includes(code)) item.code = code as PayItem['code'];
     if (type === 'reimbursement') item.account = optInt(r, 'account', 'Konto') ?? 5800;
     return item;
   });

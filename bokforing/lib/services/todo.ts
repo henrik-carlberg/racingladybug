@@ -13,12 +13,13 @@ import { overview as timeReports } from './time-reminders';
 import { overview as keyItems } from './keys';
 import { todoCount as safetyTodos } from './safety-rounds';
 import { todoCount as payEquityTodos } from './pay-equity';
+import { todoCount as supportTodos } from './employment-support';
 
-export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number }
+export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number }
 const CACHE_MINUTES = 15;
 
 async function computeHeavy(companyId: number): Promise<HeavyCounts> {
-  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe] = await Promise.all([
+  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es] = await Promise.all([
     reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 })),
     checklistTodos(companyId).catch(() => 0),
     rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 })),
@@ -29,8 +30,9 @@ async function computeHeavy(companyId: number): Promise<HeavyCounts> {
     safetyTodos(companyId).catch(() => 0),
     sql<{ n: number }[]>`SELECT count(*)::int AS n FROM fx_alert_events WHERE company_id = ${companyId} AND cleared_at IS NULL`.then((r) => r[0].n).catch(() => 0),
     payEquityTodos(companyId).catch(() => 0),
+    supportTodos(companyId).catch(() => 0),
   ]);
-  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe };
+  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es };
 }
 
 /** Cachade tunga räkningar för att göra-listan */
@@ -94,6 +96,7 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const sr = opts.payroll === false ? 0 : h.sr;
   const fx = opts.ledger === false ? 0 : h.fx;
   const pe = opts.payroll === false ? 0 : (h.pe ?? 0);
+  const es = opts.payroll === false ? 0 : (h.es ?? 0);
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
   const list: (Todo | false)[] = [
@@ -110,6 +113,7 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     ky > 0 && { key: 'keys', title: 'Nycklar och passerkort hos anställda som slutat', count: ky, href: `${b}/nycklar`, level: 'warn' },
     sr > 0 && { key: 'safety_rounds', title: 'Skyddsronder eller arbetsmiljöåtgärder som är försenade', count: sr, href: `${b}/arbetsmiljo/skyddsronder`, level: 'warn' },
     pe > 0 && { key: 'pay_equity', title: `Årets lönekartläggning är inte klar`, count: pe, href: `${b}/lon/lonekartlaggning`, level: 'info' },
+    es > 0 && { key: 'employment_support', title: 'Anställningsstöd att rekvirera eller beslut som snart löper ut', count: es, href: `${b}/lon/anstallningsstod`, level: 'warn' },
     fx > 0 && { key: 'fx_alerts', title: 'Valutakursförlust över din gräns', count: fx, href: `${b}/valutaexponering/larm`, level: 'warn' },
     kt.length > 0 && { key: 'kpi_targets', title: `Nyckeltal rött två månader i rad: ${kt.join(', ')}`, count: kt.length, href: `${b}/nyckeltal/mal`, level: 'warn' },
     n('nps_detractors') > 0 && { key: 'nps_detractors', title: 'Missnöjda kunder att följa upp', count: n('nps_detractors'), href: `${b}/kunder/nps`, level: 'warn' },
