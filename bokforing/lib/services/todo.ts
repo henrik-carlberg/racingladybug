@@ -25,12 +25,17 @@ import { todoCount as investorTodos } from './investor-deduction';
 import { todoCount as lotteryTodos } from './fundraising';
 import { todoCount as travelTodos } from './travel-vmb';
 import { todoCount as taxiTodos } from './taxi';
+import { todoCount as seaTodos } from './seafarers';
+import { todoCount as chairTodos } from './chair-rental';
+import { todoCount as athleteTodos } from './athlete-pay';
+import { todoCount as scholarshipTodos } from './scholarships';
+import { todoCount as crowdTodos } from './crowdfunding';
 
-export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number }
+export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number; sj?: number; hs?: number; ip?: number; st?: number; cf?: number }
 const CACHE_MINUTES = 15;
 
 async function computeHeavy(companyId: number): Promise<HeavyCounts> {
-  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx] = await Promise.all([
+  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf] = await Promise.all([
     reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 })),
     checklistTodos(companyId).catch(() => 0),
     rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 })),
@@ -53,8 +58,13 @@ async function computeHeavy(companyId: number): Promise<HeavyCounts> {
     lotteryTodos(companyId).catch(() => 0),
     travelTodos(companyId).catch(() => 0),
     taxiTodos(companyId).catch(() => 0),
+    seaTodos(companyId).catch(() => 0),
+    chairTodos(companyId).catch(() => 0),
+    athleteTodos(companyId).catch(() => 0),
+    scholarshipTodos(companyId).catch(() => 0),
+    crowdTodos(companyId).catch(() => 0),
   ]);
-  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx };
+  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf };
 }
 
 /** Cachade tunga räkningar för att göra-listan */
@@ -127,6 +137,9 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const ft = opts.ledger === false ? 0 : (h.ft ?? 0);
   const L = (v?: number) => (opts.ledger === false ? 0 : (v ?? 0));
   const vg = L(h.vg), idd = L(h.idd), lo = L(h.lo), tv = L(h.tv), tx = L(h.tx);
+  const sj = opts.payroll === false ? 0 : (h.sj ?? 0);
+  const ip = opts.payroll === false ? 0 : L(h.ip);
+  const hs = L(h.hs), st = L(h.st), cf = L(h.cf);
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
   const list: (Todo | false)[] = [
@@ -154,6 +167,11 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     lo > 0 && { key: 'lottery_report', title: 'Lotterier att redovisa till kommunens kontrollant', count: lo, href: `${b}/forening/insamling`, level: 'info' },
     tv > 0 && { key: 'travel_vmb', title: 'Resor som har gått men inte bokförts med vinstmarginalbeskattning', count: tv, href: `${b}/vmb/resor`, level: 'warn' },
     tx > 0 && { key: 'taxi_passes', title: 'Taxibilar med saknade körpassnummer', count: tx, href: `${b}/taxi`, level: 'warn' },
+    sj > 0 && { key: 'sea_support', title: 'Sjöfartsstöd som inte har sökts hos Trafikverket', count: sj, href: `${b}/lon/sjoinkomst`, level: 'warn' },
+    hs > 0 && { key: 'chair_rental', title: 'Stolhyror som förfallit eller hyresgäster utan kontrollerad F-skatt', count: hs, href: `${b}/hyrstol`, level: 'warn' },
+    ip > 0 && { key: 'athlete_fees', title: 'Idrottsutövare över halva prisbasbeloppet utan bokförda arbetsgivaravgifter', count: ip, href: `${b}/forening/idrott`, level: 'warn' },
+    st > 0 && { key: 'scholarships', title: 'Skattepliktiga stipendier som inte redovisats i arbetsgivardeklarationen', count: st, href: `${b}/stipendier`, level: 'warn' },
+    cf > 0 && { key: 'crowdfunding', title: 'Avslutade gräsrotskampanjer som inte avräknats', count: cf, href: `${b}/grasrotsfinansiering`, level: 'warn' },
     dac != null && { key: 'dac7', title: `Plattformsrapporteringen (DAC7) för ${dac} är inte lämnad – senast 31 januari`, count: 1, href: `${b}/plattformsrapportering?year=${dac}`, level: 'warn' },
     fx > 0 && { key: 'fx_alerts', title: 'Valutakursförlust över din gräns', count: fx, href: `${b}/valutaexponering/larm`, level: 'warn' },
     kt.length > 0 && { key: 'kpi_targets', title: `Nyckeltal rött två månader i rad: ${kt.join(', ')}`, count: kt.length, href: `${b}/nyckeltal/mal`, level: 'warn' },
