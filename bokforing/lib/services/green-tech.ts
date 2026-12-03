@@ -80,6 +80,7 @@ export async function markPaid(actor: Actor, id: number, input: Record<string, u
   const d = date(input, 'paid_on', 'Betaldatum');
   const r = await sql`UPDATE green_tech_jobs SET paid_on = ${d} WHERE id = ${id} AND company_id = ${actor.companyId} AND requested_on IS NULL RETURNING id`;
   if (!r.length) throw new NotFoundError('Installationen');
+  await auditBy(sql, actor, 'paid', 'green_tech_job', id, { date: d });
 }
 
 export async function markRequested(actor: Actor, id: number, input: Record<string, unknown>) {
