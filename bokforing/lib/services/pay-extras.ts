@@ -4,8 +4,8 @@ import { ConflictError, ValidationError } from '@/lib/errors';
 import type { PayItem } from '@/lib/payroll';
 import { recomputeSlip } from '@/lib/server/payroll';
 
-export type ExtraKind = 'parental' | 'wellness' | 'gift' | 'meal' | 'housing' | 'staffbuy' | 'health' | 'parking' | 'charging';
-export const EXTRA_KINDS: ExtraKind[] = ['parental', 'wellness', 'gift', 'meal', 'housing', 'staffbuy', 'health', 'parking', 'charging'];
+export type ExtraKind = 'parental' | 'wellness' | 'gift' | 'meal' | 'housing' | 'staffbuy' | 'health' | 'parking' | 'charging' | 'taxi';
+export const EXTRA_KINDS: ExtraKind[] = ['parental', 'wellness', 'gift', 'meal', 'housing', 'staffbuy', 'health', 'parking', 'charging', 'taxi'];
 const KINDS = EXTRA_KINDS;
 
 /** Lägger en rad på den anställdas lönespec i en lönekörning som inte är bokförd och noterar den */
