@@ -45,7 +45,7 @@ export async function addContest(actor: Actor, input: Record<string, unknown>) {
   return lotteryStatus({ skill, purchaseRequired: purchase });
 }
 
-export async function addPrize(actor: Actor, contestId: number, input: Record<string, unknown>) {
+export async function addPrize(actor: Actor, contestId: number, input: Record<string, unknown>, opts: { payroll: boolean }) {
   const description = str(input, 'description', { required: true, label: 'Pris', max: 200 });
   const value = parseAmount(str(input, 'value'));
   if (value == null || value <= 0) throw new ValidationError('Ange prisets marknadsvärde');
@@ -60,6 +60,7 @@ export async function addPrize(actor: Actor, contestId: number, input: Record<st
     if (!c) throw new NotFoundError('Tävlingen');
     let employeeId: number | null = null, winner = str(input, 'winner', { max: 200 });
     if (c.audience === 'employees') {
+      if (!opts.payroll) throw new ValidationError('Priser till anställda är förmåner och kräver behörighet för lön');
       employeeId = int(input, 'employee_id', 'Anställd');
       const [e] = await tx<{ name: string }[]>`SELECT first_name || ' ' || last_name AS name FROM employees WHERE id = ${employeeId} AND company_id = ${actor.companyId}`;
       if (!e) throw new NotFoundError('Den anställda');

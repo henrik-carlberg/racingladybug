@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS dealer_cars (
   created_at    timestamptz NOT NULL DEFAULT now(),
   UNIQUE (company_id, regno, bought_on)
 );
+CREATE UNIQUE INDEX IF NOT EXISTS dealer_cars_in_stock ON dealer_cars(company_id, regno) WHERE sold_on IS NULL;
 CREATE TABLE IF NOT EXISTS dealer_car_costs (
   id           serial PRIMARY KEY,
   company_id   integer NOT NULL REFERENCES companies(id) ON DELETE CASCADE,

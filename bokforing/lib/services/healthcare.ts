@@ -1,5 +1,5 @@
 import 'server-only';
-import { sql } from '@/lib/db';
+import { sql, type Tx } from '@/lib/db';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { auditBy } from '@/lib/server/audit';
 import { createVoucher } from '@/lib/server/ledger';
@@ -13,8 +13,8 @@ import { ACCOUNTS, CATEGORY_LABELS, exempt, saleLines, suspicious, yearAdjustmen
 const NAMES: Record<number, string> = { [ACCOUNTS.exempt]: 'Försäljning momsfri vård (patientavgifter)', [ACCOUNTS.region]: 'Ersättning från regionen (momsfri)', [ACCOUNTS.taxable]: 'Försäljning estetiska behandlingar, 25 % moms',
   [ACCOUNTS.outVat]: 'Utgående moms 25 %', [ACCOUNTS.inVat]: 'Ingående moms', [ACCOUNTS.nonDeductible]: 'Ej avdragsgill ingående moms' };
 
-async function turnover(companyId: number, year: number) {
-  const [r] = await sql<{ taxable: number; exempt: number }[]>`SELECT COALESCE(sum(s.net) FILTER (WHERE t.category = 'aesthetic'), 0)::float8 AS taxable, COALESCE(sum(s.net) FILTER (WHERE t.category <> 'aesthetic'), 0)::float8 AS exempt
+async function turnover(companyId: number, year: number, db: Tx | typeof sql = sql) {
+  const [r] = await db<{ taxable: number; exempt: number }[]>`SELECT COALESCE(sum(s.net) FILTER (WHERE t.category = 'aesthetic'), 0)::float8 AS taxable, COALESCE(sum(s.net) FILTER (WHERE t.category <> 'aesthetic'), 0)::float8 AS exempt
     FROM care_sales s JOIN care_treatments t ON t.id = s.treatment_id WHERE s.company_id = ${companyId} AND extract(year FROM s.sold_on) = ${year}`;
   return r;
 }
@@ -80,7 +80,7 @@ export async function bookAdjustment(actor: Actor, year: number, input: Record<s
   if (Number(d.slice(0, 4)) !== year) throw new ValidationError('Jämkningen bokförs på ett datum inom året');
   return sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${`care_vat:${actor.companyId}:${year}`}))`;
-    const t = await turnover(actor.companyId, year);
+    const t = await turnover(actor.companyId, year, tx);
     if (!t.taxable && !t.exempt) throw new ValidationError('Ingen försäljning registrerad för året');
     const a = yearAdjustment({ taxable: t.taxable, exempt: t.exempt, commonVat: common });
     const [prev] = await tx<{ non_deductible: number }[]>`SELECT non_deductible::float8 AS non_deductible FROM care_vat_years WHERE company_id = ${actor.companyId} AND year = ${year}`;
