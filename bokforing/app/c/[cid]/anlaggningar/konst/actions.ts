@@ -13,4 +13,4 @@ export async function registerAction(cid: number, fd: FormData) {
   await attempt(path(cid), async () => { const r = await register(a, form(fd)); msg = `Konstverket är registrerat – ${r.reason}`; });
   done(path(cid), msg);
 }
-export async function disposeAction(cid: number, id: number, fd: FormData) { const a = await actor(cid); await attempt(path(cid), () => dispose(a, id, form(fd))); done(path(cid), 'Konstverket är markerat som avyttrat'); }
+export async function disposeAction(cid: number, id: number, fd: FormData) { const a = await actor(cid); await attempt(path(cid), () => dispose(a, id, form(fd))); done(path(cid), 'Konstverket är avyttrat och bokat bort'); }

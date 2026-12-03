@@ -251,6 +251,13 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   assert((await owner.locator('tr.art-row[data-title="Affischer"]').getAttribute('data-treatment')) === 'expense', 'konst: direktavdrag');
   await go(B + '/anlaggningar');
   assert((await text(owner)).includes('Konst: Skulptur dekor'), 'konst: inventarie i anläggningsregistret');
+  for (const t of ['Skulptur dekor', 'Oljemålning']) {
+    await go(AR);
+    await owner.locator(`tr.art-row[data-title="${t}"] button:has-text("Avyttrad")`).click();
+    await flash('avyttrat och bokat bort');
+  }
+  await go(AR);
+  assert(num(await owner.locator('.art-lasting').innerText()) === 0 && num(await owner.locator('.art-dep').innerText()) === 0, 'konst: efter avyttring ' + (await text(owner)).slice(0, 800));
   log('Del 5: konst – bestående värde utan avskrivning, direktavdrag under halvt prisbasbelopp och avskrivning som inventarie');
 
   await browser.close(); mailServer.close(); viesServer.close();

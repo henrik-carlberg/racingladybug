@@ -54,14 +54,15 @@ export async function register(actor: Actor, input: Record<string, unknown>) {
 export async function changeLease(actor: Actor, id: number, input: Record<string, unknown>) {
   const leaseEnd = date(input, 'lease_end', 'Hyresavtalet löper till');
   return sql.begin(async (tx) => {
-    const [l] = await tx<{ asset_id: number; planned_months: number; dep_start: string; status: string; booked_months: number }[]>`
-      SELECT l.asset_id, l.planned_months, to_char(a.dep_start,'YYYY-MM-DD') AS dep_start, a.status,
+    const [l] = await tx<{ asset_id: number; planned_months: number; dep_start: string; status: string; life_months: number; booked_months: number }[]>`
+      SELECT l.asset_id, l.planned_months, to_char(a.dep_start,'YYYY-MM-DD') AS dep_start, a.status, a.life_months,
         (SELECT count(*) FROM asset_depreciations d WHERE d.asset_id = a.id)::int AS booked_months
       FROM leasehold_improvements l JOIN assets a ON a.id = l.asset_id WHERE l.id = ${id} AND l.company_id = ${actor.companyId} FOR UPDATE OF l, a`;
     if (!l) throw new NotFoundError('Hyresgästanpassningen');
     if (l.status !== 'active') throw new ConflictError('Tillgången är redan utrangerad');
     const life = effectiveLife(l.planned_months, l.dep_start, leaseEnd);
-    if (life < l.booked_months) throw new ValidationError(`Det finns redan ${l.booked_months} bokförda avskrivningsmånader – utrangera i stället resten när avtalet upphör`);
+    // Planen räknar lika delar av anskaffningsvärdet per månad – ändrad tid efter bokförda månader skulle ge för mycket eller för lite avskrivet
+    if (l.booked_months > 0 && life !== l.life_months) throw new ValidationError(`Det finns redan ${l.booked_months} bokförda avskrivningsmånader – avskrivningstiden kan inte ändras i efterhand. Utrangera resten när avtalet upphör`);
     await tx`UPDATE leasehold_improvements SET lease_end = ${leaseEnd} WHERE id = ${id}`;
     await tx`UPDATE assets SET life_months = ${life} WHERE id = ${l.asset_id}`;
     await auditBy(tx, actor, 'change_lease', 'leasehold_improvement', id, { leaseEnd, life });

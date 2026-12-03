@@ -9,7 +9,7 @@ import { ASSET_CATEGORIES, periodOf } from '@/lib/assets';
 import { ACCOUNTS, TREATMENT_LABELS, classifyArt, type Treatment } from '@/lib/artworks';
 import { halfPriceBase } from '@/lib/small-assets';
 import { today } from '@/lib/format';
-import { ensureAccounts } from './assets';
+import { disposeAsset, ensureAccounts } from './assets';
 import { bool, date, int, str } from './input';
 import type { Actor } from './actor';
 
@@ -56,7 +56,22 @@ export async function register(actor: Actor, input: Record<string, unknown>) {
 
 export async function dispose(actor: Actor, id: number, input: Record<string, unknown>) {
   const d = date(input, 'disposed_on', 'Datum');
-  const r = await sql`UPDATE artworks SET disposed_on = ${d} WHERE id = ${id} AND company_id = ${actor.companyId} AND disposed_on IS NULL RETURNING id`;
-  if (!r.length) throw new ConflictError('Konstverket finns inte eller är redan avyttrat');
-  await auditBy(sql, actor, 'dispose', 'artwork', id, { date: d });
+  const [w] = await sql<{ title: string; cost: number; treatment: string; voucher_id: number | null; disposed_on: string | null }[]>`
+    SELECT title, cost, treatment, voucher_id, disposed_on FROM artworks WHERE id = ${id} AND company_id = ${actor.companyId}`;
+  if (!w || w.disposed_on) throw new ConflictError('Konstverket finns inte eller är redan avyttrat');
+  // Inventarie i anläggningsregistret: utrangeras där så att avskrivningen upphör och restvärdet skrivs ned
+  if (w.treatment === 'depreciate' && w.voucher_id) {
+    const [asset] = await sql<{ id: number }[]>`SELECT id FROM assets WHERE company_id = ${actor.companyId} AND source_voucher_id = ${w.voucher_id} AND status = 'active'`;
+    if (asset) await disposeAsset(actor, asset.id, { date: d, price: '0' });
+  }
+  await sql.begin(async (tx) => {
+    const r = await tx`UPDATE artworks SET disposed_on = ${d} WHERE id = ${id} AND company_id = ${actor.companyId} AND disposed_on IS NULL RETURNING id`;
+    if (!r.length) throw new ConflictError('Konstverket finns inte eller är redan avyttrat');
+    // Konst med bestående värde (1290): anskaffningsvärdet bokas bort
+    if (w.treatment === 'asset' && w.voucher_id) {
+      await tx`INSERT INTO accounts (company_id, number, name) VALUES (${actor.companyId}, 7973, 'Förlust vid avyttring av maskiner och inventarier') ON CONFLICT DO NOTHING`;
+      await createVoucher(tx, { actor, date: d, description: `Avyttrad konst: ${w.title}`, lines: fromSigned([{ account: 7973, amount: w.cost }, { account: ACCOUNTS.asset, amount: -w.cost }]), sourceType: 'artwork', sourceId: id });
+    }
+    await auditBy(tx, actor, 'dispose', 'artwork', id, { date: d });
+  });
 }

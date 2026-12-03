@@ -50,8 +50,8 @@ export async function reclaim(actor: Actor, id: number, input: Record<string, un
   const status = str(input, 'status') === 'refunded' ? 'refunded' : 'claimed';
   const refunded = status === 'refunded' ? parseAmount(str(input, 'refunded')) : 0;
   if (refunded == null || refunded < 0) throw new ValidationError('Ange återbetalt belopp');
-  const r = await sql`UPDATE foreign_tax_items SET reclaim_status = ${status}, refunded = ${refunded} WHERE id = ${id} AND company_id = ${actor.companyId} AND ${refunded} <= withheld RETURNING id`;
-  if (!r.length) throw new NotFoundError('Posten');
+  const r = await sql`UPDATE foreign_tax_items SET reclaim_status = ${status}, refunded = ${refunded} WHERE id = ${id} AND company_id = ${actor.companyId} AND ${refunded} <= withheld AND NOT (${status} = 'claimed' AND reclaim_status = 'refunded') RETURNING id`;
+  if (!r.length) throw new NotFoundError('Posten (eller så är den redan återbetald)');
   await auditBy(sql, actor, 'reclaim', 'foreign_tax_item', id, { status, refunded });
 }
 
