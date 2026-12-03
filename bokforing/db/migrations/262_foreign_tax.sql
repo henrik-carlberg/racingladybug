@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS foreign_tax_years (
   foreign_income bigint NOT NULL,                          -- utländska inkomster netto efter kostnader
   swedish_tax   bigint NOT NULL,                           -- svensk skatt före avräkning
   credited      bigint NOT NULL DEFAULT 0,                 -- avräknat detta år (inkl. tidigare års outnyttjade)
-  carried       bigint NOT NULL DEFAULT 0,                 -- outnyttjat belopp som sparas
+  carried       bigint NOT NULL DEFAULT 0,                 -- outnyttjat belopp från detta år som finns kvar att använda
+  used          jsonb NOT NULL DEFAULT '[]',              -- tidigare års sparade belopp som använts detta år
   PRIMARY KEY (company_id, year)
 );

@@ -16,10 +16,12 @@ export function creditable(i: Item): { creditable: number; excess: number } {
   return { creditable: c, excess: Math.max(0, i.withheld - i.refunded - cap) };
 }
 
-/** Spärrbelopp: den svenska skatt som belöper på de utländska inkomsterna */
+export const MIN_LIMIT = 50000; // spärrbeloppet är lägst 500 kr (2 kap 9 §)
+/** Spärrbelopp: den svenska skatt som belöper på de utländska inkomsterna (2 kap 10 §), lägst 500 kr och högst hela skatten */
 export function limit(swedishTax: number, foreignIncome: number, totalIncome: number): number {
-  if (swedishTax <= 0 || foreignIncome <= 0 || totalIncome <= 0) return 0;
-  return Math.floor((swedishTax * Math.min(foreignIncome, totalIncome)) / totalIncome);
+  if (swedishTax <= 0 || foreignIncome <= 0) return 0;
+  const prop = totalIncome > 0 ? Math.floor((swedishTax * Math.min(foreignIncome, totalIncome)) / totalIncome) : 0;
+  return Math.min(swedishTax, Math.max(MIN_LIMIT, prop));
 }
 
 /** Avräkning för ett år: årets skatt först, därefter sparade belopp äldst först (högst fem år gamla) */

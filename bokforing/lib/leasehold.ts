@@ -1,5 +1,7 @@
 // Förbättringsutgifter på annans fastighet (hyresgästanpassning): avskrivs i bokföringen över nyttjandeperioden,
-// men aldrig längre än hyresavtalet löper. Ren logik.
+// men aldrig längre än hyresavtalet löper (K2 punkt 10.28: förenklat 20 år, begränsat av hyrestiden).
+// Skattemässigt högst 5 % per år enligt IL 19 kap 26 §. Ren logik.
+export const TAX_MAX_PCT = 5;
 import { monthsBetween, periodOf } from './assets';
 
 /** Antal månader från första avskrivningsmånaden till och med hyresavtalets sista månad */

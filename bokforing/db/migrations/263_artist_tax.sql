@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS artist_payments (
   costs_paid    bigint NOT NULL DEFAULT 0 CHECK (costs_paid >= 0),   -- resor och logi betalade av arrangören
   tax           bigint NOT NULL CHECK (tax >= 0),
   exempt_reason text NOT NULL DEFAULT '',
+  has_a1        boolean NOT NULL DEFAULT false,            -- intyg om social trygghet i hemlandet: inga svenska arbetsgivaravgifter
+  employer_fee  bigint NOT NULL DEFAULT 0 CHECK (employer_fee >= 0),
   period        text NOT NULL CHECK (period ~ '^\d{4}-\d{2}$'),
   voucher_id    integer REFERENCES vouchers(id) ON DELETE SET NULL,
   reported_on   date,

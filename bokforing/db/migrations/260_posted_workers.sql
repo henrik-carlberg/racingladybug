@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS posted_assignments (
   start_on      date NOT NULL,
   end_on        date NOT NULL,
   days_abroad   integer NOT NULL DEFAULT 0 CHECK (days_abroad >= 0),        -- arbetsdagar/vistelsedagar i arbetslandet under en tolvmånadersperiod
+  days_in_sweden integer NOT NULL DEFAULT 0 CHECK (days_in_sweden >= 0),    -- dagar i Sverige under utlandsvistelsen (IL 3 kap 10 §)
   taxed_abroad  boolean NOT NULL DEFAULT false,
   foreign_employer_pe boolean NOT NULL DEFAULT false,                       -- lönen belastar fast driftställe i arbetslandet
   a1_from       date,
