@@ -39,12 +39,12 @@ export async function getRegister(companyId: number) {
   return { settings: s ?? null, quota: s ? quotaValue(s.share_capital, s.total_shares) : 0, holders: holders.sort((a, b) => b.shares - a.shares), events: [...events], issues: [...issues] };
 }
 
-async function event(tx: Tx, actor: Actor, kind: string, d: string, text: string, details: unknown) {
+export async function event(tx: Tx, actor: Actor, kind: string, d: string, text: string, details: unknown) {
   await tx`INSERT INTO share_events (company_id, kind, date, text, details, created_by) VALUES (${actor.companyId}, ${kind}, ${d}, ${text}, ${tx.json(details as never)}, ${actor.userId})`;
 }
 
 /** K10-ägarnas andel följer aktieboken (matchas på personnummer) */
-async function syncOwners(tx: Tx, companyId: number) {
+export async function syncOwners(tx: Tx, companyId: number) {
   const rows = await tx<{ holder_id: string; n: number }[]>`SELECT holder_id, SUM(to_no - from_no + 1)::int AS n FROM share_holdings WHERE company_id = ${companyId} GROUP BY holder_id`;
   const total = rows.reduce((s, r) => s + r.n, 0);
   for (const r of rows) {
