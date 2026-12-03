@@ -8,7 +8,7 @@ import { parseAmount } from '@/lib/money';
 import { addDays, today } from '@/lib/format';
 import { GIFT_LABELS, birthFromPnr, giftBenefit, upcomingOccasions, type Gift, type GiftKind } from '@/lib/staff-gifts';
 import { addExtraToRun, draftRuns, paidByRef } from './pay-extras';
-import { date, int, str } from './input';
+import { bool, date, int, str } from './input';
 import type { Actor } from './actor';
 
 const KINDS: GiftKind[] = ['christmas', 'jubilee', 'memorial'];
@@ -46,8 +46,8 @@ export async function addGift(actor: Actor, input: Record<string, unknown>) {
   if (amount == null || amount <= 0) throw new ValidationError('Ange gåvans värde inklusive moms');
   const givenOn = date(input, 'given_on', 'Datum');
   const description = str(input, 'description', { max: 300 });
-  const book = input.book === 'on' || input.book === '1';
-  const atTermination = kind === 'memorial' && (input.at_termination === 'on' || input.at_termination === '1');
+  const book = bool(input, 'book');
+  const atTermination = kind === 'memorial' && bool(input, 'at_termination');
   const payAccount = book ? int(input, 'pay_account', 'Betalkonto') : 0;
   if (book && (payAccount < 1000 || payAccount > 2999)) throw new ValidationError('Betalkontot ska vara ett balanskonto (1000–2999)');
   return sql.begin(async (tx) => {
