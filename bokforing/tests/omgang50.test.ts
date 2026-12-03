@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findings, fullTime, groupStats, sexFromPnr } from '@/lib/pay-equity';
 import { wellnessStatus } from '@/lib/wellness';
-import { birthFromPnr, giftBenefit, upcomingJubilees } from '@/lib/staff-gifts';
+import { birthFromPnr, giftBenefit, upcomingOccasions } from '@/lib/staff-gifts';
 import { monthShare, monthsBetween, schedule } from '@/lib/parental-pay';
 import { repLines, splitRepresentation } from '@/lib/business-gifts';
 
@@ -32,19 +32,20 @@ describe('Friskvårdsbidrag', () => {
 });
 
 describe('Personalgåvor', () => {
-  it('gränser, en julgåva per år och jubileum högst vart femte år', () => {
+  it('gränser, en julgåva per år och jubileum högst vart 25:e år', () => {
     expect(giftBenefit({ kind: 'christmas', givenOn: '2026-12-10', amount: 50000 }, []).benefit).toBe(0);
-    expect(giftBenefit({ kind: 'christmas', givenOn: '2026-12-10', amount: 60000 }, []).benefit).toBe(60000);
+    expect(giftBenefit({ kind: 'christmas', givenOn: '2026-12-10', amount: 60000 }, []).benefit).toBe(0);
+    expect(giftBenefit({ kind: 'christmas', givenOn: '2026-12-10', amount: 60100 }, []).benefit).toBe(60100);
     expect(giftBenefit({ kind: 'christmas', givenOn: '2026-12-20', amount: 20000 }, [{ kind: 'christmas', givenOn: '2026-12-10', amount: 20000 }]).benefit).toBe(20000);
     expect(giftBenefit({ kind: 'jubilee', givenOn: '2026-05-01', amount: 150000 }, [{ kind: 'jubilee', givenOn: '2023-05-01', amount: 150000 }]).benefit).toBe(150000);
-    expect(giftBenefit({ kind: 'jubilee', givenOn: '2026-05-01', amount: 150000 }, [{ kind: 'jubilee', givenOn: '2021-05-01', amount: 150000 }]).benefit).toBe(0);
+    expect(giftBenefit({ kind: 'jubilee', givenOn: '2026-05-01', amount: 150000 }, [{ kind: 'jubilee', givenOn: '2001-05-01', amount: 150000 }]).benefit).toBe(0);
     expect(giftBenefit({ kind: 'memorial', givenOn: '2026-05-01', amount: 1500000 }, []).benefit).toBe(0);
   });
   it('födelsedag ur personnummer och kommande jubileum', () => {
     expect(birthFromPnr('197701151234')).toBe('1977-01-15');
     expect(birthFromPnr('197701751234')).toBe('1977-01-15');
-    const u = upcomingJubilees([{ id: 1, name: 'A', birth: '1977-01-15', start: '2001-12-20' }], '2026-12-01', '2027-03-01');
-    expect(u.map((x) => [x.date, x.reason])).toEqual([['2026-12-20', '25 år i bolaget'], ['2027-01-15', 'Fyller 50 år']]);
+    const u = upcomingOccasions([{ id: 1, name: 'A', birth: '1977-01-15', start: '2006-12-20' }], '2026-12-01', '2027-03-01');
+    expect(u.map((x) => [x.date, x.reason])).toEqual([['2026-12-20', '20 år i bolaget'], ['2027-01-15', 'Fyller 50 år']]);
   });
 });
 

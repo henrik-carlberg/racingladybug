@@ -4,12 +4,13 @@ import { ConflictError, ValidationError } from '@/lib/errors';
 import type { PayItem } from '@/lib/payroll';
 import { recomputeSlip } from '@/lib/server/payroll';
 
-export type ExtraKind = 'parental' | 'wellness' | 'gift';
-const KINDS: ExtraKind[] = ['parental', 'wellness', 'gift'];
+export type ExtraKind = 'parental' | 'wellness' | 'gift' | 'meal' | 'housing' | 'staffbuy' | 'health' | 'parking' | 'charging';
+export const EXTRA_KINDS: ExtraKind[] = ['parental', 'wellness', 'gift', 'meal', 'housing', 'staffbuy', 'health', 'parking', 'charging'];
+const KINDS = EXTRA_KINDS;
 
 /** Lägger en rad på den anställdas lönespec i en lönekörning som inte är bokförd och noterar den */
-/** once: raden får bara läggas en gång. cap: totalt högst detta belopp för referensen (beloppet blir det som återstår). */
-export async function addExtraToRun(companyId: number, x: { kind: ExtraKind; ref: string; employeeId: number; runId: number; item: PayItem; once?: boolean; cap?: number }) {
+/** once: raden får bara läggas en gång. cap: totalt högst detta belopp för referensen (beloppet blir det som återstår). also: fler rader som läggs samtidigt (t.ex. nettolöneavdrag). */
+export async function addExtraToRun(companyId: number, x: { kind: ExtraKind; ref: string; employeeId: number; runId: number; item: PayItem; once?: boolean; cap?: number; also?: PayItem[] }) {
   if (x.item.amount <= 0) throw new ValidationError('Inget belopp att lägga på lönen');
   return sql.begin(async (tx) => {
     // Lås per referens så att dubbelklick eller samtidiga anrop (även mot olika lönekörningar) inte lägger raden två gånger
@@ -28,7 +29,7 @@ export async function addExtraToRun(companyId: number, x: { kind: ExtraKind; ref
       amount = Math.min(amount, x.cap - s);
       if (amount <= 0) throw new ConflictError('Raden är redan lagd på lönen');
     }
-    await tx`UPDATE payslips SET items = ${tx.json([...slip.items, { ...x.item, amount, code: x.kind }] as never)} WHERE id = ${slip.id}`;
+    await tx`UPDATE payslips SET items = ${tx.json([...slip.items, { ...x.item, amount, code: x.kind }, ...(x.also ?? []).map((i) => ({ ...i, code: x.kind }))] as never)} WHERE id = ${slip.id}`;
     await recomputeSlip(tx, slip.id);
     await tx`INSERT INTO pay_extra_payouts (company_id, employee_id, run_id, kind, ref, amount) VALUES (${companyId}, ${x.employeeId}, ${x.runId}, ${x.kind}, ${x.ref}, ${amount})`;
     return amount;

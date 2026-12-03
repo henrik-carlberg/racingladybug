@@ -1,10 +1,12 @@
+import { GIFT_LIMITS } from './staff-gifts';
+
 // Skattefria personalförmåner med tak per anställd och år (Skatteverkets belopp – kontrollera på skatteverket.se varje år). Ren logik, öre.
 
 export const BENEFITS = {
   wellness: { label: 'Friskvårdsbidrag', cap: 500000, allOrNothing: true, help: 'Högst 5 000 kr per år inkl. moms. Blir summan högre är hela bidraget skattepliktigt.' },
-  christmas: { label: 'Julgåva', cap: 55000, allOrNothing: true, help: 'Högst 550 kr inkl. moms. Kostar gåvan mer är hela värdet skattepliktigt.' },
-  anniversary: { label: 'Jubileumsgåva', cap: 180000, allOrNothing: true, help: 'Högst 1 800 kr inkl. moms, när den anställde fyller 50 år eller efter 20 och 40 års anställning.' },
-  memorial: { label: 'Minnesgåva', cap: 1500000, allOrNothing: true, help: 'Högst 15 000 kr inkl. moms vid minst 25 års anställning, en gång.' },
+  christmas: { label: 'Julgåva', cap: GIFT_LIMITS.christmas, allOrNothing: true, help: 'Högst 600 kr inkl. moms. Kostar gåvan mer är hela värdet skattepliktigt.' },
+  anniversary: { label: 'Jubileumsgåva', cap: GIFT_LIMITS.jubilee, allOrNothing: true, help: 'Högst 1 800 kr inkl. moms, när företaget firar 25-, 50-, 75- eller 100-årsjubileum.' },
+  memorial: { label: 'Minnesgåva', cap: GIFT_LIMITS.memorial, allOrNothing: true, help: 'Högst 15 000 kr inkl. moms till varaktigt anställda vid jämna födelsedagar från 50 år, efter 20 års anställning eller när anställningen upphör – en gång.' },
 } as const;
 export type BenefitKind = keyof typeof BENEFITS;
 export const isBenefitKind = (k: string): k is BenefitKind => k in BENEFITS;

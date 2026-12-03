@@ -17,13 +17,13 @@ export default async function StaffGifts({ params, searchParams }: { params: Pro
     <div style={{ maxWidth: 1050 }}>
       <h1>Personalgåvor</h1>
       <Flash searchParams={searchParams} />
-      <p className="small">Skattefria gränser inklusive moms: julgåva {kr(GIFT_LIMITS.christmas)} kr per år, jubileumsgåva {kr(GIFT_LIMITS.jubilee)} kr (t.ex. 50 år eller 25 år i bolaget, högst en gång per fem år) och minnesgåva {kr(GIFT_LIMITS.memorial)} kr (t.ex. vid pension).
+      <p className="small">Skattefria gränser inklusive moms: julgåva {kr(GIFT_LIMITS.christmas)} kr per år, jubileumsgåva {kr(GIFT_LIMITS.jubilee)} kr när företaget firar 25-, 50-, 75- eller 100-årsjubileum (högst vart 25:e år) och minnesgåva {kr(GIFT_LIMITS.memorial)} kr till den som varit anställd minst sex år – vid jämna födelsedagar från 50 år, efter 20 års anställning eller när anställningen upphör (en gång, utöver vid anställningens slut).
         Går gåvan över gränsen blir hela värdet en skattepliktig förmån. Momsen på personalgåvor får inte dras av, så hela beloppet bokförs som kostnad på konto 7690.</p>
       <div className="row">
         <div className={`card stat ${o.benefitTotal ? 'warn' : ''}`}><div className="label">Förmån i år</div><div className="value sg-benefit">{kr(o.benefitTotal)}</div></div>
-        <div className="card stat"><div className="label">Jubileum inom 90 dagar</div><div className="value sg-upcoming">{o.upcoming.length}</div></div>
+        <div className="card stat"><div className="label">Tillfällen för minnesgåva inom 90 dagar</div><div className="value sg-upcoming">{o.upcoming.length}</div></div>
       </div>
-      {o.upcoming.length > 0 && <><h2>Kommande jubileum</h2><ul className="small">{o.upcoming.map((u) => <li key={`${u.employeeId}${u.date}`} className="sg-jubilee" data-name={u.name}>{u.date} {u.name}: {u.reason}</li>)}</ul></>}
+      {o.upcoming.length > 0 && <><h2>Kommande tillfällen för minnesgåva</h2><ul className="small">{o.upcoming.map((u) => <li key={`${u.employeeId}${u.date}`} className="sg-jubilee" data-name={u.name}>{u.date} {u.name}: {u.reason}</li>)}</ul></>}
       <h2>Ny gåva</h2>
       <form action={giftAction.bind(null, id)} className="row card">
         <label>Anställd<select name="employee_id" required>{o.employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
@@ -31,6 +31,7 @@ export default async function StaffGifts({ params, searchParams }: { params: Pro
         <label>Datum<input type="date" name="given_on" defaultValue={today()} required /></label>
         <label>Värde inkl. moms (kr)<input name="amount" inputMode="decimal" required /></label>
         <label>Beskrivning<input name="description" maxLength={300} /></label>
+        <label className="row"><input type="checkbox" name="at_termination" /> Minnesgåva när anställningen upphör</label>
         <label className="row"><input type="checkbox" name="book" /> Bokför</label>
         <label>Betalkonto<input name="pay_account" defaultValue="1930" inputMode="numeric" style={{ maxWidth: '6rem' }} /></label>
         <div><button>Registrera gåva</button></div>
