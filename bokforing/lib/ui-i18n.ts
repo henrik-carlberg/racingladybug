@@ -8,6 +8,7 @@ const EN: Record<string, string> = {
   'ROT och RUT': 'ROT and RUT', 'Kassa och e-handel': 'POS and e-commerce', 'Kunder': 'Customers', '⏱ Tidrapportering': '⏱ Time tracking',
   'Uppdrag & timbanker': 'Engagements & hour banks', 'Inköp': 'Purchasing', 'Inkorg för fakturor': 'Invoice inbox', 'Leverantörsfakturor': 'Supplier invoices',
   'Betalningar': 'Payments', 'Leverantörer': 'Suppliers', 'Bank': 'Bank', 'Bankkonton': 'Bank accounts', 'Bankavstämning': 'Bank reconciliation',
+  'Personaluthyrning': 'Staffing', 'Arrende och jakträtt': 'Land lease and hunting rights', 'Tävlingar och priser': 'Contests and prizes', 'Bilhandel': 'Car dealer', 'Vård och tandvård': 'Healthcare and dental care',
   'Sjöinkomst och sjöfartsstöd': 'Seafarer income and shipping aid', 'Hyrstol': 'Chair rental', 'Ersättning till idrottsutövare': 'Athlete compensation', 'Stipendier': 'Scholarships', 'Gräsrotsfinansiering': 'Crowdfunding',
   'Investeraravdrag': 'Investor deduction', 'Insamlingar och lotterier': 'Fundraising and lotteries', 'VMB för resetjänster': 'Margin scheme for travel', 'Taxi': 'Taxi', 'Mervärdesskattegrupp': 'VAT group',
   'Utsända och gränsgångare': 'Posted and cross-border workers', 'Utländska artister (A-SINK)': 'Foreign artists (A-SINK)', 'Avräkning av utländsk skatt': 'Foreign tax credit', 'Förbättringar i hyrd lokal': 'Leasehold improvements', 'Konst': 'Art',

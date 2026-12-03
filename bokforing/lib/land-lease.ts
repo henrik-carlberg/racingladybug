@@ -17,9 +17,11 @@ export function indexed(fee: number, base: number | null, current: number | null
 
 /** Sista dag för uppsägning */
 export function noticeDeadline(kind: Kind, endOn: string) {
-  const d = new Date(endOn + 'T00:00:00Z');
-  if (kind === 'farm') d.setUTCFullYear(d.getUTCFullYear() - 1); else d.setUTCMonth(d.getUTCMonth() - 3);
-  return d.toISOString().slice(0, 10);
+  const [y, m, d] = endOn.split('-').map(Number);
+  const back = kind === 'farm' ? 12 : 3;
+  const ty = y + Math.floor((m - 1 - back) / 12), tm = ((m - 1 - back) % 12 + 12) % 12 + 1;
+  const last = new Date(Date.UTC(ty, tm, 0)).getUTCDate();
+  return `${ty}-${String(tm).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
 }
 
 /** Bokföring av ett års avgift. Betalt före årets början = förskott som periodiseras när året börjar. */
