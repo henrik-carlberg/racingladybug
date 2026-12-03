@@ -17,12 +17,15 @@ import { todoCount as supportTodos } from './employment-support';
 import { lateCount as greenLate } from './green-tech';
 import { unpaidCount as profitShareUnpaid } from './profit-sharing';
 import { pendingReport as dac7Pending } from './platform-reporting';
+import { todoCount as postedTodos } from './posted-workers';
+import { todoCount as artistTodos } from './artist-tax';
+import { reclaimCount as foreignReclaims } from './foreign-tax';
 
-export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null }
+export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number }
 const CACHE_MINUTES = 15;
 
 async function computeHeavy(companyId: number): Promise<HeavyCounts> {
-  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac] = await Promise.all([
+  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft] = await Promise.all([
     reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 })),
     checklistTodos(companyId).catch(() => 0),
     rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 })),
@@ -37,8 +40,11 @@ async function computeHeavy(companyId: number): Promise<HeavyCounts> {
     greenLate(companyId).catch(() => 0),
     profitShareUnpaid(companyId).catch(() => 0),
     dac7Pending(companyId).catch(() => null),
+    postedTodos(companyId).catch(() => 0),
+    artistTodos(companyId).catch(() => 0),
+    foreignReclaims(companyId).catch(() => 0),
   ]);
-  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac };
+  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft };
 }
 
 /** Cachade tunga räkningar för att göra-listan */
@@ -106,6 +112,9 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const gt = opts.ledger === false ? 0 : (h.gt ?? 0);
   const ps = opts.payroll === false || opts.ledger === false ? 0 : (h.ps ?? 0);
   const dac = opts.ledger === false ? null : (h.dac ?? null);
+  const pw = opts.payroll === false ? 0 : (h.pw ?? 0);
+  const at = opts.payroll === false ? 0 : (h.at ?? 0);
+  const ft = opts.ledger === false ? 0 : (h.ft ?? 0);
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
   const list: (Todo | false)[] = [
@@ -125,6 +134,9 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     es > 0 && { key: 'employment_support', title: 'Anställningsstöd att rekvirera eller beslut som snart löper ut', count: es, href: `${b}/lon/anstallningsstod`, level: 'warn' },
     gt > 0 && { key: 'green_tech', title: 'Grön teknik: begär utbetalning från Skatteverket senast 31 januari', count: gt, href: `${b}/fakturor/gron-teknik`, level: 'warn' },
     ps > 0 && { key: 'profit_share', title: 'Avsättning till vinstandelsstiftelsen som inte är inbetald', count: ps, href: `${b}/lon/vinstandelsstiftelse`, level: 'info' },
+    pw > 0 && { key: 'posted_a1', title: 'Utsända där intyg A1 saknas, har gått ut eller går ut före utsändningens slut', count: pw, href: `${b}/lon/utsanda`, level: 'warn' },
+    at > 0 && { key: 'artist_tax', title: 'A-SINK att redovisa i arbetsgivardeklarationen', count: at, href: `${b}/a-sink`, level: 'warn' },
+    ft > 0 && { key: 'foreign_tax_reclaim', title: 'Utländsk källskatt över skatteavtalets nivå att återkräva', count: ft, href: `${b}/skatt/utlandsk-skatt`, level: 'info' },
     dac != null && { key: 'dac7', title: `Plattformsrapporteringen (DAC7) för ${dac} är inte lämnad – senast 31 januari`, count: 1, href: `${b}/plattformsrapportering?year=${dac}`, level: 'warn' },
     fx > 0 && { key: 'fx_alerts', title: 'Valutakursförlust över din gräns', count: fx, href: `${b}/valutaexponering/larm`, level: 'warn' },
     kt.length > 0 && { key: 'kpi_targets', title: `Nyckeltal rött två månader i rad: ${kt.join(', ')}`, count: kt.length, href: `${b}/nyckeltal/mal`, level: 'warn' },

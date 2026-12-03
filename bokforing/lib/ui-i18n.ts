@@ -8,6 +8,7 @@ const EN: Record<string, string> = {
   'ROT och RUT': 'ROT and RUT', 'Kassa och e-handel': 'POS and e-commerce', 'Kunder': 'Customers', '⏱ Tidrapportering': '⏱ Time tracking',
   'Uppdrag & timbanker': 'Engagements & hour banks', 'Inköp': 'Purchasing', 'Inkorg för fakturor': 'Invoice inbox', 'Leverantörsfakturor': 'Supplier invoices',
   'Betalningar': 'Payments', 'Leverantörer': 'Suppliers', 'Bank': 'Bank', 'Bankkonton': 'Bank accounts', 'Bankavstämning': 'Bank reconciliation',
+  'Utsända och gränsgångare': 'Posted and cross-border workers', 'Utländska artister (A-SINK)': 'Foreign artists (A-SINK)', 'Avräkning av utländsk skatt': 'Foreign tax credit', 'Förbättringar i hyrd lokal': 'Leasehold improvements', 'Konst': 'Art',
   'Ändring av aktiekapital': 'Share capital changes', 'Grön teknik': 'Green technology', 'Arbetsrum i bostaden': 'Home office', 'Vinstandelsstiftelse': 'Profit-sharing foundation', 'Plattformsrapportering (DAC7)': 'Platform reporting (DAC7)',
   'Anställningsstöd': 'Employment support', 'Kost- och bostadsförmån': 'Meal and housing benefits', 'Personalköp': 'Staff purchases', 'Sjukvårdsförsäkring': 'Health insurance', 'Parkering och laddning': 'Parking and EV charging',
   'Lönekartläggning': 'Pay equity survey', 'Friskvårdsbidrag': 'Wellness allowance', 'Personalgåvor': 'Staff gifts', 'Föräldralön': 'Parental pay top-up', 'Affärsgåvor och representation': 'Business gifts and entertainment',
