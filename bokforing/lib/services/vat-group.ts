@@ -4,6 +4,7 @@ import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { auditBy } from '@/lib/server/audit';
 import { parseAmount } from '@/lib/money';
 import { addDays, today } from '@/lib/format';
+import { lastDay } from '@/lib/assets';
 import { groupReturn, issues, memberOn, normOrg, type Issue } from '@/lib/vat-group';
 import { bool, date, str } from './input';
 import type { Actor } from './actor';
@@ -56,7 +57,7 @@ export async function overview(companyId: number, period: string) {
     ownVat(companyId, period),
     flagged(companyId),
   ]);
-  const last = `${period}-28`;
+  const last = lastDay(period);
   const rows = members.map((m) => {
     const s = saved.find((x) => x.member_id === m.id);
     const iss = issues({ fiSupervised: m.fi_supervised, seEstablishment: m.se_establishment });

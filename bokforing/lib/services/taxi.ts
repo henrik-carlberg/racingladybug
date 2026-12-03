@@ -11,13 +11,13 @@ import { date, int, optInt, str } from './input';
 import type { Actor } from './actor';
 
 const monthOk = (m: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m);
-type Vehicle = { id: number; regno: string; taxameter_id: string; central: string; commission_pct: number };
+type Vehicle = { id: number; regno: string; taxameter_id: string; central: string; commission_pct: number; active: boolean };
 type Shift = { id: number; vehicle_id: number; employee_id: number | null; driver: string | null; pass_no: number; driven_on: string; cash: number; card: number; invoiced: number; km: number; voucher_id: number | null };
 
 export async function overview(companyId: number, month: string) {
   if (!monthOk(month)) throw new ValidationError('Ogiltig månad');
-  const [vehicles, shifts, allPasses, reports, emps, runs, paid] = await Promise.all([
-    sql<Vehicle[]>`SELECT id, regno, taxameter_id, central, commission_pct::float8 AS commission_pct FROM taxi_vehicles WHERE company_id = ${companyId} AND active ORDER BY regno`,
+  const [allVehicles, shifts, allPasses, reports, emps, runs, paid] = await Promise.all([
+    sql<Vehicle[]>`SELECT id, regno, taxameter_id, central, commission_pct::float8 AS commission_pct, active FROM taxi_vehicles WHERE company_id = ${companyId} ORDER BY regno`,
     sql<Shift[]>`SELECT s.id, s.vehicle_id, s.employee_id, e.first_name || ' ' || e.last_name AS driver, s.pass_no, to_char(s.driven_on,'YYYY-MM-DD') AS driven_on, s.cash::float8 AS cash, s.card::float8 AS card,
         s.invoiced::float8 AS invoiced, s.km, s.voucher_id FROM taxi_shifts s LEFT JOIN employees e ON e.id = s.employee_id
       WHERE s.company_id = ${companyId} AND to_char(s.driven_on,'YYYY-MM') = ${month} ORDER BY s.driven_on, s.pass_no`,
@@ -27,6 +27,7 @@ export async function overview(companyId: number, month: string) {
     sql<{ id: number; period: string }[]>`SELECT id, period FROM payroll_runs WHERE company_id = ${companyId} AND status = 'draft' ORDER BY period DESC`,
     sql<{ employee_id: number; s: number }[]>`SELECT employee_id, sum(amount)::float8 AS s FROM pay_extra_payouts WHERE company_id = ${companyId} AND kind = 'taxi' AND ref LIKE ${'%:' + month} GROUP BY employee_id`,
   ]);
+  const vehicles = allVehicles.filter((v) => v.active);
   const vs = vehicles.map((v) => {
     const mine = shifts.filter((s) => s.vehicle_id === v.id);
     const g = mine.reduce((s, x) => s + gross(x), 0);
@@ -38,7 +39,8 @@ export async function overview(companyId: number, month: string) {
   const drivers = new Map<number, { employee_id: number; name: string; net: number; commission: number }>();
   for (const s of shifts) {
     if (!s.employee_id) continue;
-    const v = vehicles.find((x) => x.id === s.vehicle_id)!;
+    const v = allVehicles.find((x) => x.id === s.vehicle_id);
+    if (!v) continue;
     const net = split(gross(s)).net;
     const d = drivers.get(s.employee_id) ?? { employee_id: s.employee_id, name: s.driver ?? '', net: 0, commission: 0 };
     d.net += net; d.commission += commission(net, v.commission_pct); drivers.set(s.employee_id, d);

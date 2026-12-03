@@ -99,10 +99,9 @@ export async function markKu(actor: Actor, id: number, input: Record<string, unk
   await auditBy(sql, actor, 'ku28', 'investor_issue', id, { date: d });
 }
 
-/** Att göra: KU28 som förfaller inom 30 dagar eller har förfallit */
+/** Att göra: KU28 som förfaller inom 30 dagar eller har förfallit (bara emissioner som uppfyller villkoren och har förvärv) */
 export async function todoCount(companyId: number) {
-  const t = today(), soon = addDays(t, 30);
-  const [{ n }] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM investor_issues i WHERE i.company_id = ${companyId} AND i.ku_submitted_on IS NULL
-    AND make_date(i.paid_year + 1, 1, 31) <= ${soon}::date AND EXISTS (SELECT 1 FROM investor_subscriptions s WHERE s.issue_id = i.id)`;
-  return n;
+  const soon = addDays(today(), 30);
+  const o = await overview(companyId);
+  return o.issues.filter((i) => i.qualifies && !i.ku_submitted_on && i.subs.length > 0 && i.kuDue <= soon).length;
 }
