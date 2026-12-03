@@ -53,7 +53,7 @@ export async function addPeriod(actor: Actor, input: Record<string, unknown>) {
   const from = date(input, 'from_on', 'Från'), to = date(input, 'to_on', 'Till');
   if (to < from) throw new ValidationError('Slutdatum före startdatum');
   await sql.begin(async (tx) => {
-    const [e] = await tx`SELECT 1 FROM employees WHERE id = ${employeeId} AND company_id = ${actor.companyId}`;
+    const [e] = await tx`SELECT 1 FROM employees WHERE id = ${employeeId} AND company_id = ${actor.companyId} FOR UPDATE`;
     if (!e) throw new NotFoundError('Sjömannen');
     const [v] = await tx`SELECT 1 FROM vessels WHERE id = ${vesselId} AND company_id = ${actor.companyId}`;
     if (!v) throw new NotFoundError('Fartyget');
@@ -80,6 +80,7 @@ export async function saveSupport(actor: Actor, vesselId: number, input: Record<
 }
 
 export async function markApplied(actor: Actor, vesselId: number, period: string, input: Record<string, unknown>) {
+  if (!monthOk(period)) throw new ValidationError('Ogiltig månad');
   const d = date(input, 'applied_on', 'Sökt');
   const r = await sql`UPDATE sea_support SET applied_on = ${d} WHERE company_id = ${actor.companyId} AND vessel_id = ${vesselId} AND period = ${period} AND applied_on IS NULL RETURNING period`;
   if (!r.length) throw new ConflictError('Stödet finns inte eller är redan sökt');
@@ -88,6 +89,7 @@ export async function markApplied(actor: Actor, vesselId: number, period: string
 
 /** Utbetalt sjöfartsstöd bokförs som bidrag för personal */
 export async function markPaid(actor: Actor, vesselId: number, period: string, input: Record<string, unknown>) {
+  if (!monthOk(period)) throw new ValidationError('Ogiltig månad');
   const d = date(input, 'paid_on', 'Utbetalt');
   const bank = int(input, 'bank_account', 'Bankkonto');
   if (bank < 1900 || bank > 1999) throw new ValidationError('Välj ett bankkonto (19xx)');

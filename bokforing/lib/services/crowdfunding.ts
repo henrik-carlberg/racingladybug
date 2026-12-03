@@ -57,6 +57,7 @@ export async function settle(actor: Actor, id: number, input: Record<string, unk
   const fee = parseAmount(str(input, 'fee') || '0'), feeVat = parseAmount(str(input, 'fee_vat') || '0');
   if (fee == null || feeVat == null || fee < 0 || feeVat < 0 || feeVat > fee) throw new ValidationError('Ogiltig avgift eller moms på avgiften');
   const shares = optInt(input, 'shares', 'Antal aktier') ?? 0;
+  if (shares < 0 || shares > 1e9) throw new ValidationError('Orimligt antal aktier');
   const paid = date(input, 'paid_on', 'Utbetalt');
   return sql.begin(async (tx) => {
     const [c] = await tx<Campaign[]>`SELECT id, name, platform, kind, vat_rate, quota_value::float8 AS quota_value FROM crowd_campaigns WHERE id = ${id} AND company_id = ${actor.companyId} FOR UPDATE`;
