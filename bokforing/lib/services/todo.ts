@@ -35,12 +35,17 @@ import { todoCount as leaseTodos } from './land-lease';
 import { todoCount as contestTodos } from './contests';
 import { todoCount as carTodos } from './car-dealer';
 import { todoCount as careTodos } from './healthcare';
+import { todoCount as artTodos } from './art-dealer';
+import { todoCount as schoolTodos } from './schools';
+import { todoCount as homeCareTodos } from './home-care';
+import { todoCount as funeralTodos } from './funerals';
+import { todoCount as pawnTodos } from './pawn';
 
-export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number; sj?: number; hs?: number; ip?: number; st?: number; cf?: number; sb?: number; ll?: number; ct?: number; cd?: number; hc?: number }
+export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number; sj?: number; hs?: number; ip?: number; st?: number; cf?: number; sb?: number; ll?: number; ct?: number; cd?: number; hc?: number; ar?: number; sc?: number; hm?: number; fu?: number; pn?: number }
 const CACHE_MINUTES = 15;
 
 async function computeHeavy(companyId: number): Promise<HeavyCounts> {
-  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc] = await Promise.all([
+  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn] = await Promise.all([
     reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 })),
     checklistTodos(companyId).catch(() => 0),
     rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 })),
@@ -73,8 +78,13 @@ async function computeHeavy(companyId: number): Promise<HeavyCounts> {
     contestTodos(companyId).catch(() => 0),
     carTodos(companyId).catch(() => 0),
     careTodos(companyId).catch(() => 0),
+    artTodos(companyId).catch(() => 0),
+    schoolTodos(companyId).catch(() => 0),
+    homeCareTodos(companyId).catch(() => 0),
+    funeralTodos(companyId).catch(() => 0),
+    pawnTodos(companyId).catch(() => 0),
   ]);
-  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc };
+  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn };
 }
 
 /** Cachade tunga räkningar för att göra-listan */
@@ -149,7 +159,7 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const vg = L(h.vg), idd = L(h.idd), lo = L(h.lo), tv = L(h.tv), tx = L(h.tx);
   const sj = opts.payroll === false ? 0 : (h.sj ?? 0);
   const ip = opts.payroll === false ? 0 : L(h.ip);
-  const hs = L(h.hs), st = L(h.st), cf = L(h.cf), sb = L(h.sb), ll = L(h.ll), ct = L(h.ct), cd = L(h.cd), hc = L(h.hc);
+  const hs = L(h.hs), st = L(h.st), cf = L(h.cf), sb = L(h.sb), ll = L(h.ll), ct = L(h.ct), cd = L(h.cd), hc = L(h.hc), ar = L(h.ar), sc = L(h.sc), hm = L(h.hm), fu = L(h.fu), pn = L(h.pn);
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
   const list: (Todo | false)[] = [
@@ -187,6 +197,11 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     ct > 0 && { key: 'contest_prizes', title: 'Tävlingspriser som ska redovisas i arbetsgivardeklarationen', count: ct, href: `${b}/tavlingar`, level: 'warn' },
     cd > 0 && { key: 'car_stock', title: 'Lagerbilar som stått mer än 90 dagar', count: cd, href: `${b}/bilhandel`, level: 'info' },
     hc > 0 && { key: 'care_vat', title: 'Jämkning av ingående moms för förra året är inte bokförd', count: hc, href: `${b}/vard`, level: 'warn' },
+    ar > 0 && { key: 'resale_right', title: 'Följerätt för sålda konstverk som inte har redovisats', count: ar, href: `${b}/konsthandel`, level: 'warn' },
+    sc > 0 && { key: 'school_grants', title: 'Skolenheter som saknar bokfört bidrag för förra månaden', count: sc, href: `${b}/skola`, level: 'warn' },
+    hm > 0 && { key: 'home_care', title: 'Hemtjänstbrukare utan rapporterad tid för förra månaden', count: hm, href: `${b}/hemtjanst`, level: 'warn' },
+    fu > 0 && { key: 'funerals', title: 'Begravningsuppdrag som varit öppna i mer än 60 dagar', count: fu, href: `${b}/begravning`, level: 'info' },
+    pn > 0 && { key: 'pawn_loans', title: 'Förfallna pantlån eller auktionsöverskott som ska regleras', count: pn, href: `${b}/pantbank`, level: 'warn' },
     dac != null && { key: 'dac7', title: `Plattformsrapporteringen (DAC7) för ${dac} är inte lämnad – senast 31 januari`, count: 1, href: `${b}/plattformsrapportering?year=${dac}`, level: 'warn' },
     fx > 0 && { key: 'fx_alerts', title: 'Valutakursförlust över din gräns', count: fx, href: `${b}/valutaexponering/larm`, level: 'warn' },
     kt.length > 0 && { key: 'kpi_targets', title: `Nyckeltal rött två månader i rad: ${kt.join(', ')}`, count: kt.length, href: `${b}/nyckeltal/mal`, level: 'warn' },
