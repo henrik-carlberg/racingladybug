@@ -13,7 +13,9 @@ export function monthsStarted(from: string, to: string) {
   if (td > fd) m += 1;
   return Math.max(1, m);
 }
-export const interest = (o: { principal: number; ratePct: number; from: string; to: string }) => Math.round(o.principal * o.ratePct / 100 * monthsStarted(o.from, o.to));
+/** first = räntan löper från utbetalningen (minst en månad). Efter en förlängning tas ingen ny ränta samma dag. */
+export const interest = (o: { principal: number; ratePct: number; from: string; to: string; first?: boolean }) =>
+  (o.first === false && o.to <= o.from ? 0 : Math.round(o.principal * o.ratePct / 100 * monthsStarted(o.from, o.to)));
 
 export const lendLines = (principal: number, bank: number) => [{ account: ACCOUNTS.loans, amount: principal }, { account: bank, amount: -principal }];
 

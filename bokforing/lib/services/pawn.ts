@@ -23,7 +23,7 @@ const COLS = sql`id, number, item, valuation::float8 AS valuation, principal::fl
 export async function overview(companyId: number) {
   const loans = await sql<Loan[]>`SELECT ${COLS} FROM pawn_loans WHERE company_id = ${companyId} ORDER BY (status = 'open') DESC, due_on, id DESC LIMIT 500`;
   const t = today(), soon = addDays(t, DUE_SOON_DAYS);
-  const rows = loans.map((l) => ({ ...l, accrued: l.status === 'open' ? interest({ principal: l.principal, ratePct: l.monthly_rate, from: l.interest_from, to: t < l.interest_from ? l.interest_from : t }) : 0,
+  const rows = loans.map((l) => ({ ...l, accrued: l.status === 'open' ? interest({ principal: l.principal, ratePct: l.monthly_rate, from: l.interest_from, to: t < l.interest_from ? l.interest_from : t, first: l.interest_from === l.lent_on }) : 0,
     overdue: l.status === 'open' && l.due_on < t, dueSoon: l.status === 'open' && l.due_on >= t && l.due_on <= soon,
     forfeitOn: l.status === 'auctioned' && l.surplus ? forfeitDate(l.closed_on!) : null }));
   const open = rows.filter((r) => r.status === 'open');
@@ -62,7 +62,7 @@ const lockOpen = async (tx: Tx, actor: Actor, id: number) => {
   if (l.status !== 'open') throw new ConflictError('Lånet är redan avslutat');
   return l;
 };
-const accruedTo = (l: Loan, d: string) => { if (d < l.interest_from) throw new ValidationError('Datum före senaste räntebetalning'); return interest({ principal: l.principal, ratePct: l.monthly_rate, from: l.interest_from, to: d }); };
+const accruedTo = (l: Loan, d: string) => { if (d < l.interest_from) throw new ValidationError('Datum före senaste räntebetalning'); return interest({ principal: l.principal, ratePct: l.monthly_rate, from: l.interest_from, to: d, first: l.interest_from === l.lent_on }); };
 
 /** Förlängning: räntan betalas och lånet löper vidare */
 export async function extend(actor: Actor, loanId: number, input: Record<string, unknown>) {

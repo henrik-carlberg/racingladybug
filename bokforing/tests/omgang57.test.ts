@@ -93,3 +93,11 @@ describe('pantbank', () => {
     expect(p.interestCovered).toBe(50000); expect(p.loss).toBe(0); expect(sum(p.lines)).toBe(0);
   });
 });
+
+describe('pantbank efter förlängning', () => {
+  it('ingen ny ränta samma dag, men en ny månad räknas', () => {
+    expect(interest({ principal: 1000000, ratePct: 2.5, from: '2026-03-01', to: '2026-03-01', first: false })).toBe(0);
+    expect(interest({ principal: 1000000, ratePct: 2.5, from: '2026-03-01', to: '2026-03-01' })).toBe(25000);
+    expect(interest({ principal: 1000000, ratePct: 2.5, from: '2026-03-01', to: '2026-03-06', first: false })).toBe(25000);
+  });
+});

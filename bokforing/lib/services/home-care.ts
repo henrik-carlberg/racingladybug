@@ -96,8 +96,9 @@ export async function addExtra(actor: Actor, clientId: number, input: Record<str
   const bank = int(input, 'bank_account', 'Bankkonto');
   if (bank < 1900 || bank > 1999) throw new ValidationError('Välj ett bankkonto (19xx)');
   return sql.begin(async (tx) => {
-    const [c] = await tx<{ code: string }[]>`SELECT code FROM home_care_clients WHERE id = ${clientId} AND company_id = ${actor.companyId} FOR UPDATE`;
+    const [c] = await tx<{ code: string; start_on: string; end_on: string | null }[]>`SELECT code, to_char(start_on,'YYYY-MM-DD') AS start_on, to_char(end_on,'YYYY-MM-DD') AS end_on FROM home_care_clients WHERE id = ${clientId} AND company_id = ${actor.companyId} FOR UPDATE`;
     if (!c) throw new NotFoundError('Brukaren');
+    if (done < c.start_on || (c.end_on && done > c.end_on)) throw new ValidationError('Datumet ligger utanför brukarens beslutsperiod');
     const [u] = await tx<{ rut: number }[]>`SELECT COALESCE(sum(rut), 0)::float8 AS rut FROM home_care_extras WHERE client_id = ${clientId} AND extract(year FROM done_on) = ${Number(done.slice(0, 4))}`;
     const r = extraLines({ amount, rut: bool(input, 'rut'), rutUsed: u.rut, bank });
     const [row] = await tx<{ id: number }[]>`INSERT INTO home_care_extras (company_id, client_id, done_on, description, amount, vat, rut) VALUES (${actor.companyId}, ${clientId}, ${done}, ${description}, ${amount}, ${r.vat}, ${r.rut}) RETURNING id`;

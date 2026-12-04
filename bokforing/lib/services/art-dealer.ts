@@ -58,7 +58,7 @@ export async function sellWork(actor: Actor, workId: number, input: Record<strin
   const sold = date(input, 'sold_on', 'Datum');
   const buyer = str(input, 'buyer', { label: 'Köpare', max: 200 }) || null;
   const eurRate = str(input, 'eur_rate') ? Number(str(input, 'eur_rate').replace(',', '.')) : 11;
-  if (!Number.isFinite(eurRate) || eurRate < 1 || eurRate > 100) throw new ValidationError('Ogiltig eurokurs');
+  if (!Number.isFinite(eurRate) || eurRate < 5 || eurRate > 25) throw new ValidationError('Ogiltig eurokurs (5–25 kr per euro)');
   const bank = bankOf(input);
   return sql.begin(async (tx) => {
     const [w] = await tx<Work[]>`SELECT id, title, artist, mode, resale, protected, commission_pct::float8 AS commission_pct, to_char(acquired_on,'YYYY-MM-DD') AS acquired_on, purchase::float8 AS purchase, to_char(sold_on,'YYYY-MM-DD') AS sold_on

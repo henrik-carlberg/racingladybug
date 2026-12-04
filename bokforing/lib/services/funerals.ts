@@ -94,6 +94,8 @@ export async function close(actor: Actor, funeralId: number, input: Record<strin
     const [s] = await tx<{ services: number; outlays: number; n: number }[]>`SELECT COALESCE(sum(amount) FILTER (WHERE kind = 'service'), 0)::float8 AS services, COALESCE(sum(amount) FILTER (WHERE kind = 'outlay'), 0)::float8 AS outlays, count(*)::int AS n
       FROM funeral_items WHERE funeral_id = ${funeralId}`;
     if (!s.n) throw new ValidationError('Lägg till tjänster eller utlägg först');
+    const [last] = await tx<{ d: string | null }[]>`SELECT to_char(GREATEST((SELECT max(added_on) FROM funeral_items WHERE funeral_id = ${funeralId}), (SELECT max(paid_on) FROM funeral_advances WHERE funeral_id = ${funeralId})),'YYYY-MM-DD') AS d`;
+    if (last.d && d < last.d) throw new ValidationError(`Fakturadatum före sista posten (${last.d})`);
     const [a] = await tx<{ amount: number }[]>`SELECT COALESCE(sum(amount), 0)::float8 AS amount FROM funeral_advances WHERE funeral_id = ${funeralId}`;
     let r;
     try { r = finalLines({ services: s.services, outlays: s.outlays, advance: a.amount }); } catch { throw new ValidationError('Förskottet överstiger fakturan – betala tillbaka mellanskillnaden först'); }
