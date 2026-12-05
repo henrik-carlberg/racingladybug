@@ -98,6 +98,7 @@ export async function deny(actor: Actor, id: number, input: Record<string, unkno
   return sql.begin(async (tx) => {
     const v = await lock(tx, actor, id);
     if (!v.insurer_part) throw new ValidationError('Ingen försäkringsdel');
+    if (d < v.visit_on) throw new ValidationError('Datum före besöket');
     if (v.insurer_paid_on || v.insurer_denied_on) throw new ConflictError('Försäkringsdelen är redan reglerad');
     if (v.owner_paid_on) throw new ConflictError('Djurägaren har redan betalat sin del – registrera en ny inbetalning i kundreskontran');
     const lines = deniedLines(v.insurer_part);

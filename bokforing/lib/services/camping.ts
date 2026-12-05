@@ -81,6 +81,7 @@ export async function pay(actor: Actor, id: number, input: Record<string, unknow
     const b = await lock(tx, actor, id);
     if (b.cancelled_on) throw new ConflictError('Bokningen är avbokad');
     if (b.paid_on) throw new ConflictError('Bokningen är redan betald');
+    if (d < addDays(b.arrive, -366)) throw new ValidationError('Datum mer än ett år före ankomsten');
     const r = paymentLines(b.gross, bank);
     await ensure(tx, actor.companyId, r.lines);
     const v = await createVoucher(tx, { actor, date: d, description: `Förskott ${b.code} ${b.arrive}–${b.depart}: ${b.guest}`, lines: fromSigned(r.lines), sourceType: 'camp_booking', sourceId: id });
@@ -118,7 +119,9 @@ export async function cancel(actor: Actor, id: number, input: Record<string, unk
   return sql.begin(async (tx) => {
     const b = await lock(tx, actor, id);
     if (b.cancelled_on) throw new ConflictError('Bokningen är redan avbokad');
-    if (d >= b.arrive) throw new ValidationError('Vistelsen har börjat – avbokning går bara före ankomst');
+    if (d >= b.arrive || today() >= b.arrive) throw new ValidationError('Vistelsen har börjat – avbokning går bara före ankomst');
+    if (b.recognized) throw new ConflictError('Nätter är redan intäktsförda');
+    if (b.paid_on && d < b.paid_on) throw new ValidationError('Datum före inbetalningen');
     if (!b.paid_on) {
       if (fee) throw new ValidationError('En obetald bokning har inget förskott att behålla avgift från');
       await tx`UPDATE camp_bookings SET cancelled_on = ${d} WHERE id = ${id}`;

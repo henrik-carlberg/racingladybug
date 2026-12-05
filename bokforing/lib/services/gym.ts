@@ -88,6 +88,7 @@ export async function pause(actor: Actor, id: number, input: Record<string, unkn
   return sql.begin(async (tx) => {
     const m = await lock(tx, actor, id);
     if (m.cancelled_on || m.consumed + m.refunded >= m.months) throw new ConflictError('Kortet är inte aktivt');
+    if (dueMonths(m.next_due, today(), m.months - m.consumed - m.refunded)) throw new ValidationError('Intäktsför avslutade månader först');
     if (m.paused_months + n > MAX_PAUSE) throw new ValidationError(`Högst ${MAX_PAUSE} månaders uppehåll per kort`);
     await tx`UPDATE gym_memberships SET paused_months = paused_months + ${n}, next_due = ${addMonths(m.next_due, n)}, end_on = ${addMonths(m.end_on, n)} WHERE id = ${id}`;
     await auditBy(tx, actor, 'pause', 'gym_membership', id, { months: n });
@@ -104,8 +105,10 @@ export async function cancel(actor: Actor, id: number, input: Record<string, unk
     if (m.cancelled_on) throw new ConflictError('Kortet är redan uppsagt');
     const left = m.months - m.consumed - m.refunded;
     if (left <= 0) throw new ConflictError('Kortet är redan förbrukat');
-    if (dueMonths(m.next_due, d, left)) throw new ValidationError('Intäktsför avslutade månader först');
-    const p = cancelPlan({ net: m.net, vat: m.vat, months: m.months, consumed: m.consumed, started: d >= m.start_on });
+    if (dueMonths(m.next_due, d, left) || dueMonths(m.next_due, today(), left)) throw new ValidationError('Intäktsför avslutade månader först');
+    const [last] = await tx<{ d: string | null }[]>`SELECT to_char(max(date),'YYYY-MM-DD') AS d FROM vouchers WHERE company_id = ${actor.companyId} AND source_type = 'gym_recognize' AND source_id = ${id}`;
+    if (last?.d && d < last.d) throw new ValidationError('Datum före senast intäktsförda månad');
+    const p = cancelPlan({ net: m.net, vat: m.vat, months: m.months, consumed: m.consumed, started: m.consumed > 0 || d >= m.start_on });
     if (p.recognize) {
       const lines = recognizeLines(p.recognize);
       await ensure(tx, actor.companyId, lines);
@@ -127,6 +130,7 @@ export async function sellPt(actor: Actor, input: Record<string, unknown>) {
   const sessions = int(input, 'sessions', 'Antal pass');
   if (sessions < 1 || sessions > 100) throw new ValidationError('Kortet kan ha 1–100 pass');
   const price = priceOf(input), bank = bankOf(input), d = date(input, 'date', 'Datum');
+  if (d > today()) throw new ValidationError('Försäljningen kan inte ligga i framtiden');
   return sql.begin(async (tx) => {
     const r = ptSaleLines(price, bank);
     const [p] = await tx<{ id: number }[]>`INSERT INTO gym_pt_cards (company_id, member, sessions, price, net, vat, sold_on) VALUES (${actor.companyId}, ${member}, ${sessions}, ${price}, ${r.net}, ${r.vat}, ${d}) RETURNING id`;
@@ -141,6 +145,7 @@ export async function sellPt(actor: Actor, input: Record<string, unknown>) {
 export async function usePt(actor: Actor, id: number, input: Record<string, unknown>) {
   const n = int(input, 'count', 'Antal pass'); const d = date(input, 'date', 'Datum');
   if (n < 1) throw new ValidationError('Ange antal pass');
+  if (d > today()) throw new ValidationError('Pass kan inte registreras i förväg');
   return sql.begin(async (tx) => {
     const [p] = await tx<Pt[]>`SELECT id, member, sessions, used, price::float8 AS price, net::float8 AS net, vat::float8 AS vat, to_char(sold_on,'YYYY-MM-DD') AS sold_on FROM gym_pt_cards WHERE id = ${id} AND company_id = ${actor.companyId} FOR UPDATE`;
     if (!p) throw new NotFoundError('Klippkortet');
