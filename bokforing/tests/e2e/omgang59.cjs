@@ -137,7 +137,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   const GY = B + '/gym';
   const sell = async (member, months, start, price) => {
     await go(GY); const f = owner.locator('form:has(button:has-text("Sälj gymkort"))');
-    await fill(f, { member, months, start_on: start, price }); await f.locator('button:has-text("Sälj gymkort")').click(); await owner.waitForURL(/ok=|err=/);
+    await fill(f, { member, months, start_on: start, price }); await f.locator('button:has-text("Sälj gymkort")').click(); await owner.waitForURL(/ok=|error=/);
   };
   await sell('Anna Aktiv', '12', day(75), '5300'); await flash('Gymkortet är sålt – moms 6 % 300,00 kr');
   await sell('Bo Bänk', '12', day(340), '5300'); await flash('Gymkortet är sålt');
@@ -170,7 +170,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await unit('C1', 'cabin', '1120'); await unit('P1', 'pitch', '300'); await unit('S1', 'season', '15000');
   const book = async (code, guest, arrive, depart) => {
     await go(CP); const r = owner.locator(`tr.cp-unit[data-code="${code}"]`);
-    await fill(r, { guest, arrive, depart }); await r.locator('button:has-text("Boka")').click(); await owner.waitForURL(/ok=|err=/);
+    await fill(r, { guest, arrive, depart }); await r.locator('button:has-text("Boka")').click(); await owner.waitForURL(/ok=|error=/);
   };
   await book('C1', 'Familjen Ek', day(3), day(-1)); await flash('Bokningen är registrerad – 4 480,00 kr inkl. moms');
   await book('C1', 'Krock Krocksson', day(0), day(-2)); await flash('Platsen är redan bokad de datumen');
@@ -199,7 +199,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await patient({ owner: 'Maja Ägare', animal: 'Misse', species: 'Katt', insurer: 'Djurförsäkring B', fixed_excess: '0', excess_pct: '0' });
   const visit = async (animal, d, services, drugs) => {
     await go(VT); const r = owner.locator(`tr.vt-patient[data-animal="${animal}"]`);
-    await fill(r, { visit_on: d, services, drugs }); await r.locator('button:has-text("Bokför besök")').click(); await owner.waitForURL(/ok=|err=/);
+    await fill(r, { visit_on: d, services, drugs }); await r.locator('button:has-text("Bokför besök")').click(); await owner.waitForURL(/ok=|error=/);
   };
   await visit('Fido', TODAY, '3000', '1000'); await flash('Besöket är bokfört – 5 000,00 kr, djurägaren 2 200,00 kr, försäkringsbolaget 2 800,00 kr');
   await visit('Misse', day(40), '2000', ''); await flash('djurägaren 0,00 kr, försäkringsbolaget 2 500,00 kr');
@@ -220,7 +220,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   { await go(CI); const f = owner.locator('form.ci-new'); await fill(f, { title: 'Stjärnfall', distributor: 'Filmbolaget', rental_pct: '45', min_guarantee: '2000' }); await f.locator('button:has-text("Lägg till")').click(); await flash('Filmen är tillagd'); }
   const monday = (() => { const d = new Date(TODAY + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) - 7); return d.toISOString().slice(0, 10); })();
   const tuesday = (() => { const d = new Date(monday + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); })();
-  const screen = async (d, vals) => { await go(CI); const f = owner.locator('section.ci-film[data-title="Stjärnfall"] form.ci-screen'); await fill(f, { day: d, ...vals }); await f.locator('button:has-text("Bokför föreställning")').click(); await owner.waitForURL(/ok=|err=/); };
+  const screen = async (d, vals) => { await go(CI); const f = owner.locator('section.ci-film[data-title="Stjärnfall"] form.ci-screen'); await fill(f, { day: d, ...vals }); await f.locator('button:has-text("Bokför föreställning")').click(); await owner.waitForURL(/ok=|error=/); };
   await screen(tuesday, { tickets: '100', ticket_gross: '10600', kiosk12: '1120', kiosk25: '1250' }); await flash('Föreställningen är bokförd – 12 970,00 kr, varav moms 970,00 kr');
   await go(CI);
   { const w = owner.locator(`tr.ci-week[data-week="${monday}"]`); assert((await w.getAttribute('data-due')) === '1', 'biograf: vecka att avräkna'); assert(nb(await w.locator('.ci-rental').innerText()) === '4500,00', 'biograf: filmhyra 45 %');
@@ -237,7 +237,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   const PK = B + '/parkering';
   const prev = (() => { const [y, m] = TODAY.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; })();
   { await go(PK); const f = owner.locator('form:has(button:has-text("Lägg till område"))'); await fill(f, { name: 'Centrum', landowner: 'Fastighets AB', rent_pct: '30' }); await f.locator('button:has-text("Lägg till område")').click(); await flash('Området är tillagt'); }
-  const pday = async (d, gross) => { await go(PK); const r = owner.locator('tr.pk-area[data-name="Centrum"] form:has(button:has-text("Bokför dag"))'); await fill(r, { day: d, gross }); await r.locator('button:has-text("Bokför dag")').click(); await owner.waitForURL(/ok=|err=/); };
+  const pday = async (d, gross) => { await go(PK); const r = owner.locator('tr.pk-area[data-name="Centrum"] form:has(button:has-text("Bokför dag"))'); await fill(r, { day: d, gross }); await r.locator('button:has-text("Bokför dag")').click(); await owner.waitForURL(/ok=|error=/); };
   await pday(`${prev}-15`, '1250'); await flash('Dagens P-avgifter är bokförda – moms 250,00 kr');
   await pday(`${prev}-15`, '100'); await flash('Dagen är redan bokförd för området');
   await go(`${PK}?month=${prev}`);
