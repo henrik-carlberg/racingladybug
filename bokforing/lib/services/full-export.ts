@@ -12,10 +12,10 @@ export async function exportCompany(companyId: number) {
   const byTable = new Map<string, { name: string; type: string }[]>();
   for (const c of cols) (byTable.get(c.table_name) ?? byTable.set(c.table_name, []).get(c.table_name)!).push({ name: c.column_name, type: c.data_type });
   const fks = await sql<{ child: string; col: string; parent: string }[]>`
-    SELECT tc.table_name AS child, kcu.column_name AS col, ccu.table_name AS parent
-    FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON kcu.constraint_name = tc.constraint_name
-    JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name = tc.constraint_name
-    WHERE tc.constraint_type = 'FOREIGN KEY' AND tc.table_schema = 'public'`;
+    SELECT ch.relname AS child, a.attname AS col, pa.relname AS parent
+    FROM pg_constraint c JOIN pg_class ch ON ch.oid = c.conrelid JOIN pg_class pa ON pa.oid = c.confrelid
+    JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+    WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace AND cardinality(c.conkey) = 1`; // pg_catalog: information_schema-joinen tar tiotals sekunder med hundratals tabeller
   // Byråns egna uppgifter om kunden (t.ex. kundkännedom enligt penningtvättslagen) lämnas aldrig ut till kunden
   const direct = [...byTable.keys()].filter((t) => !SKIP_TABLES.has(t) && !t.startsWith('firm_') && !t.startsWith('whistle_') && t !== 'companies' && byTable.get(t)!.some((c) => c.name === 'company_id'));
   const children = fks.filter((f) => !SKIP_TABLES.has(f.child) && !f.child.startsWith('firm_') && !f.child.startsWith('whistle_') && !byTable.get(f.child)!.some((c) => c.name === 'company_id') && direct.includes(f.parent));

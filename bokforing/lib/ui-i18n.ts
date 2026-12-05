@@ -8,6 +8,7 @@ const EN: Record<string, string> = {
   'ROT och RUT': 'ROT and RUT', 'Kassa och e-handel': 'POS and e-commerce', 'Kunder': 'Customers', '⏱ Tidrapportering': '⏱ Time tracking',
   'Uppdrag & timbanker': 'Engagements & hour banks', 'Inköp': 'Purchasing', 'Inkorg för fakturor': 'Invoice inbox', 'Leverantörsfakturor': 'Supplier invoices',
   'Betalningar': 'Payments', 'Leverantörer': 'Suppliers', 'Bank': 'Bank', 'Bankkonton': 'Bank accounts', 'Bankavstämning': 'Bank reconciliation',
+  'Trafikskola': 'Driving school', 'Marina och båtplatser': 'Marina and berths', 'Apotek': 'Pharmacy', 'Tolkförmedling': 'Interpreting agency', 'Auktionsfirma': 'Auction house',
   'Konsthandel och följerätt': 'Art dealing and resale right', 'Friskola och förskola': 'Independent schools and preschools', 'Hemtjänst enligt LOV': 'Home care (LOV)', 'Begravningsbyrå': 'Funeral home', 'Pantbank': 'Pawnbroker',
   'Personaluthyrning': 'Staffing', 'Arrende och jakträtt': 'Land lease and hunting rights', 'Tävlingar och priser': 'Contests and prizes', 'Bilhandel': 'Car dealer', 'Vård och tandvård': 'Healthcare and dental care',
   'Sjöinkomst och sjöfartsstöd': 'Seafarer income and shipping aid', 'Hyrstol': 'Chair rental', 'Ersättning till idrottsutövare': 'Athlete compensation', 'Stipendier': 'Scholarships', 'Gräsrotsfinansiering': 'Crowdfunding',
