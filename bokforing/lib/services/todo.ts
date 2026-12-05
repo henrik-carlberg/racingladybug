@@ -40,12 +40,17 @@ import { todoCount as schoolTodos } from './schools';
 import { todoCount as homeCareTodos } from './home-care';
 import { todoCount as funeralTodos } from './funerals';
 import { todoCount as pawnTodos } from './pawn';
+import { todoCount as drivingTodos } from './driving-school';
+import { todoCount as marinaTodos } from './marina';
+import { todoCount as pharmacyTodos } from './pharmacy';
+import { todoCount as interpretTodos } from './interpreting';
+import { todoCount as auctionTodos } from './auction-house';
 
-export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number; sj?: number; hs?: number; ip?: number; st?: number; cf?: number; sb?: number; ll?: number; ct?: number; cd?: number; hc?: number; ar?: number; sc?: number; hm?: number; fu?: number; pn?: number }
+export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number; sj?: number; hs?: number; ip?: number; st?: number; cf?: number; sb?: number; ll?: number; ct?: number; cd?: number; hc?: number; ar?: number; sc?: number; hm?: number; fu?: number; pn?: number; ds?: number; mr?: number; ph?: number; tk?: number; au?: number }
 const CACHE_MINUTES = 15;
 
 async function computeHeavy(companyId: number): Promise<HeavyCounts> {
-  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn] = await Promise.all([
+  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au] = await Promise.all([
     reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 })),
     checklistTodos(companyId).catch(() => 0),
     rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 })),
@@ -83,8 +88,13 @@ async function computeHeavy(companyId: number): Promise<HeavyCounts> {
     homeCareTodos(companyId).catch(() => 0),
     funeralTodos(companyId).catch(() => 0),
     pawnTodos(companyId).catch(() => 0),
+    drivingTodos(companyId).catch(() => 0),
+    marinaTodos(companyId).catch(() => 0),
+    pharmacyTodos(companyId).catch(() => 0),
+    interpretTodos(companyId).catch(() => 0),
+    auctionTodos(companyId).catch(() => 0),
   ]);
-  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn };
+  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au };
 }
 
 /** Cachade tunga räkningar för att göra-listan */
@@ -159,7 +169,7 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const vg = L(h.vg), idd = L(h.idd), lo = L(h.lo), tv = L(h.tv), tx = L(h.tx);
   const sj = opts.payroll === false ? 0 : (h.sj ?? 0);
   const ip = opts.payroll === false ? 0 : L(h.ip);
-  const hs = L(h.hs), st = L(h.st), cf = L(h.cf), sb = L(h.sb), ll = L(h.ll), ct = L(h.ct), cd = L(h.cd), hc = L(h.hc), ar = L(h.ar), sc = L(h.sc), hm = L(h.hm), fu = L(h.fu), pn = L(h.pn);
+  const hs = L(h.hs), st = L(h.st), cf = L(h.cf), sb = L(h.sb), ll = L(h.ll), ct = L(h.ct), cd = L(h.cd), hc = L(h.hc), ar = L(h.ar), sc = L(h.sc), hm = L(h.hm), fu = L(h.fu), pn = L(h.pn), ds = L(h.ds), mr = L(h.mr), ph = L(h.ph), tk = L(h.tk), au = L(h.au);
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
   const list: (Todo | false)[] = [
@@ -202,6 +212,11 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     hm > 0 && { key: 'home_care', title: 'Hemtjänstbrukare utan rapporterad tid för förra månaden', count: hm, href: `${b}/hemtjanst`, level: 'warn' },
     fu > 0 && { key: 'funerals', title: 'Begravningsuppdrag som varit öppna i mer än 60 dagar', count: fu, href: `${b}/begravning`, level: 'info' },
     pn > 0 && { key: 'pawn_loans', title: 'Förfallna pantlån eller auktionsöverskott som ska regleras', count: pn, href: `${b}/pantbank`, level: 'warn' },
+    ds > 0 && { key: 'lesson_packages', title: 'Lektionspaket med lektioner kvar som inte använts på ett halvår', count: ds, href: `${b}/trafikskola`, level: 'info' },
+    mr > 0 && { key: 'berths_unpaid', title: 'Båtplatser som är obetalda inför eller under säsongen', count: mr, href: `${b}/marina`, level: 'warn' },
+    ph > 0 && { key: 'pharmacy_region', title: 'Regionens del för förra månaden är inte avräknad', count: ph, href: `${b}/apotek`, level: 'warn' },
+    tk > 0 && { key: 'interpret_jobs', title: 'Utförda tolkuppdrag som inte fakturerats', count: tk, href: `${b}/tolk`, level: 'warn' },
+    au > 0 && { key: 'auction_settlements', title: 'Sålda auktionsföremål där inlämnaren inte fått betalt inom 30 dagar', count: au, href: `${b}/auktionsfirma`, level: 'warn' },
     dac != null && { key: 'dac7', title: `Plattformsrapporteringen (DAC7) för ${dac} är inte lämnad – senast 31 januari`, count: 1, href: `${b}/plattformsrapportering?year=${dac}`, level: 'warn' },
     fx > 0 && { key: 'fx_alerts', title: 'Valutakursförlust över din gräns', count: fx, href: `${b}/valutaexponering/larm`, level: 'warn' },
     kt.length > 0 && { key: 'kpi_targets', title: `Nyckeltal rött två månader i rad: ${kt.join(', ')}`, count: kt.length, href: `${b}/nyckeltal/mal`, level: 'warn' },
