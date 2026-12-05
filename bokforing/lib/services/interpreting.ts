@@ -91,7 +91,7 @@ export async function invoiceJob(actor: Actor, jobId: number, input: Record<stri
     const net = price({ hours: j.hours, waiting: j.waiting_hours, rate: j.rate, travel: j.travel });
     const c = cost({ hours: j.hours, waiting: j.waiting_hours, hourlyCost: j.hourly_cost, travel: j.travel });
     const r = invoiceLines(net);
-    for (const l of r.lines) await tx`INSERT INTO accounts (company_id, number, name) VALUES (${actor.companyId}, ${l.account}, ${NAMES[l.account]}) ON CONFLICT DO NOTHING`;
+    for (const l of r.lines) if (NAMES[l.account]) await tx`INSERT INTO accounts (company_id, number, name) VALUES (${actor.companyId}, ${l.account}, ${NAMES[l.account]}) ON CONFLICT DO NOTHING`;
     const v = await createVoucher(tx, { actor, date: d, description: `Tolkuppdrag ${j.job_on} ${j.language}: ${j.client}`, lines: fromSigned(r.lines), sourceType: 'interpret_job', sourceId: jobId });
     await tx`UPDATE interpret_jobs SET net = ${net}, vat = ${r.vat}, cost = ${c}, invoiced_on = ${d}, voucher_id = ${v.id} WHERE id = ${jobId}`;
     await auditBy(tx, actor, 'invoice', 'interpret_job', jobId, { net, vat: r.vat });

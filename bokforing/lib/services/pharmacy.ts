@@ -49,6 +49,9 @@ export async function bookDay(actor: Actor, input: Record<string, unknown>) {
   const bank = bankOf(input);
   const r = dayLines({ ...o, bank });
   return sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${`pharmacy:${actor.companyId}:${d.slice(0, 7)}`}))`;
+    const [done] = await tx`SELECT 1 FROM pharmacy_settlements WHERE company_id = ${actor.companyId} AND period = ${d.slice(0, 7)}`;
+    if (done) throw new ConflictError('Månaden är redan avräknad mot regionen');
     const ins = await tx<{ id: number }[]>`INSERT INTO pharmacy_days (company_id, day, rx_patient, rx_region, otc, goods, rx_cost, otc_cost, goods_cost) VALUES (${actor.companyId}, ${d}, ${o.rxPatient}, ${o.rxRegion}, ${o.otc}, ${o.goods}, ${costs.rx}, ${costs.otc}, ${costs.goods})
       ON CONFLICT (company_id, day) DO NOTHING RETURNING id`;
     if (!ins.length) throw new ConflictError('Dagen är redan bokförd');

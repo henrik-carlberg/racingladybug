@@ -95,6 +95,7 @@ export async function markPaid(actor: Actor, leaseId: number, input: Record<stri
 /** Intäktsför avslutade säsongsmånader (bara mellanskillnaden mot det som redan intäktsförts) */
 export async function periodize(actor: Actor, leaseId: number, input: Record<string, unknown>) {
   const d = date(input, 'date', 'Datum');
+  if (d > today()) throw new ValidationError('Intäkten kan inte föras före säsongsmånaderna');
   return sql.begin(async (tx) => {
     const l = await lockLease(tx, actor, leaseId);
     const target = earnedBy({ kind: l.kind, season: l.season, net: l.net, date: d });
