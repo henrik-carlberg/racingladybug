@@ -64,8 +64,10 @@ export async function addContract(actor: Actor, input: Record<string, unknown>) 
 export async function addVisit(actor: Actor, id: number, input: Record<string, unknown>) {
   const d = past(input, 'visited_on', 'Datum');
   return sql.begin(async (tx) => {
-    const [c] = await tx<Contract[]>`SELECT ${CON} FROM cleaning_contracts WHERE id = ${id} AND company_id = ${actor.companyId}`;
+    const [c] = await tx<Contract[]>`SELECT ${CON} FROM cleaning_contracts WHERE id = ${id} AND company_id = ${actor.companyId} FOR UPDATE`;
     if (!c) throw new NotFoundError('Avtalet');
+    const [inv] = await tx<{ id: number }[]>`SELECT id FROM cleaning_invoices WHERE contract_id = ${id} AND period = ${d.slice(0, 7)}`;
+    if (inv) throw new ValidationError('Månaden är redan fakturerad för avtalet');
     if (d < c.start_on || (c.ended_on && d > c.ended_on)) throw new ValidationError('Besöket ligger utanför avtalstiden');
     const price = str(input, 'price') ? amt(input, 'price', 'priset exklusive moms') : c.price;
     const [v] = await tx<{ id: number }[]>`INSERT INTO cleaning_visits (company_id, contract_id, visited_on, price) VALUES (${actor.companyId}, ${id}, ${d}, ${price}) RETURNING id`;

@@ -61,8 +61,13 @@ export async function bookDay(actor: Actor, input: Record<string, unknown>) {
 export async function addDelivery(actor: Actor, input: Record<string, unknown>) {
   const customer = str(input, 'customer', { required: true, label: 'Kund', max: 200 });
   const d = past(input, 'delivered_on', 'Datum'); const net = amt(input, 'net', 'leveransens värde exklusive moms');
-  const [r] = await sql<{ id: number }[]>`INSERT INTO bakery_deliveries (company_id, customer, delivered_on, net) VALUES (${actor.companyId}, ${customer}, ${d}, ${net}) RETURNING id`;
-  await auditBy(sql, actor, 'create', 'bakery_delivery', r.id, { net });
+  return sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${'bakery_wholesale:' + actor.companyId + ':' + customer}))`;
+    const [inv] = await tx<{ id: number }[]>`SELECT id FROM bakery_invoices WHERE company_id = ${actor.companyId} AND customer = ${customer} AND period = ${d.slice(0, 7)}`;
+    if (inv) throw new ValidationError('Kunden är redan fakturerad för den månaden');
+    const [r] = await tx<{ id: number }[]>`INSERT INTO bakery_deliveries (company_id, customer, delivered_on, net) VALUES (${actor.companyId}, ${customer}, ${d}, ${net}) RETURNING id`;
+    await auditBy(tx, actor, 'create', 'bakery_delivery', r.id, { net });
+  });
 }
 
 /** Osålt bröd i retur – dras av innan leveransen faktureras */
@@ -84,6 +89,7 @@ export async function invoiceCustomer(actor: Actor, input: Record<string, unknow
   if (!isPeriod(period)) throw new ValidationError('Ange månad (ÅÅÅÅ-MM)');
   if (period >= today().slice(0, 7)) throw new ValidationError('Månaden är inte slut än');
   return sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${'bakery_wholesale:' + actor.companyId + ':' + customer}))`;
     const rows = await tx<Delivery[]>`SELECT id, customer, to_char(delivered_on,'YYYY-MM-DD') AS delivered_on, net::float8 AS net, returned::float8 AS returned, invoice_id FROM bakery_deliveries
       WHERE company_id = ${actor.companyId} AND customer = ${customer} AND invoice_id IS NULL AND to_char(delivered_on,'YYYY-MM') = ${period} FOR UPDATE`;
     const net = rows.reduce((s, d) => s + d.net - d.returned, 0);

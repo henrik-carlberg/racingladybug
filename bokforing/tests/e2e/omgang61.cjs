@@ -236,6 +236,8 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await owner.locator(`tr.st-contract[data-customer="Familjen Ren"] button:has-text("Fakturera ${prev}")`).click();
   await flash('Fakturan är bokförd – kunden betalar 1 250,00 kr, RUT 1 250,00 kr begärs från Skatteverket');
   await go(ST); await owner.locator(`tr.st-contract[data-customer="Kontor AB"] button:has-text("Fakturera ${prev}")`).click(); await flash('Fakturan är bokförd – kunden betalar 2 500,00 kr');
+  await visit('Familjen Ren', `${prev}-25`); await flash('Månaden är redan fakturerad för avtalet');
+  await delivery({ customer: 'Hörnbutiken', delivered_on: `${prev}-20`, net: '300' }); await flash('Kunden är redan fakturerad för den månaden');
   await go(ST);
   assert(await val('.st-rutopen') === '1250,00', 'städ: RUT att få');
   await owner.locator('tr.st-invoice[data-customer="Familjen Ren"] button:has-text("RUT utbetalt")').click(); await flash('RUT 1 250,00 kr är mottaget från Skatteverket');

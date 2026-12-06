@@ -75,8 +75,9 @@ export async function finish(actor: Actor, id: number, input: Record<string, unk
   return sql.begin(async (tx) => {
     const o = await lock(tx, actor, id);
     if (o.finished_on) throw new ConflictError('Arbetsordern är redan färdig');
-    const [{ n }] = await tx<{ n: number }[]>`SELECT count(*)::int AS n FROM workshop_order_lines WHERE order_id = ${id}`;
+    const [{ n, last }] = await tx<{ n: number; last: string | null }[]>`SELECT count(*)::int AS n, to_char(max(used_on),'YYYY-MM-DD') AS last FROM workshop_order_lines WHERE order_id = ${id}`;
     if (!n) throw new ValidationError('Arbetsordern har inga rader');
+    if (last && d < last) throw new ValidationError('Datum före sista raden på arbetsordern');
     if (d < o.opened_on) throw new ValidationError('Datum före arbetsorderns start');
     await tx`UPDATE workshop_orders SET finished_on = ${d} WHERE id = ${id}`;
     await auditBy(tx, actor, 'finish', 'workshop_order', id, {});

@@ -47,7 +47,7 @@ export async function addTreatment(actor: Actor, input: Record<string, unknown>)
     const [row] = await tx<{ id: number }[]>`INSERT INTO dental_treatments (company_id, patient, treated_on, fee, subsidy) VALUES (${actor.companyId}, ${patient}, ${d}, ${fee}, ${subsidy}) RETURNING id`;
     const r = treatmentLines({ fee, subsidy, bank });
     await ensure(tx, actor.companyId, r.lines);
-    const v = await createVoucher(tx, { actor, date: d, description: `Tandvård: ${patient}`, lines: fromSigned(r.lines), sourceType: 'dental_treatment', sourceId: row.id });
+    const v = await createVoucher(tx, { actor, date: d, description: `Tandvård, behandling nr ${row.id}`, lines: fromSigned(r.lines), sourceType: 'dental_treatment', sourceId: row.id });
     await tx`UPDATE dental_treatments SET voucher_id = ${v.id} WHERE id = ${row.id}`;
     await auditBy(tx, actor, 'create', 'dental_treatment', row.id, { fee, subsidy });
     return r.patient;
@@ -66,7 +66,7 @@ export async function fkPaid(actor: Actor, id: number, input: Record<string, unk
     if (d < t.treated_on) throw new ValidationError('Datum före behandlingen');
     const lines = fkPaidLines(t.subsidy, bank);
     await ensure(tx, actor.companyId, lines);
-    await createVoucher(tx, { actor, date: d, description: `Tandvårdsstöd från Försäkringskassan: ${t.patient}`, lines: fromSigned(lines), sourceType: 'dental_fk_payment', sourceId: id });
+    await createVoucher(tx, { actor, date: d, description: `Tandvårdsstöd från Försäkringskassan, behandling nr ${id}`, lines: fromSigned(lines), sourceType: 'dental_fk_payment', sourceId: id });
     await tx`UPDATE dental_treatments SET fk_paid_on = ${d} WHERE id = ${id}`;
     await auditBy(tx, actor, 'fk_paid', 'dental_treatment', id, {});
     return t.subsidy;
@@ -82,7 +82,7 @@ export async function addSub(actor: Actor, input: Record<string, unknown>) {
     const [row] = await tx<{ id: number }[]>`INSERT INTO dental_subs (company_id, patient, total, months, start_on) VALUES (${actor.companyId}, ${patient}, ${total}, ${months}, ${start}) RETURNING id`;
     const lines = friskSaleLines(total, bank);
     await ensure(tx, actor.companyId, lines);
-    const v = await createVoucher(tx, { actor, date: start, description: `Frisktandvård ${months} månader i förskott: ${patient}`, lines: fromSigned(lines), sourceType: 'dental_frisk', sourceId: row.id });
+    const v = await createVoucher(tx, { actor, date: start, description: `Frisktandvård ${months} månader i förskott, avtal nr ${row.id}`, lines: fromSigned(lines), sourceType: 'dental_frisk', sourceId: row.id });
     await tx`UPDATE dental_subs SET voucher_id = ${v.id} WHERE id = ${row.id}`;
     await auditBy(tx, actor, 'create', 'dental_sub', row.id, { total, months });
   });
@@ -99,7 +99,7 @@ export async function recognizeSub(actor: Actor, id: number) {
     const amount = slice(s.total, s.months, s.recognized);
     const lines = friskRecognizeLines(amount);
     await ensure(tx, actor.companyId, lines);
-    await createVoucher(tx, { actor, date: end, description: `Frisktandvård månad ${s.recognized + 1} av ${s.months}: ${s.patient}`, lines: fromSigned(lines), sourceType: 'dental_frisk_recognize', sourceId: id });
+    await createVoucher(tx, { actor, date: end, description: `Frisktandvård månad ${s.recognized + 1} av ${s.months}, avtal nr ${id}`, lines: fromSigned(lines), sourceType: 'dental_frisk_recognize', sourceId: id });
     await tx`UPDATE dental_subs SET recognized = recognized + 1 WHERE id = ${id}`;
     await auditBy(tx, actor, 'recognize', 'dental_sub', id, { month: s.recognized + 1 });
     return amount;
