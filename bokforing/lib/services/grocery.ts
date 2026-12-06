@@ -48,6 +48,7 @@ export async function bookDay(actor: Actor, input: Record<string, unknown>) {
       ON CONFLICT (company_id, day) DO NOTHING RETURNING id`;
     if (!ins.length) throw new ConflictError('Dagen är redan bokförd');
     const r = dayLines({ ...o, bank });
+    if (!r.lines.length) throw new ValidationError('Dagen har inga belopp att bokföra');
     await ensure(tx, actor.companyId, r.lines);
     const v = await createVoucher(tx, { actor, date: d, description: `Dagskassa ${d}`, lines: fromSigned(r.lines), sourceType: 'grocery_day', sourceId: ins[0].id });
     await tx`UPDATE grocery_days SET voucher_id = ${v.id} WHERE id = ${ins[0].id}`;

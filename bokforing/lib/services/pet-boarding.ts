@@ -95,6 +95,7 @@ export async function checkIn(actor: Actor, id: number, input: Record<string, un
   return sql.begin(async (tx) => {
     const s = await lockStay(tx, actor, id);
     if (s.checked_in_on) throw new ConflictError('Djuret är redan incheckat');
+    if (d < addDays(s.arrive, -7) || d > s.depart) throw new ValidationError('Incheckningen måste ske i anslutning till den bokade vistelsen');
     if (!vaccinatedFor(s.vaccinated_until, s.depart)) throw new ValidationError(`${s.name} saknar giltigt vaccinationsintyg för hela vistelsen`);
     await tx`UPDATE boarding_stays SET checked_in_on = ${d} WHERE id = ${id}`;
     await auditBy(tx, actor, 'check_in', 'boarding_stay', id, {});
