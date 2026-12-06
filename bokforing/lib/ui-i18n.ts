@@ -8,6 +8,7 @@ const EN: Record<string, string> = {
   'ROT och RUT': 'ROT and RUT', 'Kassa och e-handel': 'POS and e-commerce', 'Kunder': 'Customers', '⏱ Tidrapportering': '⏱ Time tracking',
   'Uppdrag & timbanker': 'Engagements & hour banks', 'Inköp': 'Purchasing', 'Inkorg för fakturor': 'Invoice inbox', 'Leverantörsfakturor': 'Supplier invoices',
   'Betalningar': 'Payments', 'Leverantörer': 'Suppliers', 'Bank': 'Bank', 'Bankkonton': 'Bank accounts', 'Bankavstämning': 'Bank reconciliation',
+  'Tandvård': 'Dental care', 'Bilverkstad': 'Car workshop', 'Blomsterbutik': 'Florist', 'Bageri och konditori': 'Bakery and patisserie', 'Städföretag': 'Cleaning company',
   'Optiker': 'Optician', 'Bokhandel och förlag': 'Bookstore and publisher', 'Tvätteri och textilservice': 'Laundry and textile service', 'Livsmedelsbutik': 'Grocery store', 'Hundpensionat och djurdagis': 'Pet boarding and daycare',
   'Gym och träningscenter': 'Gym and fitness centre', 'Camping och stugby': 'Campsite and cabins', 'Veterinärklinik': 'Veterinary clinic', 'Biograf och teater': 'Cinema and theatre', 'Parkeringsbolag': 'Parking operator',
   'Trafikskola': 'Driving school', 'Marina och båtplatser': 'Marina and berths', 'Apotek': 'Pharmacy', 'Tolkförmedling': 'Interpreting agency', 'Auktionsfirma': 'Auction house',

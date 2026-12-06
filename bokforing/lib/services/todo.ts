@@ -55,12 +55,17 @@ import { todoCount as bookTodos } from './bookstore';
 import { todoCount as laundryTodos } from './laundry';
 import { todoCount as groceryTodos } from './grocery';
 import { todoCount as boardingTodos } from './pet-boarding';
+import { todoCount as dentalTodos } from './dental';
+import { todoCount as workshopTodos } from './car-workshop';
+import { todoCount as floristTodos } from './florist';
+import { todoCount as bakeryTodos } from './bakery';
+import { todoCount as cleaningTodos } from './cleaning';
 
-export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number; sj?: number; hs?: number; ip?: number; st?: number; cf?: number; sb?: number; ll?: number; ct?: number; cd?: number; hc?: number; ar?: number; sc?: number; hm?: number; fu?: number; pn?: number; ds?: number; mr?: number; ph?: number; tk?: number; au?: number; gy?: number; cp?: number; vt?: number; ci?: number; po?: number; os?: number; bs?: number; ld?: number; gr?: number; pb?: number }
+export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number; sj?: number; hs?: number; ip?: number; st?: number; cf?: number; sb?: number; ll?: number; ct?: number; cd?: number; hc?: number; ar?: number; sc?: number; hm?: number; fu?: number; pn?: number; ds?: number; mr?: number; ph?: number; tk?: number; au?: number; gy?: number; cp?: number; vt?: number; ci?: number; po?: number; os?: number; bs?: number; ld?: number; gr?: number; pb?: number; dt?: number; ws?: number; fl?: number; bk?: number; cl2?: number }
 const CACHE_MINUTES = 15;
 
 async function computeHeavy(companyId: number): Promise<HeavyCounts> {
-  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au, gy, cp, vt, ci, po, os, bs, ld, gr, pb] = await Promise.all([
+  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au, gy, cp, vt, ci, po, os, bs, ld, gr, pb, dt, ws, fl, bk, cl2] = await Promise.all([
     reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 })),
     checklistTodos(companyId).catch(() => 0),
     rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 })),
@@ -113,8 +118,13 @@ async function computeHeavy(companyId: number): Promise<HeavyCounts> {
     laundryTodos(companyId).catch(() => 0),
     groceryTodos(companyId).catch(() => 0),
     boardingTodos(companyId).catch(() => 0),
+    dentalTodos(companyId).catch(() => 0),
+    workshopTodos(companyId).catch(() => 0),
+    floristTodos(companyId).catch(() => 0),
+    bakeryTodos(companyId).catch(() => 0),
+    cleaningTodos(companyId).catch(() => 0),
   ]);
-  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au, gy, cp, vt, ci, po, os, bs, ld, gr, pb };
+  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au, gy, cp, vt, ci, po, os, bs, ld, gr, pb, dt, ws, fl, bk, cl2 };
 }
 
 /** Cachade tunga räkningar för att göra-listan */
@@ -189,7 +199,7 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const vg = L(h.vg), idd = L(h.idd), lo = L(h.lo), tv = L(h.tv), tx = L(h.tx);
   const sj = opts.payroll === false ? 0 : (h.sj ?? 0);
   const ip = opts.payroll === false ? 0 : L(h.ip);
-  const hs = L(h.hs), st = L(h.st), cf = L(h.cf), sb = L(h.sb), ll = L(h.ll), ct = L(h.ct), cd = L(h.cd), hc = L(h.hc), ar = L(h.ar), sc = L(h.sc), hm = L(h.hm), fu = L(h.fu), pn = L(h.pn), ds = L(h.ds), mr = L(h.mr), ph = L(h.ph), tk = L(h.tk), au = L(h.au), gy = L(h.gy), cp = L(h.cp), vt = L(h.vt), ci = L(h.ci), po = L(h.po), os = L(h.os), bs = L(h.bs), ld = L(h.ld), gr = L(h.gr), pb = L(h.pb);
+  const hs = L(h.hs), st = L(h.st), cf = L(h.cf), sb = L(h.sb), ll = L(h.ll), ct = L(h.ct), cd = L(h.cd), hc = L(h.hc), ar = L(h.ar), sc = L(h.sc), hm = L(h.hm), fu = L(h.fu), pn = L(h.pn), ds = L(h.ds), mr = L(h.mr), ph = L(h.ph), tk = L(h.tk), au = L(h.au), gy = L(h.gy), cp = L(h.cp), vt = L(h.vt), ci = L(h.ci), po = L(h.po), os = L(h.os), bs = L(h.bs), ld = L(h.ld), gr = L(h.gr), pb = L(h.pb), dt = L(h.dt), ws = L(h.ws), fl = L(h.fl), bk = L(h.bk), cl2 = L(h.cl2);
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
   const list: (Todo | false)[] = [
@@ -246,6 +256,11 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     bs > 0 && { key: 'book_reserve', title: 'Förra kvartalets returreserv är inte avstämd', count: bs, href: `${b}/bokhandel`, level: 'warn' },
     ld > 0 && { key: 'laundry_waiting', title: 'Tvättordrar som är klara men inte hämtade', count: ld, href: `${b}/tvatteri`, level: 'info' },
     gr > 0 && { key: 'grocery_settlements', title: 'Förra månadens pant- eller ombudsavräkning saknas', count: gr, href: `${b}/livsmedel`, level: 'warn' },
+    dt > 0 && { key: 'dental_fk', title: 'Tandvårdsstöd som Försäkringskassan inte betalat efter 30 dagar', count: dt, href: `${b}/tandvard`, level: 'warn' },
+    ws > 0 && { key: 'workshop_delivery', title: 'Färdiga bilar som inte lämnats ut och fakturerats', count: ws, href: `${b}/bilverkstad`, level: 'info' },
+    fl > 0 && { key: 'florist_settlement', title: 'Förra månadens ordrar via blomsternätverket är inte avräknade', count: fl, href: `${b}/blomster`, level: 'warn' },
+    bk > 0 && { key: 'bakery_wholesale', title: 'Grossistkunder med ofakturerade brödleveranser', count: bk, href: `${b}/bageri`, level: 'warn' },
+    cl2 > 0 && { key: 'cleaning_visits', title: 'Utförda städbesök från tidigare månader som inte fakturerats', count: cl2, href: `${b}/stadning`, level: 'warn' },
     pb > 0 && { key: 'boarding_vaccination', title: 'Bokade djur utan giltigt vaccinationsintyg', count: pb, href: `${b}/djurpension`, level: 'warn' },
     dac != null && { key: 'dac7', title: `Plattformsrapporteringen (DAC7) för ${dac} är inte lämnad – senast 31 januari`, count: 1, href: `${b}/plattformsrapportering?year=${dac}`, level: 'warn' },
     fx > 0 && { key: 'fx_alerts', title: 'Valutakursförlust över din gräns', count: fx, href: `${b}/valutaexponering/larm`, level: 'warn' },
