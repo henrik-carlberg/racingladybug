@@ -92,10 +92,14 @@ const ebServer = http.createServer((req, res) => {
   assert(t.includes('Lönesamtal') && t.includes('Lönekörning') && (await owner.locator('tr.wheel-item:has-text("Avstämning med banken")').count()) === 0 && !t.includes('Momsdeklaration'), 'filter på modulen Lön: ' + t.slice(0, 800));
   log('listvy per år och filter per modul (bara Lön)');
 
-  const dec = `${year}-12`;
-  await owner.goto(`${B}/arshjul?vy=manad&ar=${year}&manad=12`);
+  // Första månad där aktiviteten (start idag, dag 5) har en förekomst
+  const tm = Number(today.slice(8, 10)) <= 5 ? Number(today.slice(5, 7)) : Number(today.slice(5, 7)) + 1;
+  const my = tm > 12 ? String(Number(year) + 1) : year, mm = tm > 12 ? 1 : tm;
+  const MN = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
+  const dec = `${my}-${String(mm).padStart(2, '0')}`;
+  await owner.goto(`${B}/arshjul?vy=manad&ar=${my}&manad=${mm}`);
   t = await text(owner);
-  assert(await owner.locator('.wheel svg').count() === 1 && t.includes('december') && t.includes(`${dec}-05`), 'månadshjulet för december: ' + t.slice(0, 800));
+  assert(await owner.locator('.wheel svg').count() === 1 && t.includes(MN[mm - 1]) && t.includes(`${dec}-05`), 'månadshjulet: ' + t.slice(0, 800));
   const row = owner.locator(`tr.wheel-item:has-text("Avstämning med banken")`).first();
   await row.locator('button:has-text("Markera klar")').click();
   await owner.locator(`tr.wheel-item.done:has-text("Avstämning med banken")`).waitFor();
