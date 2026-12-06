@@ -45,12 +45,17 @@ import { todoCount as marinaTodos } from './marina';
 import { todoCount as pharmacyTodos } from './pharmacy';
 import { todoCount as interpretTodos } from './interpreting';
 import { todoCount as auctionTodos } from './auction-house';
+import { todoCount as gymTodos } from './gym';
+import { todoCount as campingTodos } from './camping';
+import { todoCount as vetTodos } from './veterinary';
+import { todoCount as cinemaTodos } from './cinema';
+import { todoCount as parkingOpTodos } from './parking-operator';
 
-export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number; sj?: number; hs?: number; ip?: number; st?: number; cf?: number; sb?: number; ll?: number; ct?: number; cd?: number; hc?: number; ar?: number; sc?: number; hm?: number; fu?: number; pn?: number; ds?: number; mr?: number; ph?: number; tk?: number; au?: number }
+export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number; sj?: number; hs?: number; ip?: number; st?: number; cf?: number; sb?: number; ll?: number; ct?: number; cd?: number; hc?: number; ar?: number; sc?: number; hm?: number; fu?: number; pn?: number; ds?: number; mr?: number; ph?: number; tk?: number; au?: number; gy?: number; cp?: number; vt?: number; ci?: number; po?: number }
 const CACHE_MINUTES = 15;
 
 async function computeHeavy(companyId: number): Promise<HeavyCounts> {
-  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au] = await Promise.all([
+  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au, gy, cp, vt, ci, po] = await Promise.all([
     reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 })),
     checklistTodos(companyId).catch(() => 0),
     rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 })),
@@ -93,8 +98,13 @@ async function computeHeavy(companyId: number): Promise<HeavyCounts> {
     pharmacyTodos(companyId).catch(() => 0),
     interpretTodos(companyId).catch(() => 0),
     auctionTodos(companyId).catch(() => 0),
+    gymTodos(companyId).catch(() => 0),
+    campingTodos(companyId).catch(() => 0),
+    vetTodos(companyId).catch(() => 0),
+    cinemaTodos(companyId).catch(() => 0),
+    parkingOpTodos(companyId).catch(() => 0),
   ]);
-  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au };
+  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au, gy, cp, vt, ci, po };
 }
 
 /** Cachade tunga räkningar för att göra-listan */
@@ -169,7 +179,7 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const vg = L(h.vg), idd = L(h.idd), lo = L(h.lo), tv = L(h.tv), tx = L(h.tx);
   const sj = opts.payroll === false ? 0 : (h.sj ?? 0);
   const ip = opts.payroll === false ? 0 : L(h.ip);
-  const hs = L(h.hs), st = L(h.st), cf = L(h.cf), sb = L(h.sb), ll = L(h.ll), ct = L(h.ct), cd = L(h.cd), hc = L(h.hc), ar = L(h.ar), sc = L(h.sc), hm = L(h.hm), fu = L(h.fu), pn = L(h.pn), ds = L(h.ds), mr = L(h.mr), ph = L(h.ph), tk = L(h.tk), au = L(h.au);
+  const hs = L(h.hs), st = L(h.st), cf = L(h.cf), sb = L(h.sb), ll = L(h.ll), ct = L(h.ct), cd = L(h.cd), hc = L(h.hc), ar = L(h.ar), sc = L(h.sc), hm = L(h.hm), fu = L(h.fu), pn = L(h.pn), ds = L(h.ds), mr = L(h.mr), ph = L(h.ph), tk = L(h.tk), au = L(h.au), gy = L(h.gy), cp = L(h.cp), vt = L(h.vt), ci = L(h.ci), po = L(h.po);
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
   const list: (Todo | false)[] = [
@@ -217,6 +227,11 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     ph > 0 && { key: 'pharmacy_region', title: 'Regionens del för förra månaden är inte avräknad', count: ph, href: `${b}/apotek`, level: 'warn' },
     tk > 0 && { key: 'interpret_jobs', title: 'Utförda tolkuppdrag som inte fakturerats', count: tk, href: `${b}/tolk`, level: 'warn' },
     au > 0 && { key: 'auction_settlements', title: 'Sålda auktionsföremål där inlämnaren inte fått betalt inom 30 dagar', count: au, href: `${b}/auktionsfirma`, level: 'warn' },
+    gy > 0 && { key: 'gym_expiring', title: 'Gymkort som går ut inom 30 dagar', count: gy, href: `${b}/gym`, level: 'info' },
+    cp > 0 && { key: 'camping_unpaid', title: 'Campingbokningar med ankomst inom en vecka som inte är betalda', count: cp, href: `${b}/camping`, level: 'warn' },
+    vt > 0 && { key: 'vet_insurer', title: 'Ersättningar från djurförsäkringsbolag som är obetalda efter 30 dagar', count: vt, href: `${b}/veterinar`, level: 'warn' },
+    ci > 0 && { key: 'cinema_settlements', title: 'Avslutade biografveckor som inte avräknats mot distributören', count: ci, href: `${b}/biograf`, level: 'warn' },
+    po > 0 && { key: 'parking_rent', title: 'Förra månadens markhyra för parkeringsområden är inte bokförd', count: po, href: `${b}/parkering`, level: 'warn' },
     dac != null && { key: 'dac7', title: `Plattformsrapporteringen (DAC7) för ${dac} är inte lämnad – senast 31 januari`, count: 1, href: `${b}/plattformsrapportering?year=${dac}`, level: 'warn' },
     fx > 0 && { key: 'fx_alerts', title: 'Valutakursförlust över din gräns', count: fx, href: `${b}/valutaexponering/larm`, level: 'warn' },
     kt.length > 0 && { key: 'kpi_targets', title: `Nyckeltal rött två månader i rad: ${kt.join(', ')}`, count: kt.length, href: `${b}/nyckeltal/mal`, level: 'warn' },
