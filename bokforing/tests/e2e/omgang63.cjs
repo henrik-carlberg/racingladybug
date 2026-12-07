@@ -179,7 +179,8 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   const IN = B + '/installation';
   const order = async (kind, vals) => { await go(IN); const f = owner.locator('form.in-new'); await f.locator('select[name=kind]').selectOption(kind); await fill(f, vals); await submit(f, 'Skapa order'); };
   await order('private', { customer: 'Eva Ek', rate: '600', markup_pct: '20', created_on: `${prev}-08` }); await flash('ROT kräver fastighetsbeteckning eller bostadsrättens lägenhetsnummer');
-  await order('private', { customer: 'Eva Ek', property: 'Ek 1:23', rate: '600', markup_pct: '20', created_on: `${prev}-08` }); await flash('Serviceordern är skapad');
+  await order('private', { customer: 'Eva Ek', property: 'Ek 1:23', pnr: '1234', rate: '600', markup_pct: '20', created_on: `${prev}-08` }); await flash('Ange köparens personnummer med tolv siffror');
+  await order('private', { customer: 'Eva Ek', property: 'Ek 1:23', pnr: '19700101-1234', rate: '600', markup_pct: '20', created_on: `${prev}-08` }); await flash('Serviceordern är skapad');
   await order('builder', { customer: 'Bygg AB', rate: '700', markup_pct: '10', created_on: `${prev}-10` }); await flash('Serviceordern är skapad');
   await order('business', { customer: 'Gammal kund', rate: '500', markup_pct: '0', created_on: day(45) }); await flash('Serviceordern är skapad');
   const ocard = (c) => owner.locator(`.in-order[data-customer="${c}"]`);
@@ -230,6 +231,8 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await livery('Blixten'); await flash('Inackorderingen är fakturerad – 5 625,00 kr');
   await livery('Blixten'); await flash('Månaden är redan fakturerad för hästen');
   await livery('Stjärna'); await flash('Inackorderingen är fakturerad – 4 000,00 kr');
+  { await go(RS); const f = hcard('Stjärna').locator('form.rs-livery'); await fill(f, { month: '2099-12' }); await submit(f, 'Fakturera inackordering'); }
+  await flash('Inackordering faktureras för innevarande eller tidigare månader');
   { await go(RS); const f = hcard('Blixten').locator('form.rs-extra'); await fill(f, { description: 'Täcke', gross: '125', day: `${prev}-20` }); await submit(f, 'Lägg till tillägg'); }
   await flash('Månaden är redan fakturerad för hästen – välj ett senare datum');
   await go(RS); await hcard('Blixten').locator(`tr.rs-inv[data-month="${prev}"] button:text-is("Betald")`).click(); await flash('Inackorderingen 5 625,00 kr är betald');

@@ -104,6 +104,7 @@ export async function sell(actor: Actor, id: number, input: Record<string, unkno
     if (!b) throw new NotFoundError('Batchen');
     if (!b.packaged_on || b.produced_liters == null) throw new ConflictError('Batchen är inte tappad än');
     if (d < b.packaged_on) throw new ValidationError('Fakturadatum före tappningen');
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${'brew_tax:' + actor.companyId}))`;
     if (Math.round((b.sold_liters + qty) * 10) > Math.round(b.produced_liters * 10)) throw new ValidationError(`Det finns bara ${Math.round((b.produced_liters - b.sold_liters) * 10) / 10} liter kvar`);
     const [locked] = await tx<{ n: number }[]>`SELECT count(*)::int AS n FROM brew_tax_returns WHERE company_id = ${actor.companyId} AND period = ${d.slice(0, 7)}`;
     if (locked.n) throw new ConflictError('Alkoholskatten för månaden är redan deklarerad – välj ett senare datum');

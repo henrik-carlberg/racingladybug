@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS inst_orders (
   customer     text NOT NULL,
   kind         text NOT NULL CHECK (kind IN ('private','builder','business')),
   property     text NOT NULL DEFAULT '',
+  pnr          text CHECK (pnr IS NULL OR pnr ~ '^\d{12}$'),
   rate         bigint NOT NULL CHECK (rate > 0),
   markup_pct   integer NOT NULL DEFAULT 0 CHECK (markup_pct BETWEEN 0 AND 200),
   created_on   date NOT NULL,
@@ -12,7 +13,8 @@ CREATE TABLE IF NOT EXISTS inst_orders (
   net          bigint,
   vat          bigint,
   rot          bigint,
-  voucher_id   integer REFERENCES vouchers(id)
+  voucher_id   integer REFERENCES vouchers(id),
+  CHECK (kind <> 'private' OR pnr IS NOT NULL)
 );
 CREATE TABLE IF NOT EXISTS inst_lines (
   id           serial PRIMARY KEY,

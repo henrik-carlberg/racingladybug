@@ -67,7 +67,7 @@ export async function createTerm(actor: Actor, input: Record<string, unknown>) {
 export async function enroll(actor: Actor, termId: number, input: Record<string, unknown>) {
   const rider = str(input, 'rider', { required: true, label: 'Ryttare', max: 200 }); const gross = amt(input, 'gross', 'terminsavgiften inklusive moms'); const d = past(input, 'invoiced_on', 'Fakturadatum');
   return sql.begin(async (tx) => {
-    await tx`SELECT pg_advisory_xact_lock(hashtext(${'ride_term:' + termId}))`;
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${'ride_term:' + actor.companyId + ':' + termId}))`;
     const [tm] = await tx<Term[]>`SELECT id, name, to_char(starts,'YYYY-MM-DD') AS starts, to_char(ends,'YYYY-MM-DD') AS ends FROM ride_terms WHERE id = ${termId} AND company_id = ${actor.companyId}`;
     if (!tm) throw new NotFoundError('Terminen');
     const [{ n }] = await tx<{ n: number }[]>`SELECT count(*)::int AS n FROM ride_recognitions WHERE term_id = ${termId}`;
@@ -102,7 +102,7 @@ export async function enrollmentPaid(actor: Actor, id: number, input: Record<str
 
 export async function recognizeTerm(actor: Actor, termId: number) {
   return sql.begin(async (tx) => {
-    await tx`SELECT pg_advisory_xact_lock(hashtext(${'ride_term:' + termId}))`;
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${'ride_term:' + actor.companyId + ':' + termId}))`;
     const [tm] = await tx<Term[]>`SELECT id, name, to_char(starts,'YYYY-MM-DD') AS starts, to_char(ends,'YYYY-MM-DD') AS ends FROM ride_terms WHERE id = ${termId} AND company_id = ${actor.companyId}`;
     if (!tm) throw new NotFoundError('Terminen');
     const s = await termState(tx, tm);
@@ -152,9 +152,11 @@ export async function invoiceLivery(actor: Actor, horseId: number, input: Record
   const month = str(input, 'month', { required: true, label: 'Månad' });
   if (!MONTH.test(month)) throw new ValidationError('Månad måste anges som ÅÅÅÅ-MM');
   const d = past(input, 'invoiced_on', 'Fakturadatum');
+  if (month > today().slice(0, 7)) throw new ValidationError('Inackordering faktureras för innevarande eller tidigare månader');
   return sql.begin(async (tx) => {
     const [h] = await tx<Horse[]>`SELECT ${HO} FROM ride_horses WHERE id = ${horseId} AND company_id = ${actor.companyId} FOR UPDATE`;
     if (!h) throw new NotFoundError('Hästen');
+    if (h.left_on && h.left_on < month + '-01') throw new ValidationError('Hästen hade lämnat stallet före den månaden');
     const end = monthClose(month, '9999-12-31');
     if (h.starts > end || (h.ends && h.ends < month + '-01')) throw new ValidationError('Hästen hade inget avtal den månaden');
     const extras = await tx<{ id: number; gross: number }[]>`SELECT id, gross::float8 AS gross FROM ride_extras WHERE horse_id = ${horseId} AND invoice_id IS NULL AND day <= ${end}`;

@@ -24,13 +24,14 @@ export default async function Installation({ params, searchParams }: { params: P
         <input name="customer" placeholder="Kund" maxLength={200} required aria-label="Kund" />
         <select name="kind" defaultValue="private" aria-label="Kundtyp">{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <input name="property" placeholder="Fastighetsbeteckning (ROT)" maxLength={200} aria-label="Fastighetsbeteckning" />
+        <input name="pnr" placeholder="Köparens personnummer (ROT)" maxLength={15} aria-label="Personnummer" autoComplete="off" />
         <input name="rate" placeholder="Timpris exkl. moms (kr)" inputMode="decimal" required aria-label="Timpris" />
         <input name="markup_pct" defaultValue="15" inputMode="numeric" aria-label="Materialpåslag (%)" style={{ maxWidth: '5rem' }} />
         <input type="date" name="created_on" defaultValue={t} aria-label="Startdatum" />
         <button>Skapa order</button>
       </form>
       {o.orders.map((x) => <div key={x.id} className="card in-order" data-customer={x.customer} style={{ marginBottom: '1rem' }}>
-        <h3>Order {x.id}: {x.customer} <span className="muted small">{KINDS[x.kind]}{x.property && ` · ${x.property}`} · {kr(x.rate)} kr/tim · påslag {x.markup_pct} %</span></h3>
+        <h3>Order {x.id}: {x.customer} <span className="muted small">{KINDS[x.kind]}{x.property && ` · ${x.property}`}{x.pnr && ` · ${x.pnr}`} · {kr(x.rate)} kr/tim · påslag {x.markup_pct} %</span></h3>
         <table className="small"><thead><tr><th>Dag</th><th>Typ</th><th>Beskrivning</th><th className="num">Timmar</th><th className="num">Belopp</th></tr></thead>
           <tbody>{x.lines.map((ln) => <tr key={ln.id}><td>{ln.day}</td><td>{KIND_LABEL[ln.kind]}{ln.on_call && ' (jour)'}</td><td>{ln.description}</td><td className="num">{ln.kind === 'hours' ? String(ln.qty).replace('.', ',') : ''}</td>
             <td className="num">{ln.kind === 'hours' ? '' : kr(ln.amount)}</td></tr>)}</tbody></table>

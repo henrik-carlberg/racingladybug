@@ -6,7 +6,8 @@ import { createVoucher } from '@/lib/server/ledger';
 import { fromSigned } from '@/lib/ledger-lines';
 import { parseAmount } from '@/lib/money';
 import { addDays, today } from '@/lib/format';
-import { REDUCTION } from '@/lib/rotrut';
+import { COMBINED_MAX, REDUCTION } from '@/lib/rotrut';
+import { maskPnr, normPnr, validPnr } from '@/lib/cleaning';
 import { date, int, str, bool } from './input';
 import type { Actor } from './actor';
 import { ACCOUNTS, KINDS, STALE_DAYS, invoiceLines, totals, wipLines, type Kind, type Line } from '@/lib/installation';
@@ -18,8 +19,8 @@ const ensure = async (tx: Tx, companyId: number, lines: { account: number }[]) =
 const amt = (input: Record<string, unknown>, k: string, label: string, required = true) => { const s = str(input, k); if (!s) { if (required) throw new ValidationError(`Ange ${label}`); return 0; } const a = parseAmount(s); if (a == null || a < 0 || (required && a === 0)) throw new ValidationError(`Ogiltigt belopp: ${label}`); return a; };
 const past = (input: Record<string, unknown>, k: string, label: string) => { const d = date(input, k, label); if (d > today()) throw new ValidationError('Datum framåt i tiden'); return d; };
 
-type Order = { id: number; customer: string; kind: Kind; property: string; rate: number; markup_pct: number; created_on: string; invoiced_on: string | null; net: number | null; vat: number | null; rot: number | null };
-const O = sql`id, customer, kind, property, rate::float8 AS rate, markup_pct, to_char(created_on,'YYYY-MM-DD') AS created_on, to_char(invoiced_on,'YYYY-MM-DD') AS invoiced_on, net::float8 AS net, vat::float8 AS vat, rot::float8 AS rot`;
+type Order = { id: number; customer: string; kind: Kind; property: string; pnr: string | null; rate: number; markup_pct: number; created_on: string; invoiced_on: string | null; net: number | null; vat: number | null; rot: number | null };
+const O = sql`id, customer, kind, property, pnr, rate::float8 AS rate, markup_pct, to_char(created_on,'YYYY-MM-DD') AS created_on, to_char(invoiced_on,'YYYY-MM-DD') AS invoiced_on, net::float8 AS net, vat::float8 AS vat, rot::float8 AS rot`;
 type DbLine = Line & { id: number; order_id: number; day: string; description: string };
 const LN = sql`id, order_id, to_char(day,'YYYY-MM-DD') AS day, kind, description, qty::float8 AS qty, amount::float8 AS amount, on_call`;
 const monthEndOf = (month: string) => { const [y, m] = month.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
@@ -38,7 +39,7 @@ export async function overview(companyId: number) {
     orders: orders.map((o) => {
       const ls = by.get(o.id) ?? [];
       const last = ls.length ? ls[ls.length - 1].day : o.created_on;
-      return { ...o, lines: ls, sum: totals(ls, o.rate, o.markup_pct), stale: !o.invoiced_on && last < stale };
+      return { ...o, pnr: o.pnr ? maskPnr(o.pnr) : null, lines: ls, sum: totals(ls, o.rate, o.markup_pct), stale: !o.invoiced_on && last < stale };
     }),
     wip, nextWip: prevMonth(t),
   };
@@ -49,14 +50,19 @@ export async function createOrder(actor: Actor, input: Record<string, unknown>) 
   if (!(kind in KINDS)) throw new ValidationError('Välj kundtyp');
   const property = str(input, 'property', { max: 200 });
   if (kind === 'private' && !property) throw new ValidationError('ROT kräver fastighetsbeteckning eller bostadsrättens lägenhetsnummer');
+  let pnr: string | null = null;
+  if (kind === 'private') { pnr = normPnr(str(input, 'pnr', { required: true, label: 'Personnummer (för ROT)', max: 15 })); if (!validPnr(pnr)) throw new ValidationError('Ange köparens personnummer med tolv siffror (ÅÅÅÅMMDDNNNN)'); }
   const rate = amt(input, 'rate', 'timpriset exklusive moms'); const markup = int(input, 'markup_pct', 'Materialpåslag');
   if (markup < 0 || markup > 200) throw new ValidationError('Materialpåslaget ska vara 0–200 %');
   const started = past(input, 'created_on', 'Startdatum');
-  const [w] = await sql<{ n: number }[]>`SELECT count(*)::int AS n FROM inst_wip WHERE company_id = ${actor.companyId} AND month >= ${started.slice(0, 7)}`;
-  if (w.n) throw new ConflictError('Pågående arbeten är redan värderade för startmånaden – välj ett senare datum');
-  const [o] = await sql<{ id: number }[]>`INSERT INTO inst_orders (company_id, customer, kind, property, rate, markup_pct, created_on) VALUES (${actor.companyId}, ${customer}, ${kind}, ${property}, ${rate}, ${markup}, ${started}) RETURNING id`;
-  await auditBy(sql, actor, 'create', 'inst_order', o.id, { kind });
-  return o.id;
+  return sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${'inst_wip:' + actor.companyId}))`;
+    const [w] = await tx<{ n: number }[]>`SELECT count(*)::int AS n FROM inst_wip WHERE company_id = ${actor.companyId} AND month >= ${started.slice(0, 7)}`;
+    if (w.n) throw new ConflictError('Pågående arbeten är redan värderade för startmånaden – välj ett senare datum');
+    const [o] = await tx<{ id: number }[]>`INSERT INTO inst_orders (company_id, customer, kind, property, pnr, rate, markup_pct, created_on) VALUES (${actor.companyId}, ${customer}, ${kind}, ${property}, ${pnr}, ${rate}, ${markup}, ${started}) RETURNING id`;
+    await auditBy(tx, actor, 'create', 'inst_order', o.id, { kind });
+    return o.id;
+  });
 }
 
 export async function addLine(actor: Actor, id: number, input: Record<string, unknown>) {
@@ -72,6 +78,7 @@ export async function addLine(actor: Actor, id: number, input: Record<string, un
     if (!o) throw new NotFoundError('Ordern');
     if (o.invoiced_on) throw new ConflictError('Ordern är redan fakturerad');
     if (d < o.created_on) throw new ValidationError('Datum före orderns start');
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${'inst_wip:' + actor.companyId}))`;
     const [w] = await tx<{ n: number }[]>`SELECT count(*)::int AS n FROM inst_wip WHERE company_id = ${actor.companyId} AND month >= ${d.slice(0, 7)}`;
     if (w.n) throw new ConflictError('Pågående arbeten är redan värderade för månaden – välj ett senare datum');
     await tx`INSERT INTO inst_lines (company_id, order_id, day, kind, description, qty, amount, on_call) VALUES (${actor.companyId}, ${id}, ${d}, ${kind}, ${description}, ${qty}, ${amount}, ${onCall})`;
@@ -89,13 +96,19 @@ export async function invoiceOrder(actor: Actor, id: number, input: Record<strin
     const ls = await tx<DbLine[]>`SELECT ${LN} FROM inst_lines WHERE order_id = ${id} ORDER BY day`;
     if (!ls.length) throw new ValidationError('Ordern har inga rader att fakturera');
     if (d < ls[ls.length - 1].day) throw new ValidationError('Fakturadatum före sista raden');
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${'inst_wip:' + actor.companyId}))`;
+    const [w] = await tx<{ n: number }[]>`SELECT count(*)::int AS n FROM inst_wip WHERE company_id = ${actor.companyId} AND month >= ${d.slice(0, 7)}`;
+    if (w.n) throw new ConflictError('Pågående arbeten är redan värderade för månaden – välj ett senare fakturadatum');
     const t = totals(ls, o.rate, o.markup_pct);
     let cap = 0;
-    if (o.kind === 'private') {
-      await tx`SELECT pg_advisory_xact_lock(hashtext(${'inst_rot:' + actor.companyId + ':' + o.customer.toLowerCase()}))`;
-      const [u] = await tx<{ used: number }[]>`SELECT coalesce(sum(rot),0)::float8 AS used FROM inst_orders WHERE company_id = ${actor.companyId} AND kind = 'private' AND lower(customer) = ${o.customer.toLowerCase()}
-        AND date_part('year', invoiced_on) = ${Number(d.slice(0, 4))}`;
-      cap = REDUCTION.rot.maxPerYear - u.used;
+    if (o.kind === 'private' && o.pnr) {
+      // Samma lås som RUT i städmodulen: ROT och RUT delar köparens gemensamma tak
+      await tx`SELECT pg_advisory_xact_lock(hashtext(${'cleaning_rut:' + actor.companyId + ':' + o.pnr}))`;
+      const year = d.slice(0, 4);
+      const [u] = await tx<{ rot: number; rut: number }[]>`SELECT
+        (SELECT coalesce(sum(rot),0)::float8 FROM inst_orders WHERE company_id = ${actor.companyId} AND kind = 'private' AND pnr = ${o.pnr} AND to_char(invoiced_on,'YYYY') = ${year}) AS rot,
+        (SELECT coalesce(sum(i.rut),0)::float8 FROM cleaning_invoices i JOIN cleaning_contracts c ON c.id = i.contract_id WHERE i.company_id = ${actor.companyId} AND c.pnr = ${o.pnr} AND left(i.period, 4) = ${year}) AS rut`;
+      cap = Math.min(REDUCTION.rot.maxPerYear - u.rot, COMBINED_MAX - u.rot - u.rut);
     }
     const r = invoiceLines(o.kind, t, cap);
     await ensure(tx, actor.companyId, r.lines);

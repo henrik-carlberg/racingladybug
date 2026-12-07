@@ -151,6 +151,8 @@ export async function recognize(actor: Actor, input: Record<string, unknown>) {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${'arch_rec:' + actor.companyId}))`;
     const [{ last }] = await tx<{ last: string | null }[]>`SELECT to_char(max(day),'YYYY-MM-DD') AS last FROM arch_recognitions WHERE company_id = ${actor.companyId}`;
     if (last && d < last) throw new ValidationError(`Senaste avräkningen gjordes ${last} – välj samma eller ett senare datum`);
+    const [{ lastHour }] = await tx<{ lastHour: string | null }[]>`SELECT to_char(max(h.day),'YYYY-MM-DD') AS "lastHour" FROM arch_hours h JOIN arch_phases p ON p.id = h.phase_id WHERE p.company_id = ${actor.companyId} AND p.fixed`;
+    if (lastHour && d < lastHour) throw new ValidationError(`Det finns tid rapporterad ${lastHour} – avräkna tidigast det datumet`);
     const phases = await tx<Ph[]>`SELECT ${PH} FROM arch_phases WHERE company_id = ${actor.companyId} AND fixed FOR UPDATE`;
     const stats = await phaseStats(tx, phases.map((p) => p.id));
     let total = 0;
