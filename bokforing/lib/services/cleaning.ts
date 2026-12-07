@@ -6,6 +6,7 @@ import { createVoucher } from '@/lib/server/ledger';
 import { fromSigned } from '@/lib/ledger-lines';
 import { parseAmount } from '@/lib/money';
 import { monthEnd, today } from '@/lib/format';
+import { reductionUsed } from './reduction-usage';
 import { date, int, str } from './input';
 import type { Actor } from './actor';
 import { ACCOUNTS, RUT_CAP, invoiceLines, maskPnr, materialLines, normPnr, rutFor, rutPaidLines, validPnr } from '@/lib/cleaning';
@@ -25,10 +26,10 @@ type Visit = { id: number; contract_id: number; visited_on: string; price: numbe
 type Invoice = { id: number; contract_id: number; period: string; net: number; vat: number; rut: number; rut_paid_on: string | null };
 
 /** Använt RUT-utrymme för personen under året (alla avtal med samma personnummer) */
+// ROT och RUT delar köparens gemensamma tak (75 000 kr) – räkna med det som getts i alla branschmoduler
 async function rutUsed(db: Tx | typeof sql, companyId: number, pnr: string, year: string) {
-  const [r] = await db<{ s: number }[]>`SELECT coalesce(sum(i.rut),0)::float8 AS s FROM cleaning_invoices i JOIN cleaning_contracts c ON c.id = i.contract_id
-    WHERE i.company_id = ${companyId} AND c.pnr = ${pnr} AND left(i.period, 4) = ${year}`;
-  return r.s;
+  const u = await reductionUsed(db, companyId, pnr, year);
+  return u.rut + u.rot;
 }
 
 export async function overview(companyId: number) {

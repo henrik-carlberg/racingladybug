@@ -70,12 +70,17 @@ import { todoCount as instTodos } from './installation';
 import { todoCount as rideTodos } from './riding';
 import { todoCount as archTodos } from './architect';
 import { todoCount as caterTodos } from './catering';
+import { todoCount as mvTodos } from './moving';
+import { todoCount as gdTodos } from './garden';
+import { todoCount as buTodos } from './bus';
+import { todoCount as gsTodos } from './game-studio';
+import { todoCount as ttTodos } from './tattoo';
 
-export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number; sj?: number; hs?: number; ip?: number; st?: number; cf?: number; sb?: number; ll?: number; ct?: number; cd?: number; hc?: number; ar?: number; sc?: number; hm?: number; fu?: number; pn?: number; ds?: number; mr?: number; ph?: number; tk?: number; au?: number; gy?: number; cp?: number; vt?: number; ci?: number; po?: number; os?: number; bs?: number; ld?: number; gr?: number; pb?: number; dt?: number; ws?: number; fl?: number; bk?: number; cl2?: number; ph2?: number; gf?: number; hl?: number; rm?: number; pr?: number; br?: number; ins?: number; rd?: number; ak?: number; cat?: number }
+export interface HeavyCounts { rv: { overdue: number; goals: number }; cl: number; rh: { needsPlan: number; due: number }; wt: number; tr: number; ky: number; kt: string[]; sr: number; fx: number; pe?: number; es?: number; gt?: number; ps?: number; dac?: number | null; pw?: number; at?: number; ft?: number; vg?: number; idd?: number; lo?: number; tv?: number; tx?: number; sj?: number; hs?: number; ip?: number; st?: number; cf?: number; sb?: number; ll?: number; ct?: number; cd?: number; hc?: number; ar?: number; sc?: number; hm?: number; fu?: number; pn?: number; ds?: number; mr?: number; ph?: number; tk?: number; au?: number; gy?: number; cp?: number; vt?: number; ci?: number; po?: number; os?: number; bs?: number; ld?: number; gr?: number; pb?: number; dt?: number; ws?: number; fl?: number; bk?: number; cl2?: number; ph2?: number; gf?: number; hl?: number; rm?: number; pr?: number; br?: number; ins?: number; rd?: number; ak?: number; cat?: number; mv?: number; gd?: number; bu?: number; gs?: number; tt?: number }
 const CACHE_MINUTES = 15;
 
 async function computeHeavy(companyId: number): Promise<HeavyCounts> {
-  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au, gy, cp, vt, ci, po, os, bs, ld, gr, pb, dt, ws, fl, bk, cl2, ph2, gf, hl, rm, pr, br, ins, rd, ak, cat] = await Promise.all([
+  const [rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au, gy, cp, vt, ci, po, os, bs, ld, gr, pb, dt, ws, fl, bk, cl2, ph2, gf, hl, rm, pr, br, ins, rd, ak, cat, mv, gd, bu, gs, tt] = await Promise.all([
     reviewTodos(companyId).catch(() => ({ overdue: 0, goals: 0 })),
     checklistTodos(companyId).catch(() => 0),
     rehabTodos(companyId).catch(() => ({ needsPlan: 0, due: 0 })),
@@ -142,9 +147,9 @@ async function computeHeavy(companyId: number): Promise<HeavyCounts> {
     instTodos(companyId).catch(() => 0),
     rideTodos(companyId).catch(() => 0),
     archTodos(companyId).catch(() => 0),
-    caterTodos(companyId).catch(() => 0),
+    caterTodos(companyId).catch(() => 0), mvTodos(companyId).catch(() => 0), gdTodos(companyId).catch(() => 0), buTodos(companyId).catch(() => 0), gsTodos(companyId).catch(() => 0), ttTodos(companyId).catch(() => 0),
   ]);
-  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au, gy, cp, vt, ci, po, os, bs, ld, gr, pb, dt, ws, fl, bk, cl2, ph2, gf, hl, rm, pr, br, ins, rd, ak, cat };
+  return { rv, cl, rh, wt, tr, ky, kt, sr, fx, pe, es, gt, ps, dac, pw, at, ft, vg, idd, lo, tv, tx, sj, hs, ip, st, cf, sb, ll, ct, cd, hc, ar, sc, hm, fu, pn, ds, mr, ph, tk, au, gy, cp, vt, ci, po, os, bs, ld, gr, pb, dt, ws, fl, bk, cl2, ph2, gf, hl, rm, pr, br, ins, rd, ak, cat, mv, gd, bu, gs, tt };
 }
 
 /** Cachade tunga räkningar för att göra-listan */
@@ -219,7 +224,7 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
   const vg = L(h.vg), idd = L(h.idd), lo = L(h.lo), tv = L(h.tv), tx = L(h.tx);
   const sj = opts.payroll === false ? 0 : (h.sj ?? 0);
   const ip = opts.payroll === false ? 0 : L(h.ip);
-  const hs = L(h.hs), st = L(h.st), cf = L(h.cf), sb = L(h.sb), ll = L(h.ll), ct = L(h.ct), cd = L(h.cd), hc = L(h.hc), ar = L(h.ar), sc = L(h.sc), hm = L(h.hm), fu = L(h.fu), pn = L(h.pn), ds = L(h.ds), mr = L(h.mr), ph = L(h.ph), tk = L(h.tk), au = L(h.au), gy = L(h.gy), cp = L(h.cp), vt = L(h.vt), ci = L(h.ci), po = L(h.po), os = L(h.os), bs = L(h.bs), ld = L(h.ld), gr = L(h.gr), pb = L(h.pb), dt = L(h.dt), ws = L(h.ws), fl = L(h.fl), bk = L(h.bk), cl2 = L(h.cl2), ph2 = L(h.ph2), gf = L(h.gf), hl = L(h.hl), rm = L(h.rm), pr = L(h.pr), br = L(h.br), ins = L(h.ins), rd = L(h.rd), ak = L(h.ak), cat = L(h.cat);
+  const hs = L(h.hs), st = L(h.st), cf = L(h.cf), sb = L(h.sb), ll = L(h.ll), ct = L(h.ct), cd = L(h.cd), hc = L(h.hc), ar = L(h.ar), sc = L(h.sc), hm = L(h.hm), fu = L(h.fu), pn = L(h.pn), ds = L(h.ds), mr = L(h.mr), ph = L(h.ph), tk = L(h.tk), au = L(h.au), gy = L(h.gy), cp = L(h.cp), vt = L(h.vt), ci = L(h.ci), po = L(h.po), os = L(h.os), bs = L(h.bs), ld = L(h.ld), gr = L(h.gr), pb = L(h.pb), dt = L(h.dt), ws = L(h.ws), fl = L(h.fl), bk = L(h.bk), cl2 = L(h.cl2), ph2 = L(h.ph2), gf = L(h.gf), hl = L(h.hl), rm = L(h.rm), pr = L(h.pr), br = L(h.br), ins = L(h.ins), rd = L(h.rd), ak = L(h.ak), cat = L(h.cat), mv = L(h.mv), gd = L(h.gd), bu = L(h.bu), gs = L(h.gs), tt = L(h.tt);
   const deadlines = (await companyDeadlines(companyId)).filter((d) => d.status === 'overdue' || d.status === 'soon');
   const n = (k: string) => Number(c[k] ?? 0);
   const list: (Todo | false)[] = [
@@ -290,6 +295,11 @@ export async function companyTodos(companyId: number, opts: { modules: string[];
     rd > 0 && { key: 'riding_livery', title: 'Obetald inackordering eller hästar kvar efter avtalets slut', count: rd, href: `${b}/ridskola`, level: 'warn' },
     ak > 0 && { key: 'architect_budget', title: 'Arkitektfaser över timbudgeten', count: ak, href: `${b}/arkitekt`, level: 'info' },
     cat > 0 && { key: 'catering_deposit', title: 'Obetald handpenning inom en vecka före evenemanget', count: cat, href: `${b}/catering`, level: 'warn' },
+    mv > 0 && { key: 'storage_overdue', title: 'Magasineringsfakturor förbi förfallodagen', count: mv, href: `${b}/flyttfirma`, level: 'warn' },
+    gd > 0 && { key: 'snow_unpaid', title: 'Obetalda snöröjningsavtal inför eller under säsongen', count: gd, href: `${b}/tradgard`, level: 'warn' },
+    bu > 0 && { key: 'bus_uninvoiced', title: 'Bussresor som inte fakturerats inom 14 dagar', count: bu, href: `${b}/buss`, level: 'info' },
+    gs > 0 && { key: 'game_unreleased', title: 'Spel som inte släppts 24 månader efter första aktiveringen', count: gs, href: `${b}/spelstudio`, level: 'warn' },
+    tt > 0 && { key: 'tattoo_deposit', title: 'Handpenningar äldre än 90 dagar utan session', count: tt, href: `${b}/tatuering`, level: 'info' },
     pr > 0 && { key: 'print_delivery', title: 'Tryckta jobb som inte levererats och fakturerats', count: pr, href: `${b}/tryckeri`, level: 'info' },
     pb > 0 && { key: 'boarding_vaccination', title: 'Bokade djur utan giltigt vaccinationsintyg', count: pb, href: `${b}/djurpension`, level: 'warn' },
     dac != null && { key: 'dac7', title: `Plattformsrapporteringen (DAC7) för ${dac} är inte lämnad – senast 31 januari`, count: 1, href: `${b}/plattformsrapportering?year=${dac}`, level: 'warn' },
