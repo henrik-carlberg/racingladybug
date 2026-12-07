@@ -52,6 +52,7 @@ export async function invoiceMember(actor: Actor, input: Record<string, unknown>
   if (year < 2000 || year > 2100) throw new ValidationError('Ogiltigt år');
   const gross = amt(input, 'gross', 'årsavgiften inklusive moms'); const d = past(input, 'invoiced_on', 'Fakturadatum');
   return sql.begin(async (tx) => {
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${'golf_season:' + actor.companyId + ':' + year}))`;
     const r = membershipLines(gross);
     const ins = await tx<{ id: number }[]>`INSERT INTO golf_memberships (company_id, member, year, gross, net, vat, invoiced_on) VALUES (${actor.companyId}, ${member}, ${year}, ${gross}, ${r.net}, ${r.vat}, ${d})
       ON CONFLICT (company_id, member, year) DO NOTHING RETURNING id`;
@@ -93,9 +94,11 @@ export async function recognizeMonth(actor: Actor, input: Record<string, unknown
     if (s.remaining <= 0) throw new ValidationError('Det finns inga årsavgifter att intäktsföra');
     const ins = await tx<{ id: number }[]>`INSERT INTO golf_season_recognitions (company_id, year, month, amount) VALUES (${actor.companyId}, ${year}, ${s.next}, ${s.amount}) ON CONFLICT (company_id, year, month) DO NOTHING RETURNING id`;
     if (!ins.length) throw new ConflictError('Månaden är redan intäktsförd');
+    const [{ last }] = await tx<{ last: string | null }[]>`SELECT to_char(max(invoiced_on),'YYYY-MM-DD') AS last FROM golf_memberships WHERE company_id = ${actor.companyId} AND year = ${year}`;
+    const vdate = last && last > s.nextEnd ? last : s.nextEnd;
     const lines = recognizeLines(s.amount);
     await ensure(tx, actor.companyId, lines);
-    const v = await createVoucher(tx, { actor, date: s.nextEnd, description: `Årsavgifter golf ${year}, säsongsmånad ${s.next}`, lines: fromSigned(lines), sourceType: 'golf_season', sourceId: ins[0].id });
+    const v = await createVoucher(tx, { actor, date: vdate, description: `Årsavgifter golf ${year}, säsongsmånad ${s.next}`, lines: fromSigned(lines), sourceType: 'golf_season', sourceId: ins[0].id });
     await tx`UPDATE golf_season_recognitions SET voucher_id = ${v.id} WHERE id = ${ins[0].id}`;
     await auditBy(tx, actor, 'recognize', 'golf_season', ins[0].id, { year, month: s.next, amount: s.amount });
     return s.amount;

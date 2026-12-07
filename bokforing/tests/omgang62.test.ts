@@ -69,3 +69,9 @@ describe('tryckeri', () => {
     expect(printDeliver({ net: 1000000, kind: 'print', paper: 0 }).vat).toBe(250000);
   });
 });
+
+describe('periodslut vid klampad dag', () => {
+  it('start 31 januari slutar sista februari', () => {
+    expect(periodEnd('2026-01-31', 0)).toBe('2026-02-28'); expect(periodEnd('2026-01-15', 0)).toBe('2026-02-14');
+  });
+});

@@ -34,6 +34,7 @@ export function periodEnd(start: string, i: number) {
   const [y, m, d] = start.split('-').map(Number);
   const t = new Date(Date.UTC(y, m - 1 + i + 1, 1));
   const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
-  t.setUTCDate(Math.min(d, last)); t.setUTCDate(t.getUTCDate() - 1);
+  // Klampas dagen (t.ex. start 31 jan) är månadens sista dag själva slutdagen; annars dagen före årsdagen
+  if (d > last) { t.setUTCDate(last); } else { t.setUTCDate(d); t.setUTCDate(t.getUTCDate() - 1); }
   return t.toISOString().slice(0, 10);
 }
