@@ -19,11 +19,14 @@ export function monthlyAmort(cost: number, life: number, done: number, monthsDon
   if (monthsDone + 1 >= life) return cost - done;
   return Math.min(Math.round(cost / life), cost - done);
 }
-export function amortLines(amount: number, ab: boolean): L[] {
+/** fund: hur mycket av fonden för utvecklingsutgifter som löses upp (bara den del som avsattes när bolaget var aktiebolag) */
+export function amortLines(amount: number, fund: number): L[] {
   const l: L[] = [{ account: ACCOUNTS.amort, amount }, { account: ACCOUNTS.accAmort, amount: -amount }];
-  if (ab) l.push({ account: ACCOUNTS.reserve, amount }, { account: ACCOUNTS.retained, amount: -amount });
+  if (fund > 0) l.push({ account: ACCOUNTS.reserve, amount: fund }, { account: ACCOUNTS.retained, amount: -fund });
   return l;
 }
+/** Fondens andel av månadens avskrivning, i proportion till aktiverat belopp med fondavsättning */
+export const fundShare = (amount: number, cost: number, fundCost: number) => (cost <= 0 ? 0 : Math.min(amount, Math.round(amount * fundCost / cost)));
 /** "10,9123" → 10.9123 kronor per valutaenhet */
 export function parseRate(s: string): number | null {
   const v = Number(String(s).replace(/\s/g, '').replace(',', '.'));

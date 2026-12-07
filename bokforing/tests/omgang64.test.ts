@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { invoiceLines as moveInvoice, reserveLines, rutOf, settleLines, storageLines } from '@/lib/moving';
 import { calloutLines, contractLines, jobLines, recognizeLines, seasonMonths, share } from '@/lib/garden';
 import { costLines as busCost, indexed, overDriveLimit, parseIndex, tripLines } from '@/lib/bus';
-import { amortLines, capitalizeLines, monthlyAmort, monthsBetween, parseRate, payoutLines, toSek } from '@/lib/game-studio';
+import { amortLines, capitalizeLines, fundShare, monthlyAmort, monthsBetween, parseRate, payoutLines, toSek } from '@/lib/game-studio';
 import { chairLines, depositLines, noShowLines, saleLines, sessionLines } from '@/lib/tattoo';
 import { COMBINED_MAX, REDUCTION } from '@/lib/rotrut';
 
@@ -58,7 +58,8 @@ describe('spelstudio', () => {
   });
   it('avskrivning löser upp fonden och sista månaden tar resten', () => {
     expect(monthlyAmort(1000000, 3, 0, 0)).toBe(333333); expect(monthlyAmort(1000000, 3, 666666, 2)).toBe(333334); expect(monthlyAmort(1000000, 3, 1000000, 3)).toBe(0);
-    const l = amortLines(333333, true); expect(at(l, 2089)).toBe(333333); expect(at(l, 2091)).toBe(-333333); expect(sum(l)).toBe(0);
+    expect(fundShare(333333, 1000000, 500000)).toBe(166667); expect(fundShare(100, 0, 0)).toBe(0);
+    const l = amortLines(333333, 333333); expect(at(l, 2089)).toBe(333333); expect(at(l, 2091)).toBe(-333333); expect(sum(l)).toBe(0);
   });
   it('utbetalning i valuta till kursen vid utbetalningen', () => {
     expect(parseRate('10,9123')).toBe(10.9123); expect(toSek(100000, 10.5)).toBe(1050000); expect(sum(payoutLines(1050000, 1930))).toBe(0);

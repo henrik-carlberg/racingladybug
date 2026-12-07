@@ -9,7 +9,7 @@ import { today } from '@/lib/format';
 import { monthEndOf } from '@/lib/garden';
 import { date, int, optInt, str } from './input';
 import type { Actor } from './actor';
-import { ACCOUNTS, DEFAULT_LIFE_MONTHS, UNRELEASED_WARN_MONTHS, amortLines, capitalizeLines, monthlyAmort, monthsBetween, parseRate, payoutLines, toSek } from '@/lib/game-studio';
+import { ACCOUNTS, DEFAULT_LIFE_MONTHS, UNRELEASED_WARN_MONTHS, amortLines, capitalizeLines, fundShare, monthlyAmort, monthsBetween, parseRate, payoutLines, toSek } from '@/lib/game-studio';
 
 const NAMES: Record<number, string> = { [ACCOUNTS.asset]: 'Balanserade utgifter för spelutveckling', [ACCOUNTS.accAmort]: 'Ackumulerade avskrivningar på balanserade utgifter', [ACCOUNTS.capitalized]: 'Aktiverat arbete för egen räkning',
   [ACCOUNTS.amort]: 'Avskrivningar på balanserade utgifter', [ACCOUNTS.reserve]: 'Fond för utvecklingsutgifter', [ACCOUNTS.retained]: 'Balanserad vinst eller förlust', [ACCOUNTS.platform]: 'Försäljning via spelplattformar, utanför Sverige' };
@@ -97,20 +97,21 @@ export async function amortizeMonth(actor: Actor, input: Record<string, unknown>
   if (end > today()) throw new ValidationError('Månaden är inte slut än');
   return sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${'gs_amort:' + actor.companyId}))`;
-    const games = await tx<(Game & { cost: number; done: number; n: number; last: string | null; ab: boolean })[]>`SELECT g.id, g.title, g.life_months, to_char(g.released_on,'YYYY-MM-DD') AS released_on,
+    const games = await tx<(Game & { cost: number; fund_cost: number; done: number; n: number; last: string | null })[]>`SELECT g.id, g.title, g.life_months, to_char(g.released_on,'YYYY-MM-DD') AS released_on,
       (SELECT coalesce(sum(amount),0)::float8 FROM gs_capitalizations WHERE game_id = g.id) AS cost,
       (SELECT coalesce(sum(amount),0)::float8 FROM gs_amortizations WHERE game_id = g.id) AS done,
       (SELECT count(*)::int FROM gs_amortizations WHERE game_id = g.id) AS n,
       (SELECT max(month) FROM gs_amortizations WHERE game_id = g.id) AS last,
-      coalesce((SELECT bool_or(ab) FROM gs_capitalizations WHERE game_id = g.id), false) AS ab
+      (SELECT coalesce(sum(amount) FILTER (WHERE ab),0)::float8 FROM gs_capitalizations WHERE game_id = g.id) AS fund_cost
       FROM gs_games g WHERE g.company_id = ${actor.companyId} AND g.released_on IS NOT NULL AND to_char(g.released_on,'YYYY-MM') <= ${month} FOR UPDATE`;
     let sum = 0, count = 0;
     for (const g of games) {
       if (g.last && g.last >= month) continue;
       const amount = monthlyAmort(g.cost, g.life_months, g.done, g.n);
       if (amount <= 0) continue;
-      const [ins] = await tx<{ id: number }[]>`INSERT INTO gs_amortizations (company_id, game_id, month, amount, ab) VALUES (${actor.companyId}, ${g.id}, ${month}, ${amount}, ${g.ab}) RETURNING id`;
-      const lines = amortLines(amount, g.ab);
+      const fund = fundShare(amount, g.cost, g.fund_cost);
+      const [ins] = await tx<{ id: number }[]>`INSERT INTO gs_amortizations (company_id, game_id, month, amount, ab) VALUES (${actor.companyId}, ${g.id}, ${month}, ${amount}, ${fund > 0}) RETURNING id`;
+      const lines = amortLines(amount, fund);
       await ensure(tx, actor.companyId, lines);
       const v = await createVoucher(tx, { actor, date: end, description: `Avskrivning ${g.title} ${month}`, lines: fromSigned(lines), sourceType: 'gs_amortization', sourceId: ins.id });
       await tx`UPDATE gs_amortizations SET voucher_id = ${v.id} WHERE id = ${ins.id}`;
