@@ -155,7 +155,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await pack('Lättöl 1', { produced_liters: '500', day: `${prev}-05`, best_before: `${prev}-10` }); await flash('Batchen är tappad – svinn 0 %');
   await go(BR);
   assert(nb(await bcard('IPA 1').innerText()).includes('Svinn20'), 'bryggeri: svinnvarning');
-  assert(nb(await bcard('Lättöl 1').innerText()).includes('Bästförehartpasserat'), 'bryggeri: bäst före');
+  assert(nb(await bcard('Lättöl 1').innerText()).includes('Bästföreharpasserat'), 'bryggeri: bäst före');
   const sale = async (n, vals) => { await go(BR); const f = bcard(n).locator('form.br-sale'); await fill(f, vals); await submit(f, 'Sälj'); };
   await sale('IPA 1', { customer: 'Krogen AB', liters: '900', beer_net: '1000', units: '0', day: `${prev}-20` }); await flash('Det finns bara 800 liter kvar');
   await sale('IPA 1', { customer: 'Krogen AB', liters: '100', beer_net: '4000', units: '200', pant_each: '1', day: `${prev}-20` }); await flash('Försäljningen är fakturerad – 5 250,00 kr');
@@ -252,20 +252,23 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await phase('system', 'hourly', { rate: '1000' }); await flash('Fasen systemhandling är tillagd');
   const pcard = (ph) => acard.locator(`.ar-phase[data-phase="${ph}"]`);
   const hours = async (ph, h) => { await go(AR); const f = pcard(ph).locator('form.ar-hours-form'); await fill(f, { person: 'Kim', hours: h }); await submit(f, 'Rapportera tid'); };
-  await hours('sketch', '25'); await flash('Timmarna är rapporterade');
+  await hours('sketch', '25'); await flash('Ange timmar (högst 24 per rad)');
+  await hours('sketch', '20'); await flash('Timmarna är rapporterade');
+  await hours('sketch', '5'); await flash('Timmarna är rapporterade');
   { await go(AR); const f = pcard('sketch').locator('form.ar-change'); await fill(f, { description: 'Extra fasadstudie', amount: '20000' }); await submit(f, 'Lägg till ÄTA'); }
   await flash('ÄTA 20 000,00 kr är tillagd');
   await go(AR);
   assert(await val('.ar-pending') === '30000,00', 'arkitekt: att avräkna ' + await val('.ar-pending'));
   { const f = owner.locator('form.ar-recognize'); await submit(f, 'Avräkna fasta faser'); } await flash('Avräkningen är bokförd: 30 000,00 kr');
   const inv = async (ph, net) => { await go(AR); const f = pcard(ph).locator('form.ar-invoice'); if (net) await fill(f, { net }); await f.locator('button').click(); await owner.waitForURL(/ok=|error=/); };
-  await inv('sketch', '80000'); await flash('Det går bara att fakturera 70 000,00 kr till på fasen');
+  await inv('sketch', '130000'); await flash('Det går bara att fakturera 120 000,00 kr till på fasen');
   await inv('sketch', '50000'); await flash('Fakturan 62 500,00 kr är bokförd');
   await hours('system', '8'); await flash('Timmarna är rapporterade');
   await hours('system', '4,5'); await flash('Timmarna är rapporterade');
   await inv('system'); await flash('Fakturan 15 625,00 kr är bokförd');
   await inv('system'); await flash('Det finns inga ofakturerade timmar');
-  await hours('sketch', '80'); await flash('Timmarna är rapporterade – fasen är över timbudgeten');
+  for (const h of ['24', '24', '24']) { await hours('sketch', h); await flash('Timmarna är rapporterade'); }
+  await hours('sketch', '8'); await flash('Timmarna är rapporterade – fasen är över timbudgeten');
   await go(AR);
   assert(nb(await pcard('sketch').innerText()).includes('Övertimbudget') && await val('.ar-assignment[data-name="Villa Sjö"] .ar-phase[data-phase="sketch"] .ar-hours') === '105', 'arkitekt: över budget');
   await pcard('sketch').locator('button:has-text("Avsluta fas")').click(); await flash('Fasen skiss är avslutad');
