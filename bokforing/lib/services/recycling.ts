@@ -8,6 +8,7 @@ import { parseAmount } from '@/lib/money';
 import { addDays, today } from '@/lib/format';
 import type { Actor } from './actor';
 import { date, int, str } from './input';
+import { maskPnr, validPnr } from '@/lib/cleaning';
 import { RC_VAT_IN, RC_VAT_OUT } from '@/lib/purchase-rc';
 import { ACCOUNTS, PAYMENTS, amountOf, margin, parseKg, purchaseLines, saleLines, type Payment } from '@/lib/recycling';
 
@@ -34,7 +35,7 @@ export async function overview(companyId: number) {
   const name = new Map(grades.map((g) => [g.id, g.name]));
   return {
     grades: grades.map((g) => { const x = totals.find((t) => t.grade_id === g.id)!; return { ...g, boughtKg: x.bkg, soldKg: x.skg, soldNet: x.snet, ...margin({ boughtKg: x.bkg, boughtNet: x.bnet, soldKg: x.skg, soldNet: x.snet }) }; }),
-    purchases: purchases.map((p) => ({ ...p, grade: name.get(p.grade_id) ?? '', noId: p.seller_kind === 'private' && !p.id_number, id_number: p.id_number ? p.id_number.slice(0, 8) + '****' : null })),
+    purchases: purchases.map((p) => ({ ...p, grade: name.get(p.grade_id) ?? '', noId: p.seller_kind === 'private' && !p.id_number, id_number: p.id_number ? (p.seller_kind === 'private' ? maskPnr(p.id_number) : p.id_number) : null })),
     sales: sales.map((s) => ({ ...s, grade: name.get(s.grade_id) ?? '' })),
   };
 }
@@ -52,7 +53,8 @@ export async function buy(actor: Actor, input: Record<string, unknown>) {
   const gradeId = int(input, 'grade_id', 'Sort'); const seller = str(input, 'seller', { required: true, label: 'Säljare', max: 200 });
   const kind = str(input, 'seller_kind'); if (kind !== 'company' && kind !== 'private') throw new ValidationError('Välj företag eller privatperson');
   const idNumber = str(input, 'id_number', { max: 20 }).replace(/\D/g, '') || null;
-  if (idNumber && !/^(\d{10}|\d{12})$/.test(idNumber)) throw new ValidationError('Organisations- eller personnumret ska ha tio eller tolv siffror');
+  if (idNumber && kind === 'company' && !/^\d{10}$/.test(idNumber)) throw new ValidationError('Organisationsnumret ska ha tio siffror');
+  if (idNumber && kind === 'private' && !validPnr(idNumber)) throw new ValidationError('Ange säljarens personnummer med tolv siffror (ÅÅÅÅMMDDNNNN)');
   if (kind === 'company' && !idNumber) throw new ValidationError('Ange säljarens organisationsnummer – omvänd skattskyldighet gäller köp från företag');
   const kg = parseKg(str(input, 'kg')); if (kg == null) throw new ValidationError('Ange vikten i kilo');
   const price = amt(input, 'price_per_kg', 'priset per kilo');
@@ -76,7 +78,7 @@ export async function buy(actor: Actor, input: Record<string, unknown>) {
 
 export async function setIdentity(actor: Actor, id: number, input: Record<string, unknown>) {
   const idNumber = str(input, 'id_number', { required: true, label: 'Personnummer', max: 20 }).replace(/\D/g, '');
-  if (!/^(\d{10}|\d{12})$/.test(idNumber)) throw new ValidationError('Personnumret ska ha tio eller tolv siffror');
+  if (!validPnr(idNumber)) throw new ValidationError('Ange säljarens personnummer med tolv siffror (ÅÅÅÅMMDDNNNN)');
   const r = await sql`UPDATE rc_purchases SET id_number = ${idNumber} WHERE id = ${id} AND company_id = ${actor.companyId} AND seller_kind = 'private' AND id_number IS NULL`;
   if (!r.count) throw new ConflictError('Säljarens identitet är redan registrerad');
   await auditBy(sql, actor, 'identity', 'rc_purchase', id, {});

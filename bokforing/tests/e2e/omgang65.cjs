@@ -214,9 +214,10 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await buy({ seller: 'Bygg AB', seller_kind: 'company', kg: '200', price_per_kg: '40', payment: 'bank', day: TODAY }); await flash('Ange säljarens organisationsnummer');
   await buy({ seller: 'Bygg AB', seller_kind: 'company', id_number: '5566778899', kg: '200', price_per_kg: '40', payment: 'bank', day: TODAY }); await flash('Vågsedeln är bokförd – 8 000,00 kr, omvänd moms 2 000,00 kr');
   await buy({ seller: 'Anonym', seller_kind: 'private', kg: '10', price_per_kg: '45', payment: 'swish', day: TODAY }); await flash('Vågsedeln är bokförd – 450,00 kr');
+  await send(RC, 'tr.rc-prow[data-seller="Per"] form.rc-id', { id_number: '8001011234' }, 'Spara'); await flash('Ange säljarens personnummer med tolv siffror');
   await send(RC, 'tr.rc-prow[data-seller="Per"] form.rc-id', { id_number: '198001011234' }, 'Spara'); await flash('Säljarens identitet är registrerad');
   await go(RC); assert(await owner.locator('tr.rc-prow[data-seller="Per"] .rc-noid').count() === 0 && await owner.locator('tr.rc-prow[data-seller="Anonym"] .rc-noid').count() === 1, 'återvinning: identitet');
-  assert(!nb(await owner.locator('body').innerText()).includes('198001011234'), 'återvinning: personnummer maskas');
+  assert(!nb(await owner.locator('body').innerText()).includes('198001011234') && nb(await owner.locator('tr.rc-prow[data-seller="Per"]').innerText()).includes('19800101-XXXX'), 'återvinning: personnummer maskas');
   const sell = (vals) => send(RC, 'form.rc-sell', vals, 'Fakturera');
   await sell({ buyer: 'Stena', buyer_orgnr: '5560000000', kg: '400', net: '20000', day: TODAY }); await flash('Det finns bara 310 kg Koppar i lager');
   await sell({ buyer: 'Stena', buyer_orgnr: '5560000000', kg: '150', net: '9000', day: TODAY }); await flash('Försäljningen på 9 000,00 kr är fakturerad utan moms');
