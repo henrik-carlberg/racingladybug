@@ -1,0 +1,25 @@
+-- Konferensanläggning: paket med logi 12 % och konferens 25 %, rumsblock med släppdatum, handpenning och tillägg
+CREATE TABLE IF NOT EXISTS conf_bookings (
+  id             serial PRIMARY KEY,
+  company_id     integer NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+  customer       text NOT NULL,
+  arrival        date NOT NULL,
+  rooms          integer NOT NULL CHECK (rooms > 0),
+  release_on     date NOT NULL,
+  package_gross  bigint NOT NULL CHECK (package_gross > 0),
+  lodging_net    bigint NOT NULL CHECK (lodging_net >= 0),
+  conf_net       bigint NOT NULL CHECK (conf_net >= 0),
+  deposit        bigint NOT NULL DEFAULT 0,
+  dep_vat12      bigint NOT NULL DEFAULT 0,
+  dep_vat25      bigint NOT NULL DEFAULT 0,
+  deposit_paid_on date,
+  final_guests   integer,
+  counted_on     date,
+  fee            bigint NOT NULL DEFAULT 0,
+  food           bigint NOT NULL DEFAULT 0,
+  drinks         bigint NOT NULL DEFAULT 0,
+  invoiced_on    date,
+  total          bigint,
+  voucher_id     integer REFERENCES vouchers(id),
+  CHECK (lodging_net + conf_net > 0)
+);
