@@ -6,7 +6,7 @@ import { createVoucher } from '@/lib/server/ledger';
 import { fromSigned } from '@/lib/ledger-lines';
 import { parseAmount } from '@/lib/money';
 import { addDays, today } from '@/lib/format';
-import { COMBINED_MAX, REDUCTION } from '@/lib/rotrut';
+import { reductionUsed, rotRemaining } from './reduction-usage';
 import { maskPnr, normPnr, validPnr } from '@/lib/cleaning';
 import { date, int, str, bool } from './input';
 import type { Actor } from './actor';
@@ -104,11 +104,8 @@ export async function invoiceOrder(actor: Actor, id: number, input: Record<strin
     if (o.kind === 'private' && o.pnr) {
       // Samma lås som RUT i städmodulen: ROT och RUT delar köparens gemensamma tak
       await tx`SELECT pg_advisory_xact_lock(hashtext(${'cleaning_rut:' + actor.companyId + ':' + o.pnr}))`;
-      const year = d.slice(0, 4);
-      const [u] = await tx<{ rot: number; rut: number }[]>`SELECT
-        (SELECT coalesce(sum(rot),0)::float8 FROM inst_orders WHERE company_id = ${actor.companyId} AND kind = 'private' AND pnr = ${o.pnr} AND to_char(invoiced_on,'YYYY') = ${year}) AS rot,
-        (SELECT coalesce(sum(i.rut),0)::float8 FROM cleaning_invoices i JOIN cleaning_contracts c ON c.id = i.contract_id WHERE i.company_id = ${actor.companyId} AND c.pnr = ${o.pnr} AND left(i.period, 4) = ${year}) AS rut`;
-      cap = Math.min(REDUCTION.rot.maxPerYear - u.rot, COMBINED_MAX - u.rot - u.rut);
+      const u = await reductionUsed(tx, actor.companyId, o.pnr, d.slice(0, 4));
+      cap = rotRemaining(u);
     }
     const r = invoiceLines(o.kind, t, cap);
     await ensure(tx, actor.companyId, r.lines);
