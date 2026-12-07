@@ -22,7 +22,7 @@ import { peppolCheck } from '@/lib/services/einvoice';
 import { apEnabled } from '@/lib/server/peppol-ap';
 import { invoiceMessage } from '@/lib/services/peppol';
 import { isVerified } from '@/lib/services/identity';
-import { refreshPeppol, sendViaPeppol } from '../../peppol/actions';
+import { refreshPeppol, sendViaPeppol } from '../../_m/peppol/actions';
 import { listTimeEntries } from '@/lib/services/time';
 import { customerCredit } from '@/lib/services/credit';
 import { creditDecision } from '@/lib/credit';

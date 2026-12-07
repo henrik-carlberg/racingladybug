@@ -1,6 +1,6 @@
 import { Help } from '@/components/Help';
 import { commentCounts } from '@/lib/services/comments';
-import { ask } from '../../fragor/actions';
+import { ask } from '../../_m/fragor/actions';
 import Link from 'next/link';
 import { UndoButton } from '@/components/Undo';
 import { sql } from '@/lib/db';
