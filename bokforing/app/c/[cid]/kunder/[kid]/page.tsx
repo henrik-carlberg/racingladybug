@@ -7,7 +7,7 @@ import { CustomerFields, type CustomerRow } from '@/components/CustomerFields';
 import { saveCustomer, portal, viesCheck } from '../actions';
 import { requestOrigin } from '@/lib/server/origin';
 import { apEnabled } from '@/lib/server/peppol-ap';
-import { lookupCustomer } from '../../peppol/actions';
+import { lookupCustomer } from '../../_m/peppol/actions';
 
 export const dynamic = 'force-dynamic';
 
