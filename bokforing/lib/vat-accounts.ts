@@ -10,7 +10,7 @@ export const EXEMPT: Record<number, string> = {
 };
 /** Särskilda rutor */
 export const SPECIAL: Record<number, string> = {
-  3105: '36', 3106: '35', 3153: '40', 3108: '35', 3231: '41', 3232: '41', 3233: '41', 3305: '40', 3308: '39', 3213: '07', 3234: '41',
+  3105: '36', 3106: '35', 3153: '40', 3108: '35', 3231: '41', 3232: '41', 3233: '41', 3305: '40', 3308: '39', 3213: '07', 3234: '41', 3241: '36',
 };
 /** Ingen försäljningsruta */
 export const OUTSIDE: Record<number, string> = {
