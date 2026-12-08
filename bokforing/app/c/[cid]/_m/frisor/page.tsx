@@ -20,7 +20,7 @@ export default async function Salon({ params, searchParams }: { params: Promise<
       <h1>Frisör och skönhetssalong</h1>
       <Flash searchParams={searchParams} />
       <p className="small">Behandlingar och produkter säljs med 25 % moms. Dricks via kort är lön till personalen och samlas på en skuld tills den betalas ut med lönen.
-        Avgift för uteblivet besök är skadestånd utan moms. Stolhyra till frisörer med egen firma faktureras med 25 % moms och kräver kontrollerad F-skatt.</p>
+        Avgift för uteblivet besök är betalning för den bokade tjänsten och bokförs med 25 % moms. Stolhyra till frisörer med egen firma faktureras med 25 % moms och kräver kontrollerad F-skatt.</p>
       <h2>Dagskassa</h2>
       <form action={dayAction.bind(null, id)} className="row sl-day">
         <input name="services" placeholder="Behandlingar inkl. moms" inputMode="decimal" aria-label="Behandlingar" /><input name="products" placeholder="Produkter inkl. moms" inputMode="decimal" aria-label="Produkter" />
@@ -36,7 +36,7 @@ export default async function Salon({ params, searchParams }: { params: Promise<
       <h2>Uteblivet besök</h2>
       <form action={noShowAction.bind(null, id)} className="row sl-noshow">
         <input name="customer" placeholder="Kund" maxLength={200} required aria-label="Kund" /><input name="amount" placeholder="Avgift" inputMode="decimal" required aria-label="Avgift" />
-        <input type="date" name="day" defaultValue={t} aria-label="Datum" />{bank}<button>Bokför utan moms</button>
+        <input type="date" name="day" defaultValue={t} aria-label="Datum" />{bank}<button>Bokför</button>
       </form>
       <h2>Produktlager</h2>
       <form action={purchaseAction.bind(null, id)} className="row sl-purchase">

@@ -13,8 +13,8 @@ describe('frisör', () => {
     const d = sl.dayLines({ services: 500000, products: 125000, tips: 20000, bank: 1930 });
     expect(sum(d.lines)).toBe(0); expect(d.vat).toBe(125000); expect(acc(d.lines, 1930)).toBe(645000); expect(acc(d.lines, 2830)).toBe(-20000); expect(acc(d.lines, 3235)).toBe(-400000);
     expect(sl.tipsToPayrollLines(20000)).toEqual([{ account: 2830, amount: 20000 }, { account: 7210, amount: -20000 }]);
-    expect(sl.noShowLines(30000, 1930)).toEqual([{ account: 1930, amount: 30000 }, { account: 3237, amount: -30000 }]);
-    expect(boxOf(3237)).toBeNull(); expect(OUTSIDE[3237]).toMatch(/skadestånd/); expect(boxOf(3235)).toBe('05');
+    const n = sl.noShowLines(30000, 1930); expect(n.vat).toBe(6000); expect(acc(n.lines, 3237)).toBe(-24000); expect(sum(n.lines)).toBe(0);
+    expect(boxOf(3237)).toBe('05'); expect(OUTSIDE[3237]).toBeUndefined(); expect(boxOf(3235)).toBe('05');
     const p = sl.purchaseLines(62500, 1930); expect(p.vat).toBe(12500); expect(sum(p.lines)).toBe(0);
     expect(sl.countLines(100000, 80000)).toEqual([{ account: 1459, amount: -20000 }, { account: 4038, amount: 20000 }]); expect(sl.countLines(5000, 5000)).toEqual([]);
     const c = sl.chairLines(400000); expect(c.gross).toBe(500000); expect(acc(c.lines, 3041)).toBe(-400000); expect(sum(c.lines)).toBe(0);

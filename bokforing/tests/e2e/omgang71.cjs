@@ -150,10 +150,11 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await send(SL, 'form.sl-day', { services: '5000', products: '1250', tips: '200' }, 'Bokför'); await flash('Dagskassan är bokförd – moms 1 250,00 kr');
   await send(SL, 'form.sl-day', { services: '100' }, 'Bokför'); await flash(`Dagskassan för ${TODAY} är redan bokförd`);
   await go(SL); assert(await val('.sl-tips') === '200,00kr', 'frisör: dricks ' + await val('.sl-tips'));
+  await send(SL, 'form.sl-tips-form', { month: '2099-01', amount: '100' }, 'Flytta'); await flash('Lönemånaden har inte börjat');
   await send(SL, 'form.sl-tips-form', { month: prevM, amount: '300' }, 'Flytta'); await flash('Det finns bara 200,00 kr dricks att redovisa');
   await send(SL, 'form.sl-tips-form', { month: prevM, amount: '200' }, 'Flytta'); await flash('200,00 kr dricks är flyttad till lönen');
   await go(SL); assert(await owner.locator('form.sl-tips-form').count() === 0, 'frisör: dricks redovisad');
-  await send(SL, 'form.sl-noshow', { customer: 'Cia', amount: '300' }, 'Bokför'); await flash('Avgiften för uteblivet besök är bokförd – 300,00 kr utan moms');
+  await send(SL, 'form.sl-noshow', { customer: 'Cia', amount: '300' }, 'Bokför'); await flash('Avgiften för uteblivet besök är bokförd – moms 60,00 kr');
   await send(SL, 'form.sl-purchase', { supplier: 'Grossist', gross: '1250' }, 'Bokför inköp'); await flash('Inköpet är bokfört – moms 250,00 kr');
   await send(SL, 'form.sl-count', { counted: '800' }, 'Bokför inventering'); await flash('lagret har ökat med 800,00 kr');
   await send(SL, 'form.sl-count', { counted: '500' }, 'Bokför inventering'); await flash('lagret har minskat med 300,00 kr');
@@ -169,7 +170,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await send(SL, `${cr} form.sl-invoice`, {}, 'Fakturera'); await flash('Stolhyran är fakturerad – 5 000,00 kr');
   await go(SL); const stext = nb(await owner.locator('body').innerText());
   assert(stext.includes('811218-XXXX') && !stext.includes('811218-9876') && await owner.locator(`${cr} form.sl-invoice`).count() === 0, 'frisör: maskerat och fakturerat');
-  log('Del 1: frisör – dagskassa med dricks som flyttas till lönen, uteblivet besök utan moms, produktlager med inventering och stolhyra som kräver kontrollerad F-skatt');
+  log('Del 1: frisör – dagskassa med dricks som flyttas till lönen, uteblivet besök med moms, produktlager med inventering och stolhyra som kräver kontrollerad F-skatt');
 
   // ================= Del 2: laddstationer =================
   const EV = B + '/laddning';
@@ -211,6 +212,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await dsell({ channel: 'systembolaget', liters: '100', net: '20000' }); await flash('Försäljningen är bokförd – 40 liter ren alkohol, moms 5 000,00 kr');
   await dsell({ channel: 'export', buyer: 'Importer Inc', liters: '50', net: '10000', day: TODAY }); await flash('Försäljningen är bokförd – 20 liter ren alkohol utan moms');
   await go(B); assert(nb(await owner.locator('body').innerText()).includes('Månadermedalkoholskattattbokföra'), 'översikt: alkoholskatt');
+  await send(DY, 'form.dy-declare', { month: prevM, rate: '0,01' }, 'Bokför skatt'); await flash('Skattesatsen ger ingen skatt');
   await send(DY, 'form.dy-declare', { month: prevM }, 'Bokför skatt'); await flash(`Alkoholskatten för ${prevM} är bokförd – 20 644,00 kr`);
   await go(DY); assert(await owner.locator('form.dy-declare').count() === 0, 'destilleri: deklarerat');
   await dsell({ channel: 'trade', liters: '10', net: '2000' }); await flash(`Alkoholskatten för ${prevM} eller senare är redan deklarerad`);
@@ -261,6 +263,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await send(FK, 'form.fk-waste', { what: 'Bröd', cost: '2000' }, 'Bokför svinn'); await flash('Lagret är bara värt 1000,00 kr');
   await send(FK, 'form.fk-waste', { what: 'Bröd', cost: '100' }, 'Bokför svinn'); await flash('Svinnet är bokfört – 100,00 kr');
   await send(FK, 'form.fk-count', { counted: '600' }, 'Bokför inventering'); await flash('Inventeringen är bokförd – förbrukning 300,00 kr');
+  await send(FK, 'form.fk-waste', { what: 'Bröd', cost: '10', day: day(1) }, 'Bokför svinn'); await flash(`Senaste inventeringen är ${TODAY}`);
   await go(FK); assert(await val('.fk-stock') === '600,00kr', 'foodtruck: lager ' + await val('.fk-stock'));
   log('Del 5: foodtruck – dagskassa per plats med 12 och 25 %, arrangörsavgift som andel eller fast belopp, jämförelse per plats och råvarulager med svinn och inventering');
 
@@ -268,8 +271,8 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await go(`${B}/rapporter/moms?from=${MONTHSTR}-01&to=${TODAY}`);
   await owner.locator('details.vat-sales summary').click();
   const vb = async (a) => nb(await owner.locator(`tr.vat-sale[data-account="${a}"] .vat-sale-box`).innerText());
-  for (const [a, b] of [[3235, '05'], [3236, '05'], [3237, 'Utanför'], [3238, '05'], [3239, '05'], [3240, '05'], [3241, '36'], [3242, '05'], [3243, '05'], [3244, '05']]) assert(await vb(a) === b, `moms: konto ${a} i ruta ${await vb(a)}`);
-  log('Del 6: momsdeklarationen – export av sprit i ruta 36, uteblivet besök utanför och branschkontona i ruta 05');
+  for (const [a, b] of [[3235, '05'], [3236, '05'], [3237, '05'], [3238, '05'], [3239, '05'], [3240, '05'], [3241, '36'], [3242, '05'], [3243, '05'], [3244, '05']]) assert(await vb(a) === b, `moms: konto ${a} i ruta ${await vb(a)}`);
+  log('Del 6: momsdeklarationen – export av sprit i ruta 36 och branschkontona i ruta 05');
 
   await go(B);
   const home = nb(await owner.locator('body').innerText());

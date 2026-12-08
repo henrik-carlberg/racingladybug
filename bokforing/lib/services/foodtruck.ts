@@ -20,6 +20,11 @@ export const FEE_DUE_DAYS = 7;
 type Place = { id: number; name: string; fee_kind: FeeKind; fixed_fee: number; share: number; fee_paid_on: string | null; fee_net: number | null };
 const PCOLS = sql`id, name, fee_kind, fixed_fee::float8 AS fixed_fee, share, to_char(fee_paid_on,'YYYY-MM-DD') AS fee_paid_on, fee_net::float8 AS fee_net`;
 const stockValue = async (db: Tx | typeof sql, companyId: number) => (await db<{ v: number }[]>`SELECT coalesce(sum(amount),0)::float8 AS v FROM fk_stock WHERE company_id = ${companyId}`)[0].v;
+/** Lagerhändelser får inte dateras före senaste inventeringen – lagervärdet gäller från den */
+async function afterCount(tx: Tx, companyId: number, d: string) {
+  const [c] = await tx<{ day: string | null }[]>`SELECT to_char(max(day),'YYYY-MM-DD') AS day FROM fk_stock WHERE company_id = ${companyId} AND kind = 'count'`;
+  if (c.day && d < c.day) throw new ValidationError(`Senaste inventeringen är ${c.day}`);
+}
 const kr = (o: number) => (o / 100).toFixed(2).replace('.', ',');
 
 export async function overview(companyId: number) {
@@ -102,6 +107,7 @@ export async function waste(actor: Actor, input: Record<string, unknown>) {
   const what = str(input, 'what', { required: true, label: 'Vad', max: 200 }); const cost = amt(input, 'cost', 'värdet'); const d = past(input, 'day', 'Datum');
   return sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${'foodtruck_stock:' + actor.companyId}))`;
+    await afterCount(tx, actor.companyId, d);
     const stock = await stockValue(tx, actor.companyId); if (cost > stock) throw new ConflictError(`Lagret är bara värt ${kr(stock)} kr`);
     const [ins] = await tx<{ id: number }[]>`INSERT INTO fk_stock (company_id, kind, what, amount, day) VALUES (${actor.companyId}, 'waste', ${what}, ${-cost}, ${d}) RETURNING id`;
     const l = wasteLines(cost); await ensure(tx, actor.companyId, l);
@@ -117,6 +123,7 @@ export async function count(actor: Actor, input: Record<string, unknown>) {
   const counted = amt(input, 'counted', 'räknat lagervärde', false); const d = past(input, 'day', 'Datum');
   return sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${'foodtruck_stock:' + actor.companyId}))`;
+    await afterCount(tx, actor.companyId, d);
     const book = await stockValue(tx, actor.companyId); const used = book - counted; const l = countLines(book, counted);
     const [ins] = await tx<{ id: number }[]>`INSERT INTO fk_stock (company_id, kind, what, amount, day) VALUES (${actor.companyId}, 'count', 'Inventering', ${-used}, ${d}) RETURNING id`;
     if (l.length) { await ensure(tx, actor.companyId, l);

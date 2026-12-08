@@ -17,7 +17,11 @@ export function dayLines({ services, products, tips, bank }: { services: number;
 }
 /** Dricksen redovisas i lönen: skulden nollas mot lönekostnaden (lönen bokas brutto inklusive dricks) */
 export const tipsToPayrollLines = (amount: number): L[] => nz([{ account: ACCOUNTS.tips, amount }, { account: ACCOUNTS.salary, amount: -amount }]);
-export const noShowLines = (amount: number, bank: number): L[] => nz([{ account: bank, amount }, { account: ACCOUNTS.noShow, amount: -amount }]);
+/** Avgift för uteblivet besök: kunden hade rätt till tjänsten, så avgiften behandlas som betalning för den med 25 % moms (jfr C-295/17 MEO) */
+export function noShowLines(gross: number, bank: number) {
+  const vat = vat25In(gross);
+  return { vat, lines: nz([{ account: bank, amount: gross }, { account: ACCOUNTS.noShow, amount: -(gross - vat) }, { account: ACCOUNTS.vat25, amount: -vat }]) };
+}
 export function purchaseLines(gross: number, bank: number) {
   const vat = vat25In(gross);
   return { vat, lines: nz([{ account: ACCOUNTS.purchases, amount: gross - vat }, { account: ACCOUNTS.inVat, amount: vat }, { account: bank, amount: -gross }]) };

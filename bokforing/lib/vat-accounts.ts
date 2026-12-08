@@ -16,7 +16,7 @@ export const SPECIAL: Record<number, string> = {
 export const OUTSIDE: Record<number, string> = {
   3109: 'OSS – redovisas i OSS-deklarationen', 3211: 'Vinstmarginalbeskattning – försäljningspris före avräkning', 3731: 'Upplupen kundbonus (periodisering)',
   3798: 'Returreserv (periodisering)', 3144: 'Ersättning för förlorad utrustning (skadestånd)', 3171: 'Skadeersättning stuguthyrning',
-  3210: 'Skadeersättning biluthyrning', 3237: 'Uteblivet besök (skadestånd)', 3214: 'Vinstmarginalbeskattning – inköpsdel', 3215: 'Resetjänster – del utanför vinstmarginalen',
+  3210: 'Skadeersättning biluthyrning', 3214: 'Vinstmarginalbeskattning – inköpsdel', 3215: 'Resetjänster – del utanför vinstmarginalen',
   3739: 'Återbäring till medlemmar', 3740: 'Öres- och kassadifferenser', 3790: 'Intäktskorrigeringar (lojalitetspoäng)', 3795: 'Förändring av upparbetade intäkter',
 };
 

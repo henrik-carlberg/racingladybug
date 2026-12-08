@@ -122,7 +122,7 @@ export async function declare(actor: Actor, input: Record<string, unknown>) {
   return sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${'distillery_tax:' + actor.companyId}))`;
     const [r] = await tx<{ p: number }[]>`SELECT coalesce(sum(lpa),0)::float8 AS p FROM dy_sales WHERE company_id = ${actor.companyId} AND channel <> 'export' AND to_char(day,'YYYY-MM') = ${month}`;
-    const pure = Math.round(r.p * 100) / 100; const tax = spiritTax(pure, rate);
+    const pure = Math.round(r.p * 100) / 100; const tax = spiritTax(pure, rate); if (pure > 0 && tax === 0) throw new ValidationError('Skattesatsen ger ingen skatt – kontrollera satsen per liter ren alkohol');
     const [ins] = await tx<{ id: number }[]>`INSERT INTO dy_taxes (company_id, month, lpa, tax) VALUES (${actor.companyId}, ${month}, ${pure}, ${tax}) ON CONFLICT (company_id, month) DO NOTHING RETURNING id`;
     if (!ins) throw new ConflictError(`Alkoholskatten för ${month} är redan deklarerad`);
     const l = taxLines(tax);

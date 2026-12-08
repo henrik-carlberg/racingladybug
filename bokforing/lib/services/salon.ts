@@ -63,14 +63,14 @@ export async function day(actor: Actor, input: Record<string, unknown>) {
 
 /** Dricks som lagts på lönen för en månad: skulden nollas mot lönekostnaden */
 export async function tipsToPayroll(actor: Actor, input: Record<string, unknown>) {
-  const month = monthOf(input); const amount = amt(input, 'amount', 'dricksen i lönen');
+  const month = monthOf(input); const amount = amt(input, 'amount', 'dricksen i lönen'); if (month > ym(today())) throw new ValidationError('Lönemånaden har inte börjat');
   return sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${'salon_tips:' + actor.companyId}))`;
     const open = await openTips(tx, actor.companyId); if (amount > open) throw new ConflictError(`Det finns bara ${(open / 100).toFixed(2).replace('.', ',')} kr dricks att redovisa`);
     const [ins] = await tx<{ id: number }[]>`INSERT INTO sl_tips_payroll (company_id, month, amount) VALUES (${actor.companyId}, ${month}, ${amount}) ON CONFLICT (company_id, month) DO NOTHING RETURNING id`;
     if (!ins) throw new ConflictError(`Dricksen för ${month} är redan redovisad`);
     const l = tipsToPayrollLines(amount); await ensure(tx, actor.companyId, l);
-    const v = await createVoucher(tx, { actor, date: monthEndOf(month), description: `Dricks redovisad i lönen ${month}`, lines: fromSigned(l), sourceType: 'salon_tips', sourceId: ins.id });
+    const v = await createVoucher(tx, { actor, date: monthEndOf(month) < today() ? monthEndOf(month) : today(), description: `Dricks redovisad i lönen ${month}`, lines: fromSigned(l), sourceType: 'salon_tips', sourceId: ins.id });
     await tx`UPDATE sl_tips_payroll SET voucher_id = ${v.id} WHERE id = ${ins.id}`;
     await auditBy(tx, actor, 'tips_payroll', 'sl_tips_payroll', ins.id, { month, amount });
     return amount;
@@ -81,11 +81,11 @@ export async function noShow(actor: Actor, input: Record<string, unknown>) {
   const customer = str(input, 'customer', { required: true, label: 'Kund', max: 200 }); const amount = amt(input, 'amount', 'avgiften'); const d = past(input, 'day', 'Datum'); const bank = bankOf(input);
   return sql.begin(async (tx) => {
     const [ins] = await tx<{ id: number }[]>`INSERT INTO sl_noshows (company_id, customer, amount, day) VALUES (${actor.companyId}, ${customer}, ${amount}, ${d}) RETURNING id`;
-    const l = noShowLines(amount, bank); await ensure(tx, actor.companyId, l);
-    const v = await createVoucher(tx, { actor, date: d, description: `Uteblivet besök: ${customer} (skadestånd, ingen moms)`, lines: fromSigned(l), sourceType: 'salon_noshow', sourceId: ins.id });
+    const r = noShowLines(amount, bank); await ensure(tx, actor.companyId, r.lines);
+    const v = await createVoucher(tx, { actor, date: d, description: `Uteblivet besök: ${customer}`, lines: fromSigned(r.lines), sourceType: 'salon_noshow', sourceId: ins.id });
     await tx`UPDATE sl_noshows SET voucher_id = ${v.id} WHERE id = ${ins.id}`;
     await auditBy(tx, actor, 'noshow', 'sl_noshow', ins.id, { amount });
-    return amount;
+    return r.vat;
   });
 }
 
