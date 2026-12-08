@@ -10,13 +10,13 @@ export const EXEMPT: Record<number, string> = {
 };
 /** Särskilda rutor */
 export const SPECIAL: Record<number, string> = {
-  3105: '36', 3106: '35', 3153: '40', 3108: '35', 3231: '41', 3232: '41', 3233: '41', 3305: '40', 3308: '39', 3213: '07', 3234: '41',
+  3105: '36', 3106: '35', 3153: '40', 3108: '35', 3231: '41', 3232: '41', 3233: '41', 3305: '40', 3308: '39', 3213: '07', 3234: '41', 3241: '36',
 };
 /** Ingen försäljningsruta */
 export const OUTSIDE: Record<number, string> = {
   3109: 'OSS – redovisas i OSS-deklarationen', 3211: 'Vinstmarginalbeskattning – försäljningspris före avräkning', 3731: 'Upplupen kundbonus (periodisering)',
   3798: 'Returreserv (periodisering)', 3144: 'Ersättning för förlorad utrustning (skadestånd)', 3171: 'Skadeersättning stuguthyrning',
-  3210: 'Skadeersättning biluthyrning', 3214: 'Vinstmarginalbeskattning – inköpsdel', 3215: 'Resetjänster – del utanför vinstmarginalen',
+  3210: 'Skadeersättning biluthyrning', 3237: 'Uteblivet besök (skadestånd)', 3214: 'Vinstmarginalbeskattning – inköpsdel', 3215: 'Resetjänster – del utanför vinstmarginalen',
   3739: 'Återbäring till medlemmar', 3740: 'Öres- och kassadifferenser', 3790: 'Intäktskorrigeringar (lojalitetspoäng)', 3795: 'Förändring av upparbetade intäkter',
 };
 
