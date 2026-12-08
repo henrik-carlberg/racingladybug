@@ -161,6 +161,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await send(TH, `${ts('DEF456-winter')} form.th-storage`, { starts_on: TODAY, ends_on: day(-100), net: '300' }, 'Fakturera förvaring'); await flash('Förvaringen är fakturerad');
   await send(TH, `${ts('XYZ999-winter')} form.th-book`, { booked_on: day(-3) }, 'Boka skifte'); await flash('Skiftet för XYZ999 är bokat');
   await send(TH, `${ts('ABC123-winter')} form.th-change`, { change_net: '400', tyres_net: '4000', tread_mm: '8' }, 'Skifte utfört'); await flash('Skiftet är fakturerat – 5 500,00 kr');
+  await send(TH, `${ts('ABC123-winter')} form.th-change`, { change_net: '400' }, 'Skifte utfört'); await flash('Ett skifte för ABC123 är redan fakturerat');
   await go(TH);
   assert(await owner.locator(`${ts('ABC123-winter')} .th-replace`).count() === 0 && await owner.locator(`${ts('XYZ999-winter')} .th-booked`).count() === 1, 'däck: skifte');
   if (WINTER) assert(await owner.locator(`${ts('DEF456-winter')} .th-waiting`).count() === 1 && await owner.locator(`${ts('ABC123-winter')} .th-waiting`).count() === 0
@@ -202,6 +203,8 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await send(DL, `${dr('P-17')} form.dl-remake`, { cost: '200' }, 'Gör om'); await flash('Omgörningen är registrerad – 50,00 kr ur garantiavsättningen, 150,00 kr utöver avsättningen');
   await send(DL, 'form.dl-month', {}, 'Fakturera månaden'); await flash('2 kliniker är fakturerade – 7 000,00 kr momsfritt');
   await send(DL, 'form.dl-month', {}, 'Fakturera månaden'); await flash('Det finns inga levererade arbeten att fakturera för månaden');
+  await send(DL, `${dr('P-18')} form.dl-deliver`, { pct: '0' }, 'Levererad'); await flash('Arbetet är levererat – garantiavsättning 0,00 kr');
+  await send(DL, 'form.dl-month', {}, 'Fakturera månaden'); await flash('1 kliniker är fakturerade – 8 000,00 kr momsfritt');
   await go(DL); assert(await val('.dl-provision') === '60,00' && await owner.locator('form.dl-release button').isDisabled(), 'tandtekniker: avsättning ' + await val('.dl-provision'));
   assert(await owner.locator('tr.dl-row[data-ref="P-17"][data-remake="1"]').count() === 2, 'tandtekniker: omgörningar');
   log('Del 3: tandtekniker – inga personnummer, momsfria arbeten med legering, garantiavsättning vid leverans, omgörning ur avsättningen och månadsfaktura per klinik');
@@ -210,7 +213,9 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   const SY = B + '/bilskrot';
   const recv = (vals) => send(SY, 'form.sy-receive', { received_on: TODAY, ...vals }, 'Ta emot');
   await recv({ regno: 'AAA 111', seller: 'Privat Per', seller_kind: 'private', price: '1000', weight_kg: '1200', received_on: day(40) }); await flash('AAA111 är mottagen');
-  await recv({ regno: 'BBB 222', seller: 'Bilfirma AB', seller_kind: 'company', price: '2500', fee: '250', weight_kg: '1000' }); await flash('BBB222 är mottagen – ingående moms 500,00 kr');
+  await recv({ regno: 'BBB 222', seller: 'Bilfirma AB', seller_kind: 'company', price: '2500', vat: '600', weight_kg: '1000' }); await flash('Momsen kan inte vara mer än 25 %');
+  await recv({ regno: 'BBB 222', seller: 'Bilfirma AB', seller_kind: 'company', price: '2500', vat: '500', fee: '250', weight_kg: '1000' }); await flash('BBB222 är mottagen – ingående moms 500,00 kr');
+  await recv({ regno: 'CCC 333', seller: 'Verkstad AB', seller_kind: 'company_rc', price: '2000', weight_kg: '900' }); await flash('CCC333 är mottagen – ingående moms 500,00 kr');
   await recv({ regno: 'BBB222', seller: 'Bilfirma AB', weight_kg: '1000' }); await flash('BBB222 är redan mottagen och inte anmäld som skrotad');
   const scrapSale = (vals) => send(SY, 'form.sy-scrap', { day: TODAY, ...vals }, 'Fakturera');
   await scrapSale({ buyer: 'Stena Metall', vat_no: 'SE556677889901', kg: '500', net: '1000' }); await flash('Det finns bara 0 kg skrot från anmälda fordon');
@@ -228,7 +233,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   const vb = async (a) => nb(await owner.locator(`tr.vat-sale[data-account="${a}"] .vat-sale-box`).innerText());
   for (const [a, b] of [[3206, '05'], [3207, '05'], [3208, '05'], [3209, '05'], [3217, '05'], [3218, '05'], [3216, '42'], [3233, '41'], [3210, 'Utanför']]) assert(await vb(a) === b, `moms: konto ${a} i ruta ${await vb(a)}`);
   const boxAmt = async (b) => nb(await owner.locator('tr', { has: owner.locator(`td:text-is("${b}")`) }).first().locator('td.num').innerText());
-  assert(await boxAmt('42') === '7000' && await boxAmt('41') === '1600', 'moms: ruta 42 ' + await boxAmt('42') + ' ruta 41 ' + await boxAmt('41'));
+  assert(await boxAmt('42') === '15000' && await boxAmt('41') === '1600', 'moms: ruta 42 ' + await boxAmt('42') + ' ruta 41 ' + await boxAmt('41'));
   log('Del 5: momsdeklarationen – branschkonton 32xx i ruta 05, tandtekniska arbeten i ruta 42, skrot med omvänd skattskyldighet i ruta 41 och skadestånd utanför');
 
   // Att göra-listan

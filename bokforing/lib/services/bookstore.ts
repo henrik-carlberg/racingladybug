@@ -11,7 +11,7 @@ import type { Actor } from './actor';
 import { ACCOUNTS, RETURN_DAYS, prevQuarter, quarterEnd, releaseLines, reserveLeft, returnLines, storeDayLines, tradeLines } from '@/lib/bookstore';
 
 const NAMES: Record<number, string> = { [ACCOUNTS.books]: 'Bokförsäljning butik, 6 % moms', [ACCOUNTS.other]: 'Övrig butiksförsäljning, 25 % moms', [ACCOUNTS.trade]: 'Förlagsförsäljning till bokhandel, 6 % moms',
-  [ACCOUNTS.returns]: 'Returer och returreserv', [ACCOUNTS.reserve]: 'Reserv för returer', [ACCOUNTS.vat6]: 'Utgående moms 6 %', [ACCOUNTS.vat25]: 'Utgående moms 25 %', [ACCOUNTS.receivable]: 'Kundfordringar' };
+  [ACCOUNTS.returns]: 'Returer', [ACCOUNTS.reserveCost]: 'Förändring av returreserv', [ACCOUNTS.reserve]: 'Reserv för returer', [ACCOUNTS.vat6]: 'Utgående moms 6 %', [ACCOUNTS.vat25]: 'Utgående moms 25 %', [ACCOUNTS.receivable]: 'Kundfordringar' };
 const ensure = async (tx: Tx, companyId: number, lines: { account: number }[]) => { for (const l of lines) if (NAMES[l.account]) await tx`INSERT INTO accounts (company_id, number, name) VALUES (${companyId}, ${l.account}, ${NAMES[l.account]}) ON CONFLICT DO NOTHING`; };
 const bankOf = (input: Record<string, unknown>) => { const b = int(input, 'bank_account', 'Bankkonto'); if (b < 1900 || b > 1999) throw new ValidationError('Välj ett bankkonto (19xx)'); return b; };
 const amt = (input: Record<string, unknown>, k: string, label: string, required = true) => { const s = str(input, k); if (!s) { if (required) throw new ValidationError(`Ange ${label}`); return 0; } const a = parseAmount(s); if (a == null || a < 0 || (required && a === 0)) throw new ValidationError(`Ogiltigt belopp: ${label}`); return a; };

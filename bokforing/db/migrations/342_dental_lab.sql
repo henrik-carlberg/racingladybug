@@ -6,9 +6,9 @@ CREATE TABLE IF NOT EXISTS dl_statements (
   clinic      text NOT NULL,
   month       text NOT NULL,
   total       bigint NOT NULL,
-  voucher_id  integer REFERENCES vouchers(id),
-  UNIQUE (company_id, clinic, month)
+  voucher_id  integer REFERENCES vouchers(id)
 );
+CREATE INDEX IF NOT EXISTS dl_statements_company ON dl_statements (company_id, month);
 CREATE TABLE IF NOT EXISTS dl_orders (
   id            serial PRIMARY KEY,
   company_id    integer NOT NULL REFERENCES companies(id) ON DELETE CASCADE,

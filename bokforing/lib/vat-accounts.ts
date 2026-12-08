@@ -6,15 +6,16 @@
 /** Ruta 42: momsfri eller utomlands omsatt försäljning */
 export const EXEMPT: Record<number, string> = {
   3004: 'Försäljning inom Sverige, momsfri', 3006: 'Ersättning från regionen (vård)', 3078: 'Ombudsprovision spel', 3082: 'Tandvård',
-  3083: 'Frisktandvård', 3153: 'Försäljning via spelplattformar utanför Sverige', 3180: 'Lokalhyra utan frivillig skattskyldighet', 3216: 'Tandtekniska arbeten',
+  3083: 'Frisktandvård', 3180: 'Lokalhyra utan frivillig skattskyldighet', 3216: 'Tandtekniska arbeten',
 };
 /** Särskilda rutor */
 export const SPECIAL: Record<number, string> = {
-  3105: '36', 3106: '35', 3108: '35', 3231: '41', 3232: '41', 3233: '41', 3305: '40', 3308: '39', 3213: '07',
+  3105: '36', 3106: '35', 3153: '40', 3108: '35', 3231: '41', 3232: '41', 3233: '41', 3305: '40', 3308: '39', 3213: '07',
 };
 /** Ingen försäljningsruta */
 export const OUTSIDE: Record<number, string> = {
-  3109: 'OSS – redovisas i OSS-deklarationen', 3144: 'Ersättning för förlorad utrustning (skadestånd)', 3171: 'Skadeersättning stuguthyrning',
+  3109: 'OSS – redovisas i OSS-deklarationen', 3211: 'Vinstmarginalbeskattning – försäljningspris före avräkning', 3731: 'Upplupen kundbonus (periodisering)',
+  3798: 'Returreserv (periodisering)', 3144: 'Ersättning för förlorad utrustning (skadestånd)', 3171: 'Skadeersättning stuguthyrning',
   3210: 'Skadeersättning biluthyrning', 3214: 'Vinstmarginalbeskattning – inköpsdel', 3215: 'Resetjänster – del utanför vinstmarginalen',
   3739: 'Återbäring till medlemmar', 3740: 'Öres- och kassadifferenser', 3790: 'Intäktskorrigeringar (lojalitetspoäng)', 3795: 'Förändring av upparbetade intäkter',
 };

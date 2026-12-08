@@ -6,7 +6,8 @@ describe('momsruta 05 och 42', () => {
   it('branschkonton 31xx/32xx med moms hamnar i ruta 05, momsfria i 42 och skadestånd utanför', () => {
     for (const n of [3001, 3002, 3003, 3056, 3112, 3150, 3168, 3196, 3200, 3204, 3205, 3208, 3217]) expect(boxOf(n)).toBe('05');
     for (const n of [3004, 3006, 3078, 3082, 3083, 3180, 3216]) expect(boxOf(n)).toBe('42');
-    for (const n of [3144, 3171, 3210, 3740, 3795, 3109, 3214]) expect(boxOf(n)).toBeNull();
+    for (const n of [3144, 3171, 3210, 3740, 3795, 3109, 3214, 3211, 3731, 3798]) expect(boxOf(n)).toBeNull();
+    expect(boxOf(3153)).toBe('40'); expect(boxOf(3730)).toBe('05'); expect(boxOf(3073)).toBe('05');
     expect(boxOf(3233)).toBe('41'); expect(boxOf(3308)).toBe('39'); expect(boxOf(3213)).toBe('07'); expect(boxOf(3960)).toBeNull();
   });
   it('rutorna summeras från kontokartan', () => {
@@ -53,7 +54,8 @@ describe('tandtekniker och bilskrot', () => {
     expect(lab.warrantyEnds('2024-02-29')).toBe('2026-02-28');
   });
   it('privat inköp utan moms, skrot med omvänd skattskyldighet, delar 25 %', () => {
-    expect(scrap.purchaseLines(false, 100000, 1930).vat).toBe(0); expect(scrap.purchaseLines(true, 125000, 1930).vat).toBe(25000);
+    expect(scrap.purchaseLines('private', 100000, 0, 1930).vat).toBe(0); expect(scrap.purchaseLines('company', 125000, 25000, 1930).vat).toBe(25000); expect(scrap.purchaseLines('company', 100000, 0, 1930).vat).toBe(0);
+    const rc = scrap.purchaseLines('company_rc', 100000, 0, 1930); expect(sum(rc.lines)).toBe(0); expect(acc(rc.lines, 4415)).toBe(100000); expect(acc(rc.lines, 2614)).toBe(-25000); expect(acc(rc.lines, 2647)).toBe(25000);
     expect(scrap.scrapLines(300000)).toEqual([{ account: 1510, amount: 300000 }, { account: 3233, amount: -300000 }]);
     const p = scrap.partLines(125000); expect(sum(p.lines)).toBe(0); expect(p.vat).toBe(25000);
     expect(scrap.validVatNo('SE 556677-8899 01')).toBe(true); expect(scrap.validVatNo('5566778899')).toBe(false);

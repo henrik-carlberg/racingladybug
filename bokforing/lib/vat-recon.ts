@@ -1,3 +1,4 @@
+import { boxOf } from './vat-accounts';
 // Momsavstämning på verifikationsnivå: momssats mot konto, omvänd skattskyldighet och momsfri EU-försäljning.
 // Saldo per rad = kredit − debet (positivt för intäkter och utgående moms).
 import { monthEnd } from '@/lib/format';
@@ -14,7 +15,8 @@ const OUT: [number, (n: number) => boolean][] = [
 const SALES_RATE: Record<number, number> = { 3001: 25, 3002: 12, 3003: 6 };
 const RC_OUT = [2614, 2624, 2634];
 const isRcBase = (n: number) => between(n, 4515, 4517) || n === 4535 || between(n, 4415, 4417) || between(n, 4425, 4427);
-const EXEMPT_SALES = [3105, 3106, 3108, 3305, 3308, 3231, 3232];
+// Försäljning utan utgående moms: momsfri (ruta 42) och särskilda rutor utom vinstmarginalbeskattning (ruta 07)
+const noVatSale = (n: number) => { const b = boxOf(n); return b != null && b !== '05' && b !== '07'; };
 const krs = (o: number) => `${Math.round(o / 100).toLocaleString('sv-SE')} kr`;
 const tol = (x: number) => Math.max(100, Math.abs(x) * 0.01);
 
@@ -28,7 +30,7 @@ export function checkVoucher(lines: Line[]): Issue[] {
     else if (base && Math.abs(vat - base * rate / 100) > tol(base * rate / 100)) issues.push({ key: 'rate', text: `Utgående moms ${rate} % är ${krs(vat)} men försäljningen ${krs(base)} ger ${krs(Math.round(base * rate / 100))}` });
     else if (vat && !base && lines.some((l) => SALES_RATE[l.account])) issues.push({ key: 'rate', text: `Utgående moms ${rate} % (${krs(vat)}) bokad på försäljning med annan momssats` });
   }
-  const exempt = s((n) => EXEMPT_SALES.includes(n));
+  const exempt = s(noVatSale);
   if (exempt && outTotal) issues.push({ key: 'exempt_vat', text: `Momsfri försäljning (${krs(exempt)}) har utgående moms ${krs(outTotal)}` });
   const rcBase = -s(isRcBase), rcVat = s((n) => RC_OUT.includes(n)), input = -s((n) => between(n, 2640, 2649));
   if (rcBase && !rcVat) issues.push({ key: 'rc_out', text: `Inköp med omvänd skattskyldighet ${krs(rcBase)} saknar utgående moms (2614/2624/2634)` });

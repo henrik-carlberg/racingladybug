@@ -105,13 +105,14 @@ export async function doChange(actor: Actor, id: number, input: Record<string, u
   const d = past(input, 'day', 'Datum'); const tread = treadOf(input);
   return sql.begin(async (tx) => {
     const s = await getSet(tx, actor.companyId, id);
+    const [same] = await tx`SELECT 1 FROM th_changes WHERE set_id = ${id} AND done_on = ${d}`; if (same) throw new ConflictError(`Ett skifte för ${s.regno} är redan fakturerat ${d}`);
     const [c] = await tx<{ id: number }[]>`SELECT id FROM th_changes WHERE set_id = ${id} AND done_on IS NULL ORDER BY id LIMIT 1 FOR UPDATE`;
     const r = changeLines(changeNet, tyresNet);
     const cid = c ? c.id : (await tx<{ id: number }[]>`INSERT INTO th_changes (company_id, set_id, booked_on) VALUES (${actor.companyId}, ${id}, ${d}) RETURNING id`)[0].id;
     await ensure(tx, actor.companyId, r.lines);
     const v = await createVoucher(tx, { actor, date: d, description: `Hjulskifte ${s.regno}${tyresNet ? ' med nya däck' : ''}`, lines: fromSigned(r.lines), sourceType: 'tyre_change', sourceId: cid });
     await tx`UPDATE th_changes SET done_on = ${d}, change_net = ${changeNet}, tyres_net = ${tyresNet}, voucher_id = ${v.id} WHERE id = ${cid}`;
-    if (tread != null || tyresNet) await tx`UPDATE th_sets SET tread_mm = ${tread} WHERE id = ${id}`;
+    if (tread != null) await tx`UPDATE th_sets SET tread_mm = coalesce(${tread}, tread_mm) WHERE id = ${id}`;
     await auditBy(tx, actor, 'change', 'th_change', cid, { change_net: changeNet, tyres_net: tyresNet });
     return r;
   });

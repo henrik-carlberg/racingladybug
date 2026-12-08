@@ -81,7 +81,7 @@ export async function remake(actor: Actor, id: number, input: Record<string, unk
   });
 }
 
-/** Månadsfaktura per klinik för levererade arbeten i månaden */
+/** Månadsfaktura per klinik för levererade arbeten i månaden som inte är fakturerade – kan köras igen för leveranser som kommit till efteråt */
 export async function invoiceMonth(actor: Actor, input: Record<string, unknown>) {
   const month = str(input, 'month'); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new ValidationError('Ange månaden (ÅÅÅÅ-MM)');
   if (month > today().slice(0, 7)) throw new ValidationError('Månaden har inte börjat');
@@ -92,8 +92,7 @@ export async function invoiceMonth(actor: Actor, input: Record<string, unknown>)
       WHERE company_id = ${actor.companyId} AND delivered_on IS NOT NULL AND to_char(delivered_on,'YYYY-MM') = ${month} AND statement_id IS NULL AND price + alloy > 0 GROUP BY clinic ORDER BY clinic`;
     let n = 0, total = 0;
     for (const g of groups) {
-      const [ins] = await tx<{ id: number }[]>`INSERT INTO dl_statements (company_id, clinic, month, total) VALUES (${actor.companyId}, ${g.clinic}, ${month}, ${g.total}) ON CONFLICT DO NOTHING RETURNING id`;
-      if (!ins) continue;
+      const [ins] = await tx<{ id: number }[]>`INSERT INTO dl_statements (company_id, clinic, month, total) VALUES (${actor.companyId}, ${g.clinic}, ${month}, ${g.total}) RETURNING id`;
       const lines = statementLines(g.total); await ensure(tx, actor.companyId, lines);
       const v = await createVoucher(tx, { actor, date: d, description: `Tandtekniska arbeten ${month}: ${g.clinic} (momsfritt)`, lines: fromSigned(lines), sourceType: 'dental_lab_statement', sourceId: ins.id });
       await tx`UPDATE dl_statements SET voucher_id = ${v.id} WHERE id = ${ins.id}`;

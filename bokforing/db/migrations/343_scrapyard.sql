@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS sy_vehicles (
   reported_on  date,
   voucher_id   integer REFERENCES vouchers(id)
 );
+CREATE UNIQUE INDEX IF NOT EXISTS sy_vehicles_open ON sy_vehicles (company_id, regno) WHERE reported_on IS NULL;
 CREATE TABLE IF NOT EXISTS sy_sales (
   id          serial PRIMARY KEY,
   company_id  integer NOT NULL REFERENCES companies(id) ON DELETE CASCADE,

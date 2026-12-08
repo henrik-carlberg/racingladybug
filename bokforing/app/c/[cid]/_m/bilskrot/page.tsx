@@ -2,7 +2,7 @@ import { requireCompany } from '@/lib/server/auth';
 import { Flash, type SP } from '@/components/ui';
 import { kr, today } from '@/lib/format';
 import { overview } from '@/lib/services/scrapyard';
-import { REPORT_DAYS } from '@/lib/scrapyard';
+import { REPORT_DAYS, SELLERS } from '@/lib/scrapyard';
 import { partAction, receiveAction, reportAction, scrapAction } from './actions';
 const kg = (n: number) => String(n).replace('.', ',');
 
@@ -17,13 +17,13 @@ export default async function Bilskrot({ params, searchParams }: { params: Promi
     <div style={{ maxWidth: 1300 }}>
       <h1>Bilskrot</h1>
       <Flash searchParams={searchParams} />
-      <p className="small">Fordon köps in från privatpersoner utan moms och från företag med moms. Metallskrot säljs till företag med omvänd skattskyldighet (ruta 41, ingen utgående moms) och kräver köparens
+      <p className="small">Fordon köps in från privatpersoner utan moms, från företag med den moms som står på fakturan eller med omvänd skattskyldighet när ett företag säljer ett skrotfordon. Metallskrot säljs till företag med omvänd skattskyldighet (ruta 41, ingen utgående moms) och kräver köparens
         momsregistreringsnummer. Begagnade delar säljs med 25 % moms och mottagningsavgiften bokas på eget konto. Fordon som inte anmälts som skrotade inom {REPORT_DAYS} dagar markeras.</p>
       <h2>Ta emot fordon</h2>
       <form action={receiveAction.bind(null, id)} className="row sy-receive">
         <input name="regno" placeholder="Reg.nr" maxLength={20} required aria-label="Registreringsnummer" style={{ maxWidth: '7rem' }} /><input name="seller" placeholder="Säljare" maxLength={200} required aria-label="Säljare" />
-        <select name="seller_kind" aria-label="Säljare är"><option value="private">Privatperson</option><option value="company">Företag</option></select>
-        <input name="price" placeholder="Inköpspris inkl. ev. moms" inputMode="decimal" aria-label="Inköpspris" /><input name="fee" placeholder="Mottagningsavgift inkl. moms" inputMode="decimal" aria-label="Mottagningsavgift" />
+        <select name="seller_kind" aria-label="Säljare är">{Object.entries(SELLERS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <input name="price" placeholder="Inköpspris inkl. ev. moms" inputMode="decimal" aria-label="Inköpspris" /><input name="vat" placeholder="Moms på fakturan" inputMode="decimal" aria-label="Moms på fakturan" style={{ maxWidth: '8rem' }} /><input name="fee" placeholder="Mottagningsavgift inkl. moms" inputMode="decimal" aria-label="Mottagningsavgift" />
         <input name="weight_kg" placeholder="Vikt (kg)" inputMode="decimal" required aria-label="Vikt" style={{ maxWidth: '6rem' }} /><input type="date" name="received_on" defaultValue={t} aria-label="Mottagen" /><input name="bank_account" defaultValue="1930" inputMode="numeric" aria-label="Bankkonto" style={{ maxWidth: '5rem' }} /><button>Ta emot</button>
       </form>
       {o.vehicles.length > 0 && <table><thead><tr><th>Fordon</th><th>Mottaget</th><th className="num">Inköp</th><th className="num">Vikt</th><th>Skrotning</th></tr></thead>

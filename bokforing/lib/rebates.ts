@@ -32,8 +32,9 @@ export function rebate(volume: number, tiers: Tier[]) {
 
 export const tiersText = (tiers: Tier[]) => tiers.map((t) => `${(t.from / 100).toLocaleString('sv-SE')} kr: ${(t.pct / 100).toLocaleString('sv-SE')} %`).join(', ');
 
-/** Upplupen kundbonus: debet 3730, kredit 2990 (ändring mot tidigare upplupet) */
-export const customerAccrualLines = (change: number) => [{ account: CUSTOMER_REBATE_ACCOUNT, amount: change }, { account: CUSTOMER_ACCRUAL_ACCOUNT, amount: -change }];
+/** Upplupen kundbonus: debet 3731, kredit 2990 (ändring mot tidigare upplupet) – periodisering utan moms, utanför ruta 05 */
+export const CUSTOMER_REBATE_ACCRUAL = 3731;
+export const customerAccrualLines = (change: number) => [{ account: CUSTOMER_REBATE_ACCRUAL, amount: change }, { account: CUSTOMER_ACCRUAL_ACCOUNT, amount: -change }];
 /** Upplupen leverantörsbonus: debet 1790, kredit 4730 */
 export const supplierAccrualLines = (change: number) => [{ account: SUPPLIER_ACCRUAL_ACCOUNT, amount: change }, { account: SUPPLIER_REBATE_ACCOUNT, amount: -change }];
 

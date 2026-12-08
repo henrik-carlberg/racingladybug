@@ -78,6 +78,8 @@ export async function returnCar(actor: Actor, id: number, input: Record<string, 
     const [r] = await tx<R[]>`SELECT ${R_} FROM rn_rentals r JOIN rn_cars c ON c.id = r.car_id WHERE r.id = ${id} AND r.company_id = ${actor.companyId} FOR UPDATE OF r`;
     if (!r) throw new NotFoundError('Hyran'); if (r.returned_on) throw new ConflictError('Bilen är redan återlämnad'); if (d < r.starts_on) throw new ValidationError('Återlämning före start');
     const [c] = await tx<{ day_rate: number; km_rate: number; free_km: number }[]>`SELECT day_rate::float8 AS day_rate, km_rate::float8 AS km_rate, free_km FROM rn_cars WHERE id = ${r.car_id} AND company_id = ${actor.companyId}`;
+    const [clash] = await tx<{ customer: string }[]>`SELECT customer FROM rn_rentals WHERE car_id = ${r.car_id} AND company_id = ${actor.companyId} AND id <> ${id} AND starts_on > ${r.starts_on} AND starts_on < ${d}`;
+    if (clash) throw new ConflictError(`Bilen hyrdes ut till ${clash.customer} innan återlämningsdatumet – kontrollera datumet`);
     const days = rentalDays(r.starts_on, d);
     const s = settle({ days, dayRate: c.day_rate, km, freePerDay: c.free_km, kmRate: c.km_rate, fuel, damage, excess: damage ? excess : 0, deposit: r.deposit, bank });
     await ensure(tx, actor.companyId, s.lines);

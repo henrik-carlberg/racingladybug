@@ -8,9 +8,9 @@ import { parseAmount } from '@/lib/money';
 import { addDays, today } from '@/lib/format';
 import type { Actor } from './actor';
 import { date, int, str } from './input';
-import { ACCOUNTS, REPORT_DAYS, feeLines, normReg, normVatNo, partLines, purchaseLines, scrapLines, validVatNo } from '@/lib/scrapyard';
+import { ACCOUNTS, REPORT_DAYS, SELLERS, type Seller, feeLines, normReg, normVatNo, partLines, purchaseLines, scrapLines, validVatNo } from '@/lib/scrapyard';
 
-const NAMES: Record<number, string> = { [ACCOUNTS.purchase]: 'Inköp skrotfordon', [ACCOUNTS.scrap]: 'Försäljning metallskrot, omvänd skattskyldighet', [ACCOUNTS.parts]: 'Försäljning begagnade bildelar, 25 % moms',
+const NAMES: Record<number, string> = { [ACCOUNTS.purchase]: 'Inköp skrotfordon', [ACCOUNTS.rcPurchase]: 'Inköp av varor i Sverige, omvänd skattskyldighet 25 %', [ACCOUNTS.rcIn]: 'Beräknad ingående moms, omvänd skattskyldighet', [ACCOUNTS.rcOut]: 'Utgående moms omvänd skattskyldighet 25 %', [ACCOUNTS.scrap]: 'Försäljning metallskrot, omvänd skattskyldighet', [ACCOUNTS.parts]: 'Försäljning begagnade bildelar, 25 % moms',
   [ACCOUNTS.fee]: 'Mottagningsavgifter, 25 % moms', [ACCOUNTS.vat25]: 'Utgående moms 25 %', [ACCOUNTS.inVat]: 'Ingående moms', [ACCOUNTS.receivable]: 'Kundfordringar' };
 const ensure = async (tx: Tx, companyId: number, lines: { account: number }[]) => { for (const l of lines) if (NAMES[l.account]) await tx`INSERT INTO accounts (company_id, number, name) VALUES (${companyId}, ${l.account}, ${NAMES[l.account]}) ON CONFLICT DO NOTHING`; };
 const bankOf = (input: Record<string, unknown>) => { const b = int(input, 'bank_account', 'Bankkonto'); if (b < 1900 || b > 1999) throw new ValidationError('Välj ett bankkonto (19xx)'); return b; };
@@ -40,15 +40,17 @@ export async function overview(companyId: number) {
 /** Mottagning av fordon: inköp (privat utan moms, företag med moms) och eventuell mottagningsavgift */
 export async function receive(actor: Actor, input: Record<string, unknown>) {
   const regno = normReg(str(input, 'regno', { required: true, label: 'Registreringsnummer', max: 20 })); if (!/^[A-Z0-9]{2,10}$/.test(regno)) throw new ValidationError('Ogiltigt registreringsnummer');
-  const seller = str(input, 'seller', { required: true, label: 'Säljare', max: 200 }); const company = str(input, 'seller_kind') === 'company';
-  const price = amt(input, 'price', 'inköpspriset', false); const fee = amt(input, 'fee', 'mottagningsavgiften', false); const kg = kgOf(input, 'weight_kg');
+  const seller = str(input, 'seller', { required: true, label: 'Säljare', max: 200 }); const kind = str(input, 'seller_kind') as Seller; if (!(kind in SELLERS)) throw new ValidationError('Välj typ av säljare'); const company = kind !== 'private';
+  const price = amt(input, 'price', 'inköpspriset', false); const invVat = kind === 'company' ? amt(input, 'vat', 'momsen på fakturan', false) : 0;
+  if (invVat > Math.round(price * 20 / 100)) throw new ValidationError('Momsen kan inte vara mer än 25 % av priset exklusive moms'); const fee = amt(input, 'fee', 'mottagningsavgiften', false); const kg = kgOf(input, 'weight_kg');
   const d = past(input, 'received_on', 'Mottagen'); const bank = price ? bankOf(input) : 1930;
   return sql.begin(async (tx) => {
-    const [dup] = await tx`SELECT 1 FROM sy_vehicles WHERE company_id = ${actor.companyId} AND regno = ${regno} AND reported_on IS NULL`; if (dup) throw new ConflictError(`${regno} är redan mottagen och inte anmäld som skrotad`);
-    const [ins] = await tx<{ id: number }[]>`INSERT INTO sy_vehicles (company_id, regno, seller, company_seller, received_on, price, fee, weight_kg) VALUES (${actor.companyId}, ${regno}, ${seller}, ${company}, ${d}, ${price}, ${fee}, ${kg}) RETURNING id`;
+    const [ins] = await tx<{ id: number }[]>`INSERT INTO sy_vehicles (company_id, regno, seller, company_seller, received_on, price, fee, weight_kg) VALUES (${actor.companyId}, ${regno}, ${seller}, ${company}, ${d}, ${price}, ${fee}, ${kg})
+      ON CONFLICT (company_id, regno) WHERE reported_on IS NULL DO NOTHING RETURNING id`;
+    if (!ins) throw new ConflictError(`${regno} är redan mottagen och inte anmäld som skrotad`);
     let vat = 0;
-    if (price) { const p = purchaseLines(company, price, bank); vat = p.vat; await ensure(tx, actor.companyId, p.lines);
-      const v = await createVoucher(tx, { actor, date: d, description: `Inköp skrotfordon ${regno}: ${seller}${company ? '' : ' (privatperson, ingen moms)'}`, lines: fromSigned(p.lines), sourceType: 'scrapyard_purchase', sourceId: ins.id });
+    if (price) { const p = purchaseLines(kind, price, invVat, bank); vat = p.vat; await ensure(tx, actor.companyId, p.lines);
+      const v = await createVoucher(tx, { actor, date: d, description: `Inköp skrotfordon ${regno}: ${seller}${kind === 'private' ? ' (privatperson, ingen moms)' : kind === 'company_rc' ? ' (omvänd skattskyldighet)' : ''}`, lines: fromSigned(p.lines), sourceType: 'scrapyard_purchase', sourceId: ins.id });
       await tx`UPDATE sy_vehicles SET voucher_id = ${v.id} WHERE id = ${ins.id}`; }
     if (fee) { const f = feeLines(fee); await ensure(tx, actor.companyId, f.lines);
       await createVoucher(tx, { actor, date: d, description: `Mottagningsavgift ${regno}: ${seller}`, lines: fromSigned(f.lines), sourceType: 'scrapyard_fee', sourceId: ins.id }); }

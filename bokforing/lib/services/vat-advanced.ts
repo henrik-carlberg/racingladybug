@@ -24,7 +24,7 @@ export async function settings(companyId: number, at = today()) {
   const fy = await fiscalYearFor(sql, companyId, at);
   let taxable = 0, exempt = 0;
   if (fy) for (const [n, v] of await accountSums(companyId, fy.start_date, fy.end_date)) {
-    const b = boxOf(n); if (b === '42' && n !== 3153) exempt -= Number(v); else if (b) taxable -= Number(v);
+    const b = boxOf(n); if (b === '42') exempt -= Number(v); else if (b) taxable -= Number(v);
   }
   const suggested = deductionShare(taxable, exempt);
   return { pct: c?.pct ?? null, effective: c?.pct ?? suggested, suggested, taxable, exempt, accounts: c?.accounts ?? [] };
