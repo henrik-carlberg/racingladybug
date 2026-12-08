@@ -1,3 +1,4 @@
+import { boxOf } from './vat-accounts';
 // Kvalitetskontroller före bokslut (ren logik). Saldo = debet − kredit i öre.
 export interface QcInput {
   end: string;
@@ -52,7 +53,7 @@ export function qualityChecks(i: QcInput): QcFinding[] {
   }
   // Utgående moms mot försäljningen
   const s25 = -sum(i.year, (n) => n === 3001), s12 = -sum(i.year, (n) => n === 3002), s6 = -sum(i.year, (n) => n === 3003);
-  const other = -sum(i.year, (n) => n === 3000 || between(n, 3010, 3099));
+  const other = -sum(i.year, (n) => boxOf(n) === '05' && !between(n, 3001, 3003));
   const vat = -sum(i.year, (n) => between(n, 2610, 2613) || between(n, 2620, 2623) || between(n, 2630, 2633));
   const sales = s25 + s12 + s6 + other;
   if (sales > 0 || vat > 0) {

@@ -2,6 +2,7 @@ import { requireCompany } from '@/lib/server/auth';
 import { sql } from '@/lib/db';
 import { accountSums } from '@/lib/server/ledger';
 import { vatReport } from '@/lib/vat';
+import { salesBreakdown } from '@/lib/vat-accounts';
 import { vatChecks } from '@/lib/services/tax-planning';
 import { Flash, type SP } from '@/components/ui';
 import { kr, monthEnd, today } from '@/lib/format';
@@ -32,6 +33,7 @@ export default async function Vat({ params, searchParams }: { params: Promise<{ 
   const from = String(sp.from ?? df), to = String(sp.to ?? dt);
   const sums = await accountSums(company.id, from, to, { excludeVatSettlements: true });
   const { boxes, toPay } = vatReport(sums);
+  const sales = salesBreakdown(sums);
   const checks = await vatChecks(company.id, from, to);
   const corr = await correctionStatus(company.id, from, to);
   const [settled] = await sql<{ id: number; label: string }[]>`
@@ -57,6 +59,13 @@ export default async function Vat({ params, searchParams }: { params: Promise<{ 
           ))}
         </tbody>
       </table>
+      {sales.length > 0 && <details className="vat-sales">
+        <summary>Intäktskonton och momsruta ({sales.length})</summary>
+        <p className="small muted">Momspliktiga intäktskonton 3000–3799 redovisas i ruta 05, momsfria i ruta 42. Konton utanför momsen ingår inte i någon försäljningsruta.</p>
+        <table><thead><tr><th>Konto</th><th className="num">Belopp</th><th>Ruta</th><th>Anmärkning</th></tr></thead>
+          <tbody>{sales.map((s) => <tr key={s.account} className="vat-sale" data-account={s.account}><td>{s.account}</td><td className="num">{kr(s.amount)}</td>
+            <td className="vat-sale-box">{s.box ?? 'Utanför'}</td><td className="small">{s.note ?? ''}</td></tr>)}</tbody></table>
+      </details>}
       <section className="vat-checks">
         <h2>Avstämning ruta för ruta</h2>
         <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{checks.checks.map((c) => (
