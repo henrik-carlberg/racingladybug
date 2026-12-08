@@ -56,6 +56,7 @@ export async function visit(actor: Actor, input: Record<string, unknown>) {
 export async function party(actor: Actor, input: Record<string, unknown>) {
   const customer = str(input, 'customer', { required: true, label: 'Kund', max: 200 }); const kids = int(input, 'kids', 'Antal barn'); if (kids < 1 || kids > 200) throw new ValidationError('Ange antal barn');
   const price = amt(input, 'price', 'pris per barn'); const lanesList = amt(input, 'list_lanes', 'listpris bowling', false), foodList = amt(input, 'list_food', 'listpris mat', false), bagList = amt(input, 'list_bag', 'listpris kalaspåse', false);
+  if (lanesList + foodList + bagList === 0) throw new ValidationError('Ange listpriserna för bowling, mat och kalaspåse så att paketet kan delas på rätt momssatser');
   const d = past(input, 'day', 'Datum'); const bank = bankOf(input);
   return book(actor, 'party', customer, d, partySplit(price * kids, lanesList, foodList, bagList), bank, `Kalaspaket ${kids} barn`);
 }

@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS wn_batches (
   name        text NOT NULL,
   variety     text NOT NULL DEFAULT '',
   started_on  date NOT NULL,
-  abv         integer NOT NULL CHECK (abv >= 0 AND abv <= 220),
+  abv         integer NOT NULL CHECK (abv >= 0 AND abv <= 180),
   cost        bigint NOT NULL DEFAULT 0,
   liters      numeric(12,1),
   bottled_on  date,

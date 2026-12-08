@@ -23,7 +23,7 @@ export const BANDS = [
 export const bandOf = (abv: number) => BANDS.find((b) => abv > b.from && abv <= b.to)?.key ?? null;
 export function parseAbv(s: string): number | null {
   const v = Number(String(s).replace(/\s|%/g, '').replace(',', '.'));
-  return Number.isFinite(v) && v >= 0 && v <= 22 ? Math.round(v * 10) : null;
+  return Number.isFinite(v) && v >= 0 && v <= 18 ? Math.round(v * 10) : null;
 }
 export function parseLiters(s: string): number | null {
   const v = Number(String(s).replace(/\s/g, '').replace(',', '.'));

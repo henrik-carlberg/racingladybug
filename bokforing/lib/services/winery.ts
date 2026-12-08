@@ -54,7 +54,7 @@ export async function harvest(actor: Actor, input: Record<string, unknown>) {
 
 export async function startBatch(actor: Actor, input: Record<string, unknown>) {
   const name = str(input, 'name', { required: true, label: 'Namn', max: 100 }); const variety = str(input, 'variety', { label: 'Druvsort', max: 100 });
-  const abv = parseAbv(str(input, 'abv')); if (abv == null) throw new ValidationError('Ange alkoholhalten (0–22 %)'); const d = past(input, 'started_on', 'Startad');
+  const abv = parseAbv(str(input, 'abv')); if (abv == null) throw new ValidationError('Ange alkoholhalten (0–18 %) – starkare drycker är mellanprodukter med annan skatt'); const d = past(input, 'started_on', 'Startad');
   const [ins] = await sql<{ id: number }[]>`INSERT INTO wn_batches (company_id, name, variety, started_on, abv) VALUES (${actor.companyId}, ${name}, ${variety}, ${d}, ${abv}) ON CONFLICT (company_id, name) DO NOTHING RETURNING id`;
   if (!ins) throw new ConflictError(`Det finns redan en tillverkning som heter ${name}`);
   await auditBy(sql, actor, 'start', 'wn_batch', ins.id, { abv });
@@ -99,6 +99,7 @@ export async function sell(actor: Actor, input: Record<string, unknown>) {
     if (!b) throw new NotFoundError('Tillverkningen finns inte'); if (!b.bottled_on || b.liters == null) throw new ConflictError('Tillverkningen är inte buteljerad');
     if (d < b.bottled_on) throw new ValidationError('Försäljning före buteljering');
     const left = Math.round((b.liters - b.sold) * 10) / 10; if (liters > left + 1e-9) throw new ConflictError(`Det finns bara ${lit(left)} liter kvar av ${b.name}`);
+    await tx`SELECT pg_advisory_xact_lock(hashtext(${'winery_tax:' + actor.companyId}))`;
     const [locked] = await tx<{ n: number }[]>`SELECT count(*)::int AS n FROM wn_taxes WHERE company_id = ${actor.companyId} AND month >= ${ym(d)}`;
     if (locked.n) throw new ConflictError(`Alkoholskatten för ${ym(d)} eller senare är redan deklarerad`);
     const cogs = cogsOf({ cost: b.cost, produced: b.liters, sold: b.sold, cogsSoFar: b.cogs, liters });

@@ -178,6 +178,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   const batch = (vals) => send(WN, 'form.wn-batch', { started_on: day(DOM + 20), ...vals }, 'Starta');
   await batch({ name: 'Solaris 2026', variety: 'Solaris', abv: '12,5' }); await flash('Solaris 2026 är startad');
   await batch({ name: 'Solaris 2026', abv: '12' }); await flash('Det finns redan en tillverkning som heter Solaris 2026');
+  await batch({ name: 'Starkvin', abv: '19' }); await flash('Ange alkoholhalten (0–18 %)');
   await batch({ name: 'Cider 2026', variety: 'Äpple', abv: '4,5' }); await flash('Cider 2026 är startad');
   const wr = (n) => `tr.wn-row[data-name="${n}"]`;
   await send(WN, `${wr('Solaris 2026')} form.wn-cost`, { what: 'Jäst', gross: '1250', rate: '25' }, 'Kostnad'); await flash('Kostnaden är bokförd – 1 000,00 kr');
@@ -249,6 +250,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   // ================= Del 5: bowling =================
   const BW = B + '/bowling';
   await send(BW, 'form.bw-visit', { customer: 'Firma AB', lanes: '2', hours: '1,5', rate: '300', food: '224', shop: '125' }, 'Bokför'); await flash('Bokningen är bokförd – moms 99,94 kr');
+  await send(BW, 'form.bw-party', { customer: 'Familjen Berg', kids: '10', price: '200' }, 'Bokför'); await flash('Ange listpriserna för bowling, mat och kalaspåse');
   await send(BW, 'form.bw-party', { customer: 'Familjen Berg', kids: '10', price: '200', list_lanes: '150', list_food: '100', list_bag: '50' }, 'Bokför'); await flash('Kalaset är bokfört – moms 194,70 kr');
   const LS = day(100), LE = day(-100);
   await send(BW, 'form.bw-league', { name: 'Höstserien', starts_on: LS, ends_on: LE, fee: '1060', teams: '10' }, 'Fakturera'); await flash('Serien är fakturerad – 10 600,00 kr');

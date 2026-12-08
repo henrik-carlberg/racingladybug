@@ -1,5 +1,5 @@
 // Guldsmed och urmakare (ren logik). Belopp i öre, vikt i gram.
-// Reparationer tas emot med förskott (skuld 2495) och intäktsförs med 25 % moms när kunden hämtar. Guld och smycken köps in
+// Reparationer tas emot med förskott (moms när förskottet betalas, nettot som skuld 2495) och intäktsförs med 25 % moms när kunden hämtar. Guld och smycken köps in
 // från privatpersoner utan moms mot legitimation: begagnade smycken för återförsäljning går till vinstmarginalbeskattningen
 // (inköp 4012, försäljning 3211 – momsen räknas på periodens marginal på sidan Vinstmarginalbeskattning), smältguld kostnadsförs
 // och säljs till affinör med omvänd skattskyldighet (ruta 41) och investeringsguld säljs momsfritt (ruta 42). Nya smycken 25 %.
@@ -24,12 +24,13 @@ export function saleLines(k: Sale, amount: number, bank: number) {
   const acc = k === 'used' ? ACCOUNTS.vmbSales : k === 'investment' ? ACCOUNTS.investment : ACCOUNTS.refinery;
   return { vat: 0, lines: nz([{ account: k === 'refinery' ? ACCOUNTS.receivable : bank, amount }, { account: acc, amount: -amount }]) };
 }
-export const depositLines = (amount: number, bank: number): L[] => nz([{ account: bank, amount }, { account: ACCOUNTS.deposit, amount: -amount }]);
-/** Uthämtning av reparation: förskottet avräknas, resten betalas; 25 % moms på hela priset */
+/** Förskott: momsen redovisas när betalningen tas emot, nettot är en skuld till kunden */
+export const depositLines = (amount: number, bank: number): L[] => { const v = vat25In(amount); return nz([{ account: bank, amount }, { account: ACCOUNTS.deposit, amount: -(amount - v) }, { account: ACCOUNTS.vat25, amount: -v }]); };
+/** Uthämtning av reparation: förskottet avräknas, resten betalas; 25 % moms på hela priset minus momsen som redan redovisats på förskottet */
 export function collectLines(price: number, deposit: number, bank: number) {
   if (deposit > price) throw new Error('Förskottet är större än priset');
-  const vat = vat25In(price);
-  return { vat, due: price - deposit, lines: nz([{ account: bank, amount: price - deposit }, { account: ACCOUNTS.deposit, amount: deposit }, { account: ACCOUNTS.repair, amount: -(price - vat) }, { account: ACCOUNTS.vat25, amount: -vat }]) };
+  const vat = vat25In(price), dv = vat25In(deposit);
+  return { vat, due: price - deposit, lines: nz([{ account: bank, amount: price - deposit }, { account: ACCOUNTS.deposit, amount: deposit - dv }, { account: ACCOUNTS.repair, amount: -(price - vat) }, { account: ACCOUNTS.vat25, amount: -(vat - dv) }]) };
 }
 /** Halt i karat → tusendelar ("18" → 750, "14" → 585, "750" → 750) */
 export function fineness(s: string): number | null {
