@@ -12,6 +12,7 @@ const EN: Record<string, string> = {
   'Konferensanläggning': 'Conference venue', 'Skidanläggning': 'Ski resort', 'Nöjespark och lekland': 'Amusement park and play centre', 'Podd och media': 'Podcast and media', 'Återvinning och skrot': 'Recycling and scrap',
   'Stuguthyrning': 'Cabin rental', 'Reparationer': 'Repairs', 'Biodling och gårdsbutik': 'Beekeeping and farm shop', 'Coworking och kontorshotell': 'Coworking and serviced offices', 'Sotning och brandskydd': 'Chimney sweeping and fire safety',
   'Låssmed': 'Locksmith', 'Glasmästeri': 'Glazier', 'Dans- och musikskola': 'Dance and music school', 'Yrkesfiske': 'Commercial fishing', 'Sågverk': 'Sawmill',
+  'Kafferosteri': 'Coffee roastery', 'Gravskötsel': 'Grave care', 'Gårdsmejeri': 'Farm dairy', 'Bevakning': 'Security services', 'Bärgning': 'Vehicle towing',
   'Bryggeri': 'Brewery', 'Installation (el och VVS)': 'Installation (electrical and plumbing)', 'Ridskola och stall': 'Riding school and stable', 'Arkitektkontor': 'Architecture firm', 'Catering': 'Catering',
   'Fotograf': 'Photographer', 'Golfanläggning': 'Golf course', 'Åkeri': 'Haulage company', 'Fastighetsmäklare': 'Real estate agent', 'Tryckeri': 'Print shop',
   'Tandvård': 'Dental care', 'Bilverkstad': 'Car workshop', 'Blomsterbutik': 'Florist', 'Bageri och konditori': 'Bakery and patisserie', 'Städföretag': 'Cleaning company',
