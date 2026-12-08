@@ -19,7 +19,7 @@ SERVER=$!
 trap 'kill -- -$SERVER 2>/dev/null' EXIT
 sleep 4
 export BASE_URL=http://localhost:$PORT
-for t in flow api passkey bank-hr simple cash time lonerevision lager marknad projekt crm resurser processer saas betalning trygghet inkorg rotbank byra drift lansering omgang2 omgang3 omgang4 omgang5 omgang6 omgang7 omgang8 omgang9 omgang10 omgang11 omgang12 omgang13 omgang14 omgang15 omgang16 omgang17 omgang18 omgang19 omgang20 omgang21 omgang22 omgang23 omgang24 omgang25 omgang26 omgang27 omgang28 omgang29 omgang30 omgang31 omgang32 omgang33 omgang34 omgang35 omgang36 omgang37 omgang38 omgang39 omgang40 omgang41 omgang42 omgang43 omgang44 omgang45 omgang46 omgang47 omgang48 omgang49 omgang50 omgang51 omgang52 omgang53 omgang54 omgang55 omgang56 omgang57 omgang58 omgang59 omgang60 omgang61 omgang62 omgang63 omgang64 omgang65; do
+for t in flow api passkey bank-hr simple cash time lonerevision lager marknad projekt crm resurser processer saas betalning trygghet inkorg rotbank byra drift lansering omgang2 omgang3 omgang4 omgang5 omgang6 omgang7 omgang8 omgang9 omgang10 omgang11 omgang12 omgang13 omgang14 omgang15 omgang16 omgang17 omgang18 omgang19 omgang20 omgang21 omgang22 omgang23 omgang24 omgang25 omgang26 omgang27 omgang28 omgang29 omgang30 omgang31 omgang32 omgang33 omgang34 omgang35 omgang36 omgang37 omgang38 omgang39 omgang40 omgang41 omgang42 omgang43 omgang44 omgang45 omgang46 omgang47 omgang48 omgang49 omgang50 omgang51 omgang52 omgang53 omgang54 omgang55 omgang56 omgang57 omgang58 omgang59 omgang60 omgang61 omgang62 omgang63 omgang64 omgang65 omgang66; do
   echo "== $t"
   node tests/e2e/$t.cjs "$OUT"
 done
