@@ -38,7 +38,7 @@ async function volume(db: Db, companyId: number, customerId: number, from: strin
   return v;
 }
 
-const ensureAccounts = (tx: Tx, companyId: number) => tx`INSERT INTO accounts (company_id, number, name) VALUES (${companyId}, ${CUSTOMER_REBATE_ACCOUNT}, 'Lämnade rabatter'),
+const ensureAccounts = (tx: Tx, companyId: number) => tx`INSERT INTO accounts (company_id, number, name) VALUES (${companyId}, ${CUSTOMER_REBATE_ACCOUNT}, 'Lämnade rabatter'), (${companyId}, 3731, 'Upplupna kundbonusar'),
   (${companyId}, ${CUSTOMER_ACCRUAL_ACCOUNT}, 'Övriga upplupna kostnader och förutbetalda intäkter'), (${companyId}, ${SUPPLIER_REBATE_ACCOUNT}, 'Erhållna rabatter'),
   (${companyId}, ${SUPPLIER_ACCRUAL_ACCOUNT}, 'Övriga förutbetalda kostnader och upplupna intäkter') ON CONFLICT DO NOTHING`;
 

@@ -1,4 +1,5 @@
 import 'server-only';
+import { boxOf } from '@/lib/vat-accounts';
 import { sql } from '@/lib/db';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { auditBy } from '@/lib/server/audit';
@@ -17,13 +18,13 @@ const pctOf = (v: unknown, label: string) => {
   return n;
 };
 
-/** Avdragsandel: sparad eller beräknad på räkenskapsårets omsättning (momspliktig 3000–3699 utom 3004, momsfri 3004) */
+/** Avdragsandel: sparad eller beräknad på räkenskapsårets omsättning (momspliktig och momsfri enligt kontokartan i vat-accounts.ts; försäljning utomlands ger avdragsrätt) */
 export async function settings(companyId: number, at = today()) {
   const [c] = await sql<{ pct: number | null; accounts: number[] }[]>`SELECT vat_deduction_pct::float8 AS pct, common_cost_accounts AS accounts FROM companies WHERE id = ${companyId}`;
   const fy = await fiscalYearFor(sql, companyId, at);
   let taxable = 0, exempt = 0;
   if (fy) for (const [n, v] of await accountSums(companyId, fy.start_date, fy.end_date)) {
-    if (n === 3004) exempt -= Number(v); else if (n >= 3000 && n <= 3699) taxable -= Number(v);
+    const b = boxOf(n); if (b === '42') exempt -= Number(v); else if (b) taxable -= Number(v);
   }
   const suggested = deductionShare(taxable, exempt);
   return { pct: c?.pct ?? null, effective: c?.pct ?? suggested, suggested, taxable, exempt, accounts: c?.accounts ?? [] };

@@ -9,7 +9,7 @@ describe('Kundbonus', () => {
     expect(rebate(60000000, t)).toMatchObject({ pct: 200, amount: 1200000 });
     expect(rebate(120000000, t)).toMatchObject({ pct: 300, amount: 3600000, next: null });
     expect(() => parseTiers('abc')).toThrow();
-    expect(customerAccrualLines(1200000)).toEqual([{ account: 3730, amount: 1200000 }, { account: 2990, amount: -1200000 }]);
+    expect(customerAccrualLines(1200000)).toEqual([{ account: 3731, amount: 1200000 }, { account: 2990, amount: -1200000 }]);
   });
 });
 

@@ -9,6 +9,8 @@ export interface VatBox {
   amount: number; // öre
 }
 
+import { boxOf } from './vat-accounts';
+
 const inRange = (n: number, from: number, to: number) => n >= from && n <= to;
 
 function sum(sums: AccountSums, pred: (n: number) => boolean): number {
@@ -20,16 +22,11 @@ function sum(sums: AccountSums, pred: (n: number) => boolean): number {
 export function vatReport(sums: AccountSums): { boxes: VatBox[]; toPay: number } {
   const neg = (v: number) => (v ? -v : 0); // kreditsaldo → positivt belopp (aldrig −0)
 
-  // Ruta 05: momspliktig försäljning (konton 3000–3099 med moms, dvs 3001–3003 och övriga 30xx/31xx/32xx med moms)
-  const box05 = neg(sum(sums, (n) => inRange(n, 3000, 3003) || inRange(n, 3010, 3099)));
-  const box35 = neg(sum(sums, (n) => n === 3106 || n === 3108));
-  const box36 = neg(sum(sums, (n) => n === 3105));
-  const box39 = neg(sum(sums, (n) => n === 3308));
-  const box40 = neg(sum(sums, (n) => n === 3305));
-  const box41 = neg(sum(sums, (n) => n === 3231 || n === 3232));
-  const box42 = neg(sum(sums, (n) => n === 3004));
-  // Vinstmarginalbeskattning: beskattningsunderlaget (marginalen exkl. moms) bokas på 3213 vid periodens avräkning
-  const box07 = neg(sum(sums, (n) => n === 3213));
+  // Försäljningsrutorna styrs av kontokartan i vat-accounts.ts: ruta 05 är alla momspliktiga intäktskonton 3000–3799,
+  // momsfria går till ruta 42 och särskilda konton till sina egna rutor.
+  // Vinstmarginalbeskattning: beskattningsunderlaget (marginalen exkl. moms) bokas på 3213 vid periodens avräkning (ruta 07)
+  const byBox = (b: string) => neg(sum(sums, (n) => boxOf(n) === b));
+  const box05 = byBox('05'), box07 = byBox('07'), box35 = byBox('35'), box36 = byBox('36'), box39 = byBox('39'), box40 = byBox('40'), box41 = byBox('41'), box42 = byBox('42');
   // x4 = omvänd skattskyldighet (ruta 30–32), x5 = import av varor (ruta 60–62)
   const box10 = neg(sum(sums, (n) => inRange(n, 2610, 2613) || inRange(n, 2616, 2619)));
   const box11 = neg(sum(sums, (n) => inRange(n, 2620, 2623) || inRange(n, 2626, 2629)));

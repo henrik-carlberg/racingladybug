@@ -162,7 +162,7 @@ async function expectNoError(page, step) {
 
   // Moms
   await page.goto(B + `/rapporter/moms?from=${YR}-04-01&to=${YR}-06-30`);
-  const vatText = await page.locator('table').textContent();
+  const vatText = await page.locator('table').first().textContent();
   log('moms', vatText.replace(/\s+/g, ' ').slice(0, 300));
   await page.click('button:has-text("Bokför momsavräkning")');
   await page.waitForURL(/verifikationer\/\d+\?ok/);
