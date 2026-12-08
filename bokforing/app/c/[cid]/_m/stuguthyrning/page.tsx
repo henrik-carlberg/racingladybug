@@ -2,7 +2,7 @@ import { requireCompany } from '@/lib/server/auth';
 import { Flash, type SP } from '@/components/ui';
 import { addDays, kr, today } from '@/lib/format';
 import { overview } from '@/lib/services/cabin';
-import { DEPOSIT_DAYS } from '@/lib/cabin';
+import { DEPOSIT_DAYS, PLATFORMS } from '@/lib/cabin';
 import { cabinAction, settleAction, stayAction } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ export default async function Stuguthyrning({ params, searchParams }: { params: 
       <h1>Stuguthyrning</h1>
       <Flash searchParams={searchParams} />
       <p className="small">Korttidsuthyrning av stuga har 12 % moms, och slutstädning och sänglinne som ingår i vistelsen följer samma sats. Provision till en bokningsplattform i ett annat EU-land
-        bokförs som tjänsteinköp med omvänd skattskyldighet. Depositionen är en skuld utan moms och skadeersättning ligger utanför momsen. Depositioner som inte är reglerade {DEPOSIT_DAYS} dagar efter avresan markeras.</p>
+        bokförs som tjänsteinköp med omvänd skattskyldighet, och provision från en svensk plattform med vanlig ingående moms. Depositionen är en skuld utan moms och skadeersättning ligger utanför momsen. Depositioner som inte är reglerade {DEPOSIT_DAYS} dagar efter avresan markeras.</p>
       <form action={cabinAction.bind(null, id)} className="row cb-cabin"><input name="name" placeholder="Ny stuga" maxLength={100} required aria-label="Stuga" /><button className="secondary">Lägg till stuga</button></form>
       {o.cabins.length > 0 && <>
         <h2>Beläggning {o.month}</h2>
@@ -30,7 +30,8 @@ export default async function Stuguthyrning({ params, searchParams }: { params: 
           <input type="date" name="arrival" defaultValue={t} aria-label="Ankomst" /><input type="date" name="departure" defaultValue={addDays(t, 3)} aria-label="Avresa" />
           <input name="rent" placeholder="Hyra inkl. moms" inputMode="decimal" required aria-label="Hyra" /><input name="cleaning" placeholder="Städning inkl. moms" inputMode="decimal" aria-label="Städning" />
           <input name="deposit" placeholder="Deposition" inputMode="decimal" aria-label="Deposition" />
-          <input name="platform" placeholder="Plattform (EU)" maxLength={100} aria-label="Plattform" /><input name="commission" placeholder="Provision exkl. moms" inputMode="decimal" aria-label="Provision" />
+          <input name="platform" placeholder="Plattform" maxLength={100} aria-label="Plattform" />
+          <select name="platform_kind" aria-label="Typ av plattform">{Object.entries(PLATFORMS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><input name="commission" placeholder="Provision exkl. moms" inputMode="decimal" aria-label="Provision" />
           <input type="date" name="paid_on" defaultValue={t} aria-label="Betald" /><input name="bank_account" defaultValue="1930" inputMode="numeric" aria-label="Bankkonto" style={{ maxWidth: '5rem' }} />
           <button>Bokför vistelse</button>
         </form>

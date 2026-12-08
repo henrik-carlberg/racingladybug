@@ -2,7 +2,9 @@
 // Korttidsuthyrning av stuga är rumsuthyrning i hotellverksamhet: 12 % moms. Slutstädning och sänglinne som ingår i vistelsen
 // följer login (12 %). Provision till en bokningsplattform i ett annat EU-land är ett tjänsteinköp med omvänd skattskyldighet
 // (ruta 21 och 30). Depositionen är en skuld utan moms och skadeersättning ligger utanför momsens tillämpningsområde.
-export const ACCOUNTS = { lodging: 3170, damage: 3171, deposit: 2485, commission: 4535, vat12: 2621, rcOut: 2614, rcIn: 2645 } as const;
+export const ACCOUNTS = { lodging: 3170, damage: 3171, deposit: 2485, commission: 4535, commissionSe: 6062, vat12: 2621, rcOut: 2614, rcIn: 2645, inVat: 2641 } as const;
+export const PLATFORMS = { eu: 'Plattform i annat EU-land (omvänd moms)', se: 'Svensk plattform (25 % moms på fakturan)' } as const;
+export type PlatformKind = keyof typeof PLATFORMS;
 export const DEPOSIT_DAYS = 14;
 
 type L = { account: number; amount: number };
@@ -22,9 +24,14 @@ export const daysInMonth = (month: string) => { const [y, m] = month.split('-').
 export const occupancy = (booked: number, month: string) => Math.round(booked * 1000 / daysInMonth(month)) / 10;
 
 /** Betalning av vistelse: hyra och städning (12 %), deposition som skuld, plattformens provision med omvänd moms */
-export function stayLines(o: { rent: number; cleaning: number; deposit: number; commission: number; bank: number }) {
-  const gross = o.rent + o.cleaning, vat = vat12In(gross), rc = Math.round(o.commission * 25 / 100);
-  return { gross, vat, rc, payout: gross + o.deposit - o.commission, lines: nz([
+export function stayLines(o: { rent: number; cleaning: number; deposit: number; commission: number; bank: number; platform?: PlatformKind }) {
+  const gross = o.rent + o.cleaning, vat = vat12In(gross), v = Math.round(o.commission * 25 / 100);
+  if (o.platform === 'se') return { gross, vat, rc: 0, inVat: v, payout: gross + o.deposit - o.commission - v, lines: nz([
+    { account: o.bank, amount: gross + o.deposit - o.commission - v }, { account: ACCOUNTS.commissionSe, amount: o.commission }, { account: ACCOUNTS.inVat, amount: v },
+    { account: ACCOUNTS.lodging, amount: -(gross - vat) }, { account: ACCOUNTS.vat12, amount: -vat }, { account: ACCOUNTS.deposit, amount: -o.deposit },
+  ]) };
+  const rc = v;
+  return { gross, vat, rc, inVat: 0, payout: gross + o.deposit - o.commission, lines: nz([
     { account: o.bank, amount: gross + o.deposit - o.commission }, { account: ACCOUNTS.commission, amount: o.commission },
     { account: ACCOUNTS.rcIn, amount: rc }, { account: ACCOUNTS.rcOut, amount: -rc },
     { account: ACCOUNTS.lodging, amount: -(gross - vat) }, { account: ACCOUNTS.vat12, amount: -vat }, { account: ACCOUNTS.deposit, amount: -o.deposit },

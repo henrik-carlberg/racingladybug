@@ -14,6 +14,8 @@ describe('stuguthyrning', () => {
     expect(r.vat).toBe(42000); expect(r.rc).toBe(10000); expect(r.payout).toBe(552000); expect(sum(r.lines)).toBe(0);
     expect(at(r.lines, 3170)).toBe(-350000); expect(at(r.lines, 2485)).toBe(-200000); expect(at(r.lines, 4535)).toBe(40000); expect(at(r.lines, 2614)).toBe(-10000); expect(at(r.lines, 2645)).toBe(10000);
     expect(stayLines({ rent: 112000, cleaning: 0, deposit: 0, commission: 0, bank: 1930 }).lines.length).toBe(3);
+    const se = stayLines({ rent: 112000, cleaning: 0, deposit: 0, commission: 10000, bank: 1930, platform: 'se' });
+    expect(se.rc).toBe(0); expect(se.inVat).toBe(2500); expect(se.payout).toBe(99500); expect(at(se.lines, 6062)).toBe(10000); expect(at(se.lines, 2641)).toBe(2500); expect(at(se.lines, 2614)).toBe(0); expect(sum(se.lines)).toBe(0);
   });
   it('nätter per månad och beläggning', () => {
     expect(nights('2026-11-29', '2026-12-03')).toBe(4); expect(nightsInMonth('2026-11-29', '2026-12-03', '2026-12')).toBe(2);

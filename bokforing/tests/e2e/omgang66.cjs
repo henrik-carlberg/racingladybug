@@ -151,6 +151,8 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await flash('Vistelsen är bokförd – moms 12 % 420,00 kr, omvänd moms på provisionen 100,00 kr, insättning 5 520,00 kr');
   await stay({ guest: 'Dubbel', arrival: day(18), departure: day(15), rent: '1000', paid_on: TODAY }); await flash('Stuga Ek är redan uthyrd till Anna under perioden');
   await stay({ guest: 'Utan plattform', arrival: day(60), departure: day(58), rent: '1000', commission: '100', paid_on: TODAY }); await flash('Ange plattformen som tar ut provisionen');
+  await stay({ guest: 'Svensk', arrival: day(70), departure: day(68), rent: '1120', platform: 'Stugor.se', platform_kind: 'se', commission: '100', paid_on: TODAY });
+  await flash('Vistelsen är bokförd – moms 12 % 120,00 kr, ingående moms på provisionen 25,00 kr, insättning 995,00 kr');
   await stay({ guest: 'Bertil', arrival: TODAY, departure: day(-2), rent: '1120', deposit: '1000', paid_on: TODAY }); await flash('Vistelsen är bokförd – moms 12 % 120,00 kr, insättning 2 120,00 kr');
   await stay({ guest: 'Cecilia', arrival: day(40), departure: day(30), rent: '5600', deposit: '500', paid_on: day(40) }); await flash('Vistelsen är bokförd');
   await go(CB);

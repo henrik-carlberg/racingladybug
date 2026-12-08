@@ -78,7 +78,7 @@ export async function invoiceMonth(actor: Actor, input: Record<string, unknown>)
     const members = await tx<{ id: number; name: string; kind: Kind; voluntary: boolean; monthly: number }[]>`SELECT id, name, kind, voluntary, monthly::float8 AS monthly FROM cw_members m
       WHERE company_id = ${actor.companyId} AND started_on <= ${monthEndOf(month)} AND (ended_on IS NULL OR ended_on >= ${d})
       AND NOT EXISTS (SELECT 1 FROM cw_invoices i WHERE i.member_id = m.id AND i.month = ${month}) ORDER BY name`;
-    let net = 0, vat = 0;
+    let net = 0, vat = 0, n = 0;
     for (const m of members) {
       const r = rentOf(m.kind, m.voluntary, m.monthly);
       const [ins] = await tx<{ id: number }[]>`INSERT INTO cw_invoices (company_id, member_id, month, account, net, vat) VALUES (${actor.companyId}, ${m.id}, ${month}, ${r.account}, ${r.net}, ${r.vat}) ON CONFLICT DO NOTHING RETURNING id`;
@@ -86,10 +86,10 @@ export async function invoiceMonth(actor: Actor, input: Record<string, unknown>)
       await ensure(tx, actor.companyId, r.lines);
       const v = await createVoucher(tx, { actor, date: d, description: `${m.kind === 'desk' ? 'Coworking' : 'Kontorshyra'} ${month}: ${m.name}${r.vat ? '' : ' (momsfri)'}`, lines: fromSigned(r.lines), sourceType: 'cw_rent', sourceId: ins.id });
       await tx`UPDATE cw_invoices SET voucher_id = ${v.id} WHERE id = ${ins.id}`;
-      net += r.net; vat += r.vat;
+      net += r.net; vat += r.vat; n++;
     }
-    await auditBy(tx, actor, 'invoice', 'cw_month', null, { month, n: members.length, net });
-    return { n: members.length, net, vat };
+    await auditBy(tx, actor, 'invoice', 'cw_month', null, { month, n, net });
+    return { n, net, vat };
   });
 }
 
@@ -110,7 +110,7 @@ export async function meeting(actor: Actor, input: Record<string, unknown>) {
 /** Gemensam kostnad: ingående moms dras av med den momspliktiga andelen av årets omsättning */
 export async function sharedCost(actor: Actor, input: Record<string, unknown>) {
   const description = str(input, 'description', { required: true, label: 'Beskrivning', max: 200 });
-  const net = amt(input, 'net', 'beloppet exklusive moms'), vat = amt(input, 'vat', 'momsen', false); if (vat > net) throw new ValidationError('Momsen är större än beloppet');
+  const net = amt(input, 'net', 'beloppet exklusive moms'), vat = amt(input, 'vat', 'momsen', false); if (vat > Math.round(net * 25 / 100)) throw new ValidationError('Momsen kan vara högst 25 % av beloppet');
   const d = past(input, 'day', 'Datum'); const bank = bankOf(input);
   return sql.begin(async (tx) => {
     const to = await turnover(tx, actor.companyId, d.slice(0, 4));

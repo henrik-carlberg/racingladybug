@@ -8,10 +8,11 @@ import { parseAmount } from '@/lib/money';
 import { addDays, today } from '@/lib/format';
 import type { Actor } from './actor';
 import { date, int, str } from './input';
-import { ACCOUNTS, DEPOSIT_DAYS, nights, nightsInMonth, occupancy, settleLines, stayLines } from '@/lib/cabin';
+import { ACCOUNTS, DEPOSIT_DAYS, PLATFORMS, type PlatformKind, nights, nightsInMonth, occupancy, settleLines, stayLines } from '@/lib/cabin';
 
 const NAMES: Record<number, string> = { [ACCOUNTS.lodging]: 'Stuguthyrning, 12 % moms', [ACCOUNTS.damage]: 'Skadeersättningar, utanför momsen', [ACCOUNTS.deposit]: 'Depositioner från gäster',
-  [ACCOUNTS.commission]: 'Inköp av tjänster från annat EU-land, 25 %', [ACCOUNTS.vat12]: 'Utgående moms 12 %', [ACCOUNTS.rcOut]: 'Utgående moms omvänd skattskyldighet, 25 %', [ACCOUNTS.rcIn]: 'Beräknad ingående moms på förvärv från utlandet' };
+  [ACCOUNTS.commission]: 'Inköp av tjänster från annat EU-land, 25 %', [ACCOUNTS.vat12]: 'Utgående moms 12 %', [ACCOUNTS.rcOut]: 'Utgående moms omvänd skattskyldighet, 25 %', [ACCOUNTS.rcIn]: 'Beräknad ingående moms på förvärv från utlandet',
+  [ACCOUNTS.commissionSe]: 'Provisioner bokningsplattformar', [ACCOUNTS.inVat]: 'Ingående moms' };
 const ensure = async (tx: Tx, companyId: number, lines: { account: number }[]) => { for (const l of lines) if (NAMES[l.account]) await tx`INSERT INTO accounts (company_id, number, name) VALUES (${companyId}, ${l.account}, ${NAMES[l.account]}) ON CONFLICT DO NOTHING`; };
 const bankOf = (input: Record<string, unknown>) => { const b = int(input, 'bank_account', 'Bankkonto'); if (b < 1900 || b > 1999) throw new ValidationError('Välj ett bankkonto (19xx)'); return b; };
 const amt = (input: Record<string, unknown>, k: string, label: string, required = true) => { const s = str(input, k); if (!s) { if (required) throw new ValidationError(`Ange ${label}`); return 0; } const a = parseAmount(s); if (a == null || a < 0 || (required && a === 0)) throw new ValidationError(`Ogiltigt belopp: ${label}`); return a; };
@@ -54,22 +55,23 @@ export async function bookStay(actor: Actor, input: Record<string, unknown>) {
   const rent = amt(input, 'rent', 'hyran inklusive moms'), cleaning = amt(input, 'cleaning', 'städavgift', false), deposit = amt(input, 'deposit', 'deposition', false);
   const platform = str(input, 'platform', { max: 100 }) || null; const commission = amt(input, 'commission', 'provision', false);
   if (commission && !platform) throw new ValidationError('Ange plattformen som tar ut provisionen');
-  if (commission >= rent + cleaning) throw new ValidationError('Provisionen är större än hyran');
+  const kind = (str(input, 'platform_kind') || 'eu') as PlatformKind; if (!(kind in PLATFORMS)) throw new ValidationError('Välj typ av plattform');
+  if (commission * 1.25 >= rent + cleaning) throw new ValidationError('Provisionen är större än hyran');
   const paid = past(input, 'paid_on', 'Betaldatum'); const bank = bankOf(input);
   return sql.begin(async (tx) => {
     const [c] = await tx<{ name: string }[]>`SELECT name FROM cb_cabins WHERE id = ${cabinId} AND company_id = ${actor.companyId}`;
     if (!c) throw new NotFoundError('Stugan');
     await tx`SELECT pg_advisory_xact_lock(hashtext(${'cb_cabin:' + actor.companyId + ':' + cabinId}))`;
-    const [clash] = await tx<{ guest: string }[]>`SELECT guest FROM cb_stays WHERE cabin_id = ${cabinId} AND arrival < ${departure} AND departure > ${arrival} LIMIT 1`;
+    const [clash] = await tx<{ guest: string }[]>`SELECT guest FROM cb_stays WHERE company_id = ${actor.companyId} AND cabin_id = ${cabinId} AND arrival < ${departure} AND departure > ${arrival} LIMIT 1`;
     if (clash) throw new ConflictError(`${c.name} är redan uthyrd till ${clash.guest} under perioden`);
-    const r = stayLines({ rent, cleaning, deposit, commission, bank });
+    const r = stayLines({ rent, cleaning, deposit, commission, bank, platform: kind });
     const [ins] = await tx<{ id: number }[]>`INSERT INTO cb_stays (company_id, cabin_id, guest, arrival, departure, rent, cleaning, deposit, platform, commission, paid_on, bank_account)
       VALUES (${actor.companyId}, ${cabinId}, ${guest}, ${arrival}, ${departure}, ${rent}, ${cleaning}, ${deposit}, ${platform}, ${commission}, ${paid}, ${bank}) RETURNING id`;
     await ensure(tx, actor.companyId, r.lines);
     const v = await createVoucher(tx, { actor, date: paid, description: `${c.name} ${arrival}–${departure}: ${guest}${platform ? ` via ${platform}` : ''}`, lines: fromSigned(r.lines), sourceType: 'cabin_stay', sourceId: ins.id });
     await tx`UPDATE cb_stays SET voucher_id = ${v.id} WHERE id = ${ins.id}`;
     await auditBy(tx, actor, 'create', 'cb_stay', ins.id, { rent, cleaning, deposit, commission });
-    return { vat: r.vat, rc: r.rc, payout: r.payout };
+    return { vat: r.vat, rc: r.rc, inVat: r.inVat, payout: r.payout };
   });
 }
 
