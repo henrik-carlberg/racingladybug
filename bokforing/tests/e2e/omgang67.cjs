@@ -186,6 +186,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await send(AS, `${tc} form.as-enroll`, { student: 'Olle', course: 'Balett', fee: '2500' }, 'Anmäl', ['sibling']); await flash('Olle är anmäld – avgift 2 250,00 kr med syskonrabatt');
   await send(AS, `${tc} form.as-enroll`, { student: 'Lisa', course: 'Balett', fee: '2500' }, 'Anmäl'); await flash('Lisa är redan anmäld till Balett');
   await go(AS); assert(await owner.locator(`${tc} .as-unpaid`).count() === 2, 'kulturskola: obetalda');
+  await click(AS, `${tc} form.as-recognize button`); await flash('Det finns inga betalda avgifter att intäktsföra');
   await send(AS, `${tc} tr.as-erow[data-student="Lisa"] form.as-pay`, {}, 'Betald'); await flash('Avgiften är bokförd – 2 000,00 kr exkl. moms som förutbetald intäkt');
   const ms = months(tStart, tEnd), first = Math.round(200000 / ms.length);
   await click(AS, `${tc} form.as-recognize button`); await flash(`${ms[0]}: ${krs(first)} kr är intäktsfört`);

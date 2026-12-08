@@ -44,7 +44,7 @@ export async function invoiceJob(actor: Actor, input: Record<string, unknown>) {
     const r = invoiceLines({ labour, material, privateBuyer: !!pnr, insured: !!insurer, deductible, rotCap: cap });
     if (insurer && deductible > r.gross) throw new ValidationError('Självrisken är större än fakturan – fakturera kunden direkt');
     const [ins] = await tx<{ id: number }[]>`INSERT INTO gl_jobs (company_id, customer, pnr, insurer, deductible, labour, material, day, gross, rot, insurer_due)
-      VALUES (${actor.companyId}, ${customer}, ${pnr}, ${insurer}, ${deductible}, ${labour}, ${material}, ${d}, ${r.gross}, ${r.rot}, ${r.insurer}) RETURNING id`;
+      VALUES (${actor.companyId}, ${customer}, ${insurer ? null : pnr}, ${insurer}, ${deductible}, ${labour}, ${material}, ${d}, ${r.gross}, ${r.rot}, ${r.insurer}) RETURNING id`;
     await ensure(tx, actor.companyId, r.lines);
     const v = await createVoucher(tx, { actor, date: d, description: `Glasarbete: ${customer}${insurer ? ` (försäkring ${insurer})` : ''}${r.rot ? ' med ROT-avdrag' : ''}`, lines: fromSigned(r.lines), sourceType: 'glazier_job', sourceId: ins.id });
     await tx`UPDATE gl_jobs SET voucher_id = ${v.id} WHERE id = ${ins.id}`;

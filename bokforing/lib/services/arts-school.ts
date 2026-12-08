@@ -96,6 +96,7 @@ export async function recognize(actor: Actor, id: number) {
     if (next > t.slice(0, 7)) throw new ValidationError(`${next} har inte börjat`);
     const [s] = await tx<{ paid: number; rec: number; last: string | null }[]>`SELECT (SELECT coalesce(sum(net),0)::float8 FROM as_enrollments WHERE term_id = ${id}) AS paid,
       (SELECT coalesce(sum(amount),0)::float8 FROM as_recognitions WHERE term_id = ${id}) AS rec, (SELECT to_char(max(paid_on),'YYYY-MM-DD') FROM as_enrollments WHERE term_id = ${id}) AS last`;
+    if (s.paid - s.rec <= 0) throw new ValidationError('Det finns inga betalda avgifter att intäktsföra – registrera betalningar först');
     const amount = share(s.paid - s.rec, months.length - months.indexOf(next));
     const end = monthEndOf(next) < t ? monthEndOf(next) : t;
     const vdate = s.last && s.last > end ? s.last : end;

@@ -1,7 +1,7 @@
 // Dans- och musikskola (ren logik). Belopp i öre.
 // Terminsavgifter (25 % moms) betalas i förskott och intäktsförs månadsvis över terminen. Syskonrabatt ges på avgiften.
 // Biljetter till uppvisningar och konserter har 6 % moms.
-export const ACCOUNTS = { course: 3191, tickets: 3192, prepaid: 2487, vat25: 2611, vat6: 2631 } as const;
+export const ACCOUNTS = { course: 3191, tickets: 3192, prepaid: 2972, vat25: 2611, vat6: 2631 } as const;
 export const SIBLING_PCT = 10;
 
 type L = { account: number; amount: number };

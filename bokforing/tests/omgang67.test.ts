@@ -37,7 +37,7 @@ describe('dans- och musikskola', () => {
     expect(termMonths('2026-11-01', '2027-02-28')).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);
   });
   it('förutbetald avgift, intäktsföring och biljetter 6 %', () => {
-    const p = paymentLines(250000, 1930); expect(p.vat).toBe(50000); expect(at(p.lines, 2487)).toBe(-200000); expect(sum(p.lines)).toBe(0);
+    const p = paymentLines(250000, 1930); expect(p.vat).toBe(50000); expect(at(p.lines, 2972)).toBe(-200000); expect(sum(p.lines)).toBe(0);
     expect(sum(recognitionLines(40000))).toBe(0); expect(at(recognitionLines(40000), 3191)).toBe(-40000);
     const t = ticketLines(10600, 1930); expect(t.vat).toBe(600); expect(at(t.lines, 2631)).toBe(-600);
   });
