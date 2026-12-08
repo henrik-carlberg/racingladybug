@@ -14,6 +14,7 @@ const EN: Record<string, string> = {
   'Låssmed': 'Locksmith', 'Glasmästeri': 'Glazier', 'Dans- och musikskola': 'Dance and music school', 'Yrkesfiske': 'Commercial fishing', 'Sågverk': 'Sawmill',
   'Kafferosteri': 'Coffee roastery', 'Gravskötsel': 'Grave care', 'Gårdsmejeri': 'Farm dairy', 'Bevakning': 'Security services', 'Bärgning': 'Vehicle towing',
   'Däckhotell': 'Tyre hotel', 'Biluthyrning': 'Car rental', 'Tandtekniker': 'Dental laboratory', 'Bilskrot': 'Car scrapyard',
+  'Guldsmed och urmakare': 'Jeweller and watchmaker', 'Vingård och cider': 'Winery and cider', 'Plantskola och handelsträdgård': 'Plant nursery and garden centre', 'Skrädderi och ändringssömnad': 'Tailoring and alterations', 'Bowlinghall': 'Bowling alley',
   'Bryggeri': 'Brewery', 'Installation (el och VVS)': 'Installation (electrical and plumbing)', 'Ridskola och stall': 'Riding school and stable', 'Arkitektkontor': 'Architecture firm', 'Catering': 'Catering',
   'Fotograf': 'Photographer', 'Golfanläggning': 'Golf course', 'Åkeri': 'Haulage company', 'Fastighetsmäklare': 'Real estate agent', 'Tryckeri': 'Print shop',
   'Tandvård': 'Dental care', 'Bilverkstad': 'Car workshop', 'Blomsterbutik': 'Florist', 'Bageri och konditori': 'Bakery and patisserie', 'Städföretag': 'Cleaning company',

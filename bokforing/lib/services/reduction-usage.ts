@@ -14,7 +14,8 @@ export async function reductionUsed(db: Tx | typeof sql, companyId: number, pnr:
     + (SELECT coalesce(sum(rot),0)::float8 FROM gl_jobs WHERE company_id = ${companyId} AND pnr = ${pnr} AND to_char(day,'YYYY') = ${year}) AS rot,
     (SELECT coalesce(sum(i.rut),0)::float8 FROM cleaning_invoices i JOIN cleaning_contracts c ON c.id = i.contract_id WHERE i.company_id = ${companyId} AND c.pnr = ${pnr} AND left(i.period, 4) = ${year})
     + (SELECT coalesce(sum(rut),0)::float8 FROM mv_jobs WHERE company_id = ${companyId} AND pnr = ${pnr} AND to_char(invoiced_on,'YYYY') = ${year})
-    + (SELECT coalesce(sum(rut),0)::float8 FROM gd_jobs WHERE company_id = ${companyId} AND pnr = ${pnr} AND to_char(day,'YYYY') = ${year}) AS rut`;
+    + (SELECT coalesce(sum(rut),0)::float8 FROM gd_jobs WHERE company_id = ${companyId} AND pnr = ${pnr} AND to_char(day,'YYYY') = ${year})
+    + (SELECT coalesce(sum(rut),0)::float8 FROM np_plantings WHERE company_id = ${companyId} AND pnr = ${pnr} AND to_char(day,'YYYY') = ${year}) AS rut`;
   return u;
 }
 /** Kvar av köparens RUT-utrymme: RUT-taket och det gemensamma ROT+RUT-taket */

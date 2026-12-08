@@ -6,11 +6,11 @@
 /** Ruta 42: momsfri eller utomlands omsatt försäljning */
 export const EXEMPT: Record<number, string> = {
   3004: 'Försäljning inom Sverige, momsfri', 3006: 'Ersättning från regionen (vård)', 3078: 'Ombudsprovision spel', 3082: 'Tandvård',
-  3083: 'Frisktandvård', 3180: 'Lokalhyra utan frivillig skattskyldighet', 3216: 'Tandtekniska arbeten',
+  3083: 'Frisktandvård', 3180: 'Lokalhyra utan frivillig skattskyldighet', 3216: 'Tandtekniska arbeten', 3221: 'Investeringsguld',
 };
 /** Särskilda rutor */
 export const SPECIAL: Record<number, string> = {
-  3105: '36', 3106: '35', 3153: '40', 3108: '35', 3231: '41', 3232: '41', 3233: '41', 3305: '40', 3308: '39', 3213: '07',
+  3105: '36', 3106: '35', 3153: '40', 3108: '35', 3231: '41', 3232: '41', 3233: '41', 3305: '40', 3308: '39', 3213: '07', 3234: '41',
 };
 /** Ingen försäljningsruta */
 export const OUTSIDE: Record<number, string> = {
