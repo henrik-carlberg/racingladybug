@@ -25,11 +25,11 @@ describe('kafferosteri', () => {
 
 describe('gravskötsel', () => {
   it('avtalsår och belopp per år där sista året tar resten', () => {
-    expect(grave.yearsElapsed('2020-03-01', 5, '2023-02-28')).toBe(2);
-    expect(grave.yearsElapsed('2020-03-01', 5, '2023-03-01')).toBe(3);
-    expect(grave.yearsElapsed('2010-01-01', 5, '2026-01-01')).toBe(5);
-    const per = [0, 1, 2].map((k) => grave.yearAmount(100000, 3, k)); expect(per).toEqual([33333, 33333, 33334]);
-    expect(grave.addYears('2024-02-29', 1)).toBe('2025-02-28');
+    expect(grave.monthsElapsed('2026-05-01', 10, '2026-12-31')).toBe(7);
+    expect(grave.monthsElapsed('2026-01-31', 1, '2026-02-28')).toBe(1);
+    expect(grave.monthsElapsed('2010-01-01', 5, '2026-01-01')).toBe(60);
+    expect(grave.cumulative(100000, 3, 12)).toBe(33333); expect(grave.cumulative(100000, 3, 36)).toBe(100000);
+    expect(grave.addYears('2024-02-29', 1)).toBe('2025-02-28'); expect(grave.addMonths('2026-12-15', 1)).toBe('2027-01-15');
   });
   it('förskottet blir förutbetald intäkt och planteringar har 25 % moms', () => {
     const p = grave.paymentLines(500000, 1930); expect(sum(p.lines)).toBe(0); expect(p.net).toBe(400000); expect(acc(p.lines, 2491)).toBe(-400000);
@@ -42,7 +42,7 @@ describe('gårdsmejeri', () => {
   it('lagervärdet förs över i takt med försäljningen och sista försäljningen tar resten', () => {
     const a = dairy.costShare(100000, 30, 0, 10), b = dairy.costShare(100000, 30, 10, 10), c = dairy.costShare(100000, 30, 20, 10);
     expect(a + b + c).toBe(100000);
-    const s = dairy.saleLines(200000, a); expect(sum(s.lines)).toBe(0); expect(acc(s.lines, 1460)).toBe(-a); expect(acc(s.lines, 2621)).toBe(-24000);
+    const s = dairy.saleLines(200000, a); expect(sum(s.lines)).toBe(0); expect(acc(s.lines, 1451)).toBe(-a); expect(acc(s.lines, 2621)).toBe(-24000);
     expect(dairy.readyOn('2026-01-01', 90)).toBe('2026-04-01');
     expect(sum(dairy.milkLines(100000, 1930).lines)).toBe(0);
   });

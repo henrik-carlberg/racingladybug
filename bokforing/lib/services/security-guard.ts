@@ -65,8 +65,8 @@ export async function invoiceAssignment(actor: Actor, input: Record<string, unkn
 
 export async function addSubscription(actor: Actor, input: Record<string, unknown>) {
   const customer = str(input, 'customer', { required: true, label: 'Kund', max: 200 }); const site = str(input, 'site', { required: true, label: 'Objekt', max: 200 });
-  const monthly = amt(input, 'monthly', 'månadsavgiften exklusive moms');
-  const [r] = await sql<{ id: number }[]>`INSERT INTO sg_subscriptions (company_id, customer, site, monthly) VALUES (${actor.companyId}, ${customer}, ${site}, ${monthly}) RETURNING id`;
+  const monthly = amt(input, 'monthly', 'månadsavgiften exklusive moms'); const starts = date(input, 'starts_on', 'Startdatum', false) || today();
+  const [r] = await sql<{ id: number }[]>`INSERT INTO sg_subscriptions (company_id, customer, site, monthly, starts_on) VALUES (${actor.companyId}, ${customer}, ${site}, ${monthly}, ${starts}) RETURNING id`;
   await auditBy(sql, actor, 'create', 'sg_subscription', r.id, { monthly });
   return r.id;
 }
@@ -77,7 +77,7 @@ export async function invoiceMonth(actor: Actor, input: Record<string, unknown>)
   if (month > today().slice(0, 7)) throw new ValidationError('Månaden har inte börjat');
   const d = monthEndOf(month) > today() ? today() : monthEndOf(month);
   return sql.begin(async (tx) => {
-    const subs = await tx<{ id: number; customer: string; site: string; monthly: number }[]>`SELECT id, customer, site, monthly::float8 AS monthly FROM sg_subscriptions WHERE company_id = ${actor.companyId} AND active ORDER BY id FOR UPDATE`;
+    const subs = await tx<{ id: number; customer: string; site: string; monthly: number }[]>`SELECT id, customer, site, monthly::float8 AS monthly FROM sg_subscriptions WHERE company_id = ${actor.companyId} AND active AND to_char(starts_on,'YYYY-MM') <= ${month} ORDER BY id FOR UPDATE`;
     let n = 0, total = 0;
     for (const s of subs) {
       const [ins] = await tx<{ id: number }[]>`INSERT INTO sg_sub_invoices (company_id, subscription_id, month, net) VALUES (${actor.companyId}, ${s.id}, ${month}, ${s.monthly}) ON CONFLICT DO NOTHING RETURNING id`;
@@ -88,7 +88,7 @@ export async function invoiceMonth(actor: Actor, input: Record<string, unknown>)
       await tx`UPDATE sg_sub_invoices SET voucher_id = ${v.id} WHERE id = ${ins.id}`;
       n++; total += r.gross;
     }
-    if (!n) throw new ConflictError('Alla aktiva abonnemang är redan fakturerade för månaden');
+    if (!n) throw new ConflictError(subs.length ? 'Alla aktiva abonnemang är redan fakturerade för månaden' : 'Inga aktiva abonnemang har startat den månaden');
     await auditBy(tx, actor, 'invoice_month', 'sg_subscription', null, { month, n, total });
     return { n, total };
   });

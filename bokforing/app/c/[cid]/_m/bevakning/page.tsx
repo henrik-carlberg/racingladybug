@@ -39,7 +39,7 @@ export default async function Bevakning({ params, searchParams }: { params: Prom
       <h2>Larmövervakning</h2>
       <form action={subAction.bind(null, id)} className="row sg-sub">
         <input name="customer" placeholder="Kund" maxLength={200} required aria-label="Kund" /><input name="site" placeholder="Objekt" maxLength={200} required aria-label="Objekt" />
-        <input name="monthly" placeholder="Månadsavgift exkl. moms" inputMode="decimal" required aria-label="Månadsavgift" /><button>Spara abonnemang</button>
+        <input name="monthly" placeholder="Månadsavgift exkl. moms" inputMode="decimal" required aria-label="Månadsavgift" /><label className="small">Start <input type="date" name="starts_on" defaultValue={t} aria-label="Startdatum" /></label><button>Spara abonnemang</button>
       </form>
       <form action={monthAction.bind(null, id)} className="row sg-month" style={{ marginTop: '1rem' }}>
         <input type="month" name="month" defaultValue={t.slice(0, 7)} aria-label="Månad" /><button className="secondary">Fakturera månaden</button>

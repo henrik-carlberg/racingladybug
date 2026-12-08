@@ -11,7 +11,7 @@ import { date, int, str } from './input';
 import { parseKg } from '@/lib/recycling';
 import { ACCOUNTS, batchLines, costShare, milkLines, readyOn, saleLines, writeDownLines } from '@/lib/dairy';
 
-const NAMES: Record<number, string> = { [ACCOUNTS.milk]: 'Inköp mjölk', [ACCOUNTS.stock]: 'Lager av färdiga varor (ost)', [ACCOUNTS.stockChange]: 'Förändring av lager',
+const NAMES: Record<number, string> = { [ACCOUNTS.milk]: 'Inköp mjölk', [ACCOUNTS.stock]: 'Lager av färdiga varor (ost)', [ACCOUNTS.stockChange]: 'Förändring av lager av färdiga varor (ost)',
   [ACCOUNTS.sales]: 'Försäljning ost, 12 % moms', [ACCOUNTS.vat12]: 'Utgående moms 12 %', [ACCOUNTS.inVat]: 'Ingående moms', [ACCOUNTS.receivable]: 'Kundfordringar' };
 const ensure = async (tx: Tx, companyId: number, lines: { account: number }[]) => { for (const l of lines) if (NAMES[l.account]) await tx`INSERT INTO accounts (company_id, number, name) VALUES (${companyId}, ${l.account}, ${NAMES[l.account]}) ON CONFLICT DO NOTHING`; };
 const bankOf = (input: Record<string, unknown>) => { const b = int(input, 'bank_account', 'Bankkonto'); if (b < 1900 || b > 1999) throw new ValidationError('Välj ett bankkonto (19xx)'); return b; };

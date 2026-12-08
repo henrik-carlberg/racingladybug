@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS sg_subscriptions (
   customer    text NOT NULL,
   site        text NOT NULL,
   monthly     bigint NOT NULL CHECK (monthly > 0),
+  starts_on   date NOT NULL DEFAULT current_date,
   active      boolean NOT NULL DEFAULT true
 );
 CREATE TABLE IF NOT EXISTS sg_sub_invoices (

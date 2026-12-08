@@ -172,12 +172,12 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   const gc = (g) => `tr.gc-row[data-grave="${g}"]`;
   assert(await owner.locator(`${gc('Kv B 3')} .gc-ending`).count() === 1 && await owner.locator(`${gc('Kv A 12')} .gc-ending`).count() === 0, 'grav: förnyas');
   await send(GC, `${gc('Kv A 12')} form.gc-pay`, {}, 'Betald'); await flash('Betalningen på 3 000,00 kr är bokförd som förutbetald intäkt');
-  await go(GC); assert(await val('.gc-due') === '2avtalsårattintäktsföra', 'grav: att intäktsföra ' + await val('.gc-due'));
-  await click(GC, 'form.gc-recognize button'); await flash('2 avtalsår är intäktsförda – 1 600,00 kr');
-  await go(GC); assert(await val(`${gc('Kv A 12')} .gc-prepaid`) === '800,00' && await val(`${gc('Kv A 12')} .gc-done`) === '2av3år', 'grav: kvar');
+  await go(GC); assert(await val('.gc-due') === '24avtalsmånaderattintäktsföra', 'grav: att intäktsföra ' + await val('.gc-due'));
+  await click(GC, 'form.gc-recognize button'); await flash('24 avtalsmånader är intäktsförda – 1 600,00 kr');
+  await go(GC); assert(await val(`${gc('Kv A 12')} .gc-prepaid`) === '800,00' && await val(`${gc('Kv A 12')} .gc-done`) === '24av36mån', 'grav: kvar');
   assert(await owner.locator('form.gc-recognize button').isDisabled(), 'grav: inget mer att intäktsföra');
   await send(GC, 'form.gc-plant', { customer: 'Anna', season: 'Vårplantering', contract_id: 'Kv A 12', gross: '625', day: TODAY }, 'Fakturera'); await flash('Planteringen är fakturerad');
-  log('Del 2: gravskötsel – förskottsbetalt avtal som förutbetald intäkt, intäktsföring per gånget avtalsår, avtal som ska förnyas och säsongsplantering');
+  log('Del 2: gravskötsel – förskottsbetalt avtal som förutbetald intäkt, linjär intäktsföring per gången avtalsmånad, avtal som ska förnyas och säsongsplantering');
 
   // ================= Del 3: gårdsmejeri =================
   const FD = B + '/gardsmejeri';
@@ -213,6 +213,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await assign({ guard_id: 'Kalle', customer: 'Lager AB', kind: 'guarding', hours: '8', ob_hours: '4', rate: '500', ob_pct: '50' }); await flash('Uppdraget är fakturerat – 6 250,00 kr');
   await assign({ guard_id: 'Kalle', customer: 'Butik', kind: 'callout', fee: '1200' }); await flash('Uppdraget är fakturerat – 1 500,00 kr');
   await send(SG, 'form.sg-sub', { customer: 'Brf Ek', site: 'Garage', monthly: '400' }, 'Spara abonnemang'); await flash('Abonnemanget är sparat');
+  await send(SG, 'form.sg-month', { month: `${YEAR - 1}-06` }, 'Fakturera månaden'); await flash('Inga aktiva abonnemang har startat den månaden');
   await send(SG, 'form.sg-sub', { customer: 'Butik', site: 'Lager', monthly: '600' }, 'Spara abonnemang'); await flash('Abonnemanget är sparat');
   await send(SG, 'form.sg-month', {}, 'Fakturera månaden'); await flash('2 abonnemang är fakturerade – 1 250,00 kr');
   await send(SG, 'form.sg-month', {}, 'Fakturera månaden'); await flash('Alla aktiva abonnemang är redan fakturerade för månaden');

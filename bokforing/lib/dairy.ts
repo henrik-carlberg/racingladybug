@@ -2,7 +2,7 @@
 // Mjölk köps med 12 % moms. Ystad ost läggs i lager till tillverkningskostnaden och lagras tills den är mogen; efter godkänd
 // kvalitetskontroll får den säljas med 12 % moms. Lagervärdet förs över till kostnad i takt med försäljningen, och en batch som
 // inte godkänns skrivs ned.
-export const ACCOUNTS = { milk: 4028, stock: 1460, stockChange: 4990, sales: 3199, vat12: 2621, inVat: 2641, receivable: 1510 } as const;
+export const ACCOUNTS = { milk: 4028, stock: 1451, stockChange: 4951, sales: 3199, vat12: 2621, inVat: 2641, receivable: 1510 } as const;
 
 type L = { account: number; amount: number };
 const nz = (l: L[]) => l.filter((x) => x.amount !== 0);

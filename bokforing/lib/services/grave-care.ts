@@ -8,7 +8,7 @@ import { parseAmount } from '@/lib/money';
 import { addDays, today } from '@/lib/format';
 import type { Actor } from './actor';
 import { date, int, optInt, str } from './input';
-import { ACCOUNTS, RENEW_DAYS, addYears, paymentLines, plantingLines, recognitionLines, yearAmount, yearsElapsed } from '@/lib/grave-care';
+import { ACCOUNTS, RENEW_DAYS, addYears, cumulative, monthsElapsed, paymentLines, plantingLines, recognitionLines } from '@/lib/grave-care';
 
 const NAMES: Record<number, string> = { [ACCOUNTS.income]: 'Intäkter gravskötselavtal, 25 % moms', [ACCOUNTS.plantings]: 'Försäljning planteringar, 25 % moms', [ACCOUNTS.prepaid]: 'Förutbetalda gravskötselavtal',
   [ACCOUNTS.vat25]: 'Utgående moms 25 %', [ACCOUNTS.receivable]: 'Kundfordringar' };
@@ -19,7 +19,7 @@ const past = (input: Record<string, unknown>, k: string, label: string) => { con
 
 type C = { id: number; holder: string; grave: string; years: number; starts_on: string; gross: number; net: number; paid_on: string | null; recognized: number; done: number };
 const C_ = sql`c.id, c.holder, c.grave, c.years, to_char(c.starts_on,'YYYY-MM-DD') AS starts_on, c.gross::float8 AS gross, c.net::float8 AS net, to_char(c.paid_on,'YYYY-MM-DD') AS paid_on,
-  (SELECT coalesce(sum(amount),0) FROM gc_recognitions r WHERE r.contract_id = c.id)::float8 AS recognized, (SELECT count(*) FROM gc_recognitions r WHERE r.contract_id = c.id)::int AS done`;
+  (SELECT coalesce(sum(amount),0) FROM gc_recognitions r WHERE r.contract_id = c.id)::float8 AS recognized, (SELECT coalesce(max(month_to),0) FROM gc_recognitions r WHERE r.contract_id = c.id)::int AS done`;
 
 export async function overview(companyId: number) {
   const t = today();
@@ -27,7 +27,7 @@ export async function overview(companyId: number) {
     sql<C[]>`SELECT ${C_} FROM gc_contracts c WHERE c.company_id = ${companyId} ORDER BY c.starts_on DESC, c.id DESC LIMIT 200`,
     sql<{ id: number; customer: string; season: string; gross: number; day: string }[]>`SELECT id, customer, season, gross::float8 AS gross, to_char(day,'YYYY-MM-DD') AS day FROM gc_plantings WHERE company_id = ${companyId} ORDER BY day DESC, id DESC LIMIT 30`,
   ]);
-  return { plantings, contracts: contracts.map((c) => { const ends = addYears(c.starts_on, c.years); const due = c.paid_on ? yearsElapsed(c.starts_on, c.years, t) - c.done : 0;
+  return { plantings, contracts: contracts.map((c) => { const ends = addYears(c.starts_on, c.years); const due = c.paid_on ? Math.max(0, monthsElapsed(c.starts_on, c.years, t) - c.done) : 0;
     return { ...c, ends, due, prepaid: c.paid_on ? c.net - c.recognized : 0, ending: ends >= t && ends <= addDays(t, RENEW_DAYS), ended: ends < t }; }) };
 }
 
@@ -56,29 +56,30 @@ export async function pay(actor: Actor, id: number, input: Record<string, unknow
   });
 }
 
-/** För över intäkt för alla avtalsår som har gått på betalda avtal */
+/** För över intäkt linjärt för alla avtalsmånader som har gått på betalda avtal (t.ex. vid månads- eller årsbokslut) */
 export async function recognize(actor: Actor, input: Record<string, unknown>) {
   const d = past(input, 'date', 'Bokföringsdatum');
   return sql.begin(async (tx) => {
     await tx`SELECT pg_advisory_xact_lock(hashtext(${'grave:' + actor.companyId}))`;
-    const cs = await tx<{ id: number; grave: string; years: number; starts_on: string; net: number; paid_on: string }[]>`SELECT id, grave, years, to_char(starts_on,'YYYY-MM-DD') AS starts_on, net::float8 AS net, to_char(paid_on,'YYYY-MM-DD') AS paid_on
-      FROM gc_contracts WHERE company_id = ${actor.companyId} AND paid_on IS NOT NULL AND paid_on <= ${d} ORDER BY id FOR UPDATE`;
+    const cs = await tx<{ id: number; grave: string; years: number; starts_on: string; net: number; done: number }[]>`SELECT c.id, c.grave, c.years, to_char(c.starts_on,'YYYY-MM-DD') AS starts_on, c.net::float8 AS net,
+      (SELECT coalesce(max(month_to),0) FROM gc_recognitions r WHERE r.contract_id = c.id)::int AS done
+      FROM gc_contracts c WHERE c.company_id = ${actor.companyId} AND c.paid_on IS NOT NULL AND c.paid_on <= ${d} ORDER BY c.id FOR UPDATE`;
     let total = 0, n = 0;
     for (const c of cs) {
-      const elapsed = yearsElapsed(c.starts_on, c.years, d);
-      for (let k = 0; k < elapsed; k++) {
-        const a = yearAmount(c.net, c.years, k);
-        const [ins] = await tx<{ id: number }[]>`INSERT INTO gc_recognitions (company_id, contract_id, year_no, amount, day) VALUES (${actor.companyId}, ${c.id}, ${k + 1}, ${a}, ${d}) ON CONFLICT DO NOTHING RETURNING id`;
-        if (!ins || a === 0) continue;
+      const m = monthsElapsed(c.starts_on, c.years, d); if (m <= c.done) continue;
+      const a = cumulative(c.net, c.years, m) - cumulative(c.net, c.years, c.done);
+      const [ins] = await tx<{ id: number }[]>`INSERT INTO gc_recognitions (company_id, contract_id, month_from, month_to, amount, day) VALUES (${actor.companyId}, ${c.id}, ${c.done + 1}, ${m}, ${a}, ${d}) ON CONFLICT DO NOTHING RETURNING id`;
+      if (!ins) continue;
+      if (a > 0) {
         const lines = recognitionLines(a);
         await ensure(tx, actor.companyId, lines);
-        const v = await createVoucher(tx, { actor, date: d, description: `Gravskötsel ${c.grave}, avtalsår ${k + 1} av ${c.years}`, lines: fromSigned(lines), sourceType: 'grave_recognition', sourceId: ins.id });
+        const v = await createVoucher(tx, { actor, date: d, description: `Gravskötsel ${c.grave}, avtalsmånad ${c.done + 1}–${m} av ${c.years * 12}`, lines: fromSigned(lines), sourceType: 'grave_recognition', sourceId: ins.id });
         await tx`UPDATE gc_recognitions SET voucher_id = ${v.id} WHERE id = ${ins.id}`;
-        total += a; n++;
       }
+      total += a; n += m - c.done;
     }
-    if (!n) throw new ConflictError('Det finns inga avtalsår att intäktsföra');
-    await auditBy(tx, actor, 'recognize', 'gc_contract', null, { total, years: n });
+    if (!n) throw new ConflictError('Det finns inga avtalsmånader att intäktsföra');
+    await auditBy(tx, actor, 'recognize', 'gc_contract', null, { total, months: n });
     return { total, n };
   });
 }
