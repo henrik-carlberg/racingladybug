@@ -31,21 +31,26 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   const modules = await enabledModules(id);
   const todos = await companyTodos(id, { modules: modules.map((m) => m.id), owner: ctx.role === 'owner', userId: ctx.user.id, ledger: ctx.can('ledger'), payroll: ctx.can('payroll') });
   const t = today();
-  const [bank] = await sql<{ v: number }[]>`
+  // Siffrorna visas bara för den som får se dem (samma behörigheter som sidorna de leder till)
+  const see = (p: Permission) => canView(ctx.role, ctx.permissions, p);
+  const ledger = see('ledger');
+  const seeAr = see('invoicing');
+  const seeAp = see('purchasing') || see('attest') || see('payments');
+  const [bank] = !ledger ? [{ v: 0 }] : await sql<{ v: number }[]>`
     SELECT COALESCE(SUM(l.debit - l.credit), 0)::bigint AS v FROM voucher_lines l JOIN vouchers v ON v.id = l.voucher_id
     WHERE v.company_id = ${id} AND l.account_number BETWEEN 1910 AND 1949`;
-  const [ar] = await sql<{ n: number; v: number; overdue: number }[]>`
+  const [ar] = !seeAr ? [{ n: 0, v: 0, overdue: 0 }] : await sql<{ n: number; v: number; overdue: number }[]>`
     SELECT count(*)::int AS n, COALESCE(SUM(total - paid_amount), 0)::bigint AS v,
            COALESCE(SUM(total - paid_amount) FILTER (WHERE due_date < ${t}), 0)::bigint AS overdue
     FROM invoices WHERE company_id = ${id} AND status = 'booked'`;
-  const [ap] = await sql<{ n: number; v: number; unapproved: number }[]>`
+  const [ap] = !seeAp ? [{ n: 0, v: 0, unapproved: 0 }] : await sql<{ n: number; v: number; unapproved: number }[]>`
     SELECT count(*)::int AS n, COALESCE(SUM(total - paid_amount), 0)::bigint AS v, count(*) FILTER (WHERE status = 'booked')::int AS unapproved
     FROM supplier_invoices WHERE company_id = ${id} AND status IN ('booked','approved')`;
-  const [res] = await sql<{ v: number }[]>`
+  const [res] = !ledger ? [{ v: 0 }] : await sql<{ v: number }[]>`
     SELECT COALESCE(SUM(l.credit - l.debit), 0)::bigint AS v FROM voucher_lines l JOIN vouchers v ON v.id = l.voucher_id
     JOIN fiscal_years f ON f.id = v.fiscal_year_id
     WHERE v.company_id = ${id} AND l.account_number >= 3000 AND l.account_number < 8999 AND ${t}::date BETWEEN f.start_date AND f.end_date`;
-  const recent = await sql<{ id: number; series: string; number: number; date: string; description: string }[]>`
+  const recent = !ledger ? [] : await sql<{ id: number; series: string; number: number; date: string; description: string }[]>`
     SELECT id, series, number, to_char(date,'YYYY-MM-DD') AS date, description FROM vouchers
     WHERE company_id = ${id} ORDER BY created_at DESC LIMIT 8`;
   const b = `/c/${id}`;
@@ -54,18 +59,18 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
   const first = ctx.user.name.split(' ')[0];
   const urgentTodos = todos.filter((x) => x.level !== 'info');
   const targets = ctx.can('ledger') && (await sql`SELECT 1 FROM kpi_targets WHERE company_id = ${id} LIMIT 1`).length ? (await kpiTargetOverview(id)).rows : [];
-  const tiles: [string, string, string, string][] = [
+  const allTiles: [string, string, string, string, Permission?][] = [
     ['receipt', L('Kvitto eller utlägg'), L('Fota kvittot – appen läser av och bokför'), `${b}/kvitto`],
-    ['invoice', L('Skicka faktura'), L('Fakturera en kund på en minut'), `${b}/fakturor/ny`],
-    ['inbox', L('Leverantörsfaktura'), L('Registrera, attestera och betala'), `${b}/leverantorsfakturor/ny`],
-    ['bank', L('Stäm av banken'), L('Bokför det som hänt på kontot'), `${b}/bank/avstamning`],
+    ['invoice', L('Skicka faktura'), L('Fakturera en kund på en minut'), `${b}/fakturor/ny`, 'invoicing'],
+    ['inbox', L('Leverantörsfaktura'), L('Registrera, attestera och betala'), `${b}/leverantorsfakturor/ny`, 'purchasing'],
+    ['bank', L('Stäm av banken'), L('Bokför det som hänt på kontot'), `${b}/bank/avstamning`, 'ledger'],
     ['clock', L('Rapportera tid'), L('Per uppdrag och aktivitet'), `${b}/tid`],
-    ['wallet', L('Kör lön'), L('Lönespecar, utbetalning och AGI'), `${b}/lon`],
+    ['wallet', L('Kör lön'), L('Lönespecar, utbetalning och AGI'), `${b}/lon`, 'payroll'],
     ['calendar', L('Deadlines'), L('Moms, AGI och bokslut'), `${b}/deadlines`],
     ['sparkles', L('Fråga assistenten'), L('”Hur gick förra månaden?”'), `${b}/assistent`],
   ];
+  const tiles = allTiles.filter(([, , , , perm]) => !perm || see(perm));
   // Det användaren gör oftast: åtgärder (Skapa) går före sidor med samma adress
-  const see = (p: Permission) => canView(ctx.role, ctx.permissions, p);
   const nav = buildNav({ base: b, see, t: L, modules });
   const known = new Map<string, NavItem>();
   for (const x of [...createActions(b, see, L), ...nav.top, ...nav.sections.flatMap((s) => s.items)]) if (!known.has(x.href) && x.href !== b) known.set(x.href, x);
@@ -162,28 +167,28 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
         ))}
       </div>
 
-      <h2>{L('Läget just nu')}</h2>
+      {(ledger || seeAr || seeAp) && <><h2>{L('Läget just nu')}</h2>
       <div className="grid">
-        <div className="card stat"><div className="label">{L("Bank och kassa")}</div><div className="value">{kr(bank.v)}</div></div>
-        <div className="card stat"><div className="label">{L("Resultat i år")}</div><div className="value" style={res.v < 0 ? { color: 'var(--danger)' } : undefined}>{kr(res.v)}</div></div>
-        <Link className="card stat" href={`${b}/fakturor`} style={{ color: 'var(--text)' }}>
+        {ledger && <div className="card stat"><div className="label">{L("Bank och kassa")}</div><div className="value">{kr(bank.v)}</div></div>}
+        {ledger && <div className="card stat"><div className="label">{L("Resultat i år")}</div><div className="value" style={res.v < 0 ? { color: 'var(--danger)' } : undefined}>{kr(res.v)}</div></div>}
+        {seeAr && <Link className="card stat" href={`${b}/fakturor`} style={{ color: 'var(--text)' }}>
           <div className="label">{L('Kunder ska betala')} ({ar.n})</div>
           <div className="value">{kr(ar.v)}</div>
           {ar.overdue > 0 && <div className="small" style={{ color: 'var(--danger)' }}>{L('varav förfallet')} {kr(ar.overdue)}</div>}
-        </Link>
-        <Link className="card stat" href={`${b}/leverantorsfakturor`} style={{ color: 'var(--text)' }}>
+        </Link>}
+        {seeAp && <Link className="card stat" href={`${b}/leverantorsfakturor`} style={{ color: 'var(--text)' }}>
           <div className="label">{L('Du ska betala')} ({ap.n})</div>
           <div className="value">{kr(ap.v)}</div>
           {ap.unapproved > 0 && <div className="small muted">{ap.unapproved} {L('väntar på attest')}</div>}
-        </Link>
-      </div>
-      <p className="small"><Link href={`${b}/rapporter/panel`}>{L('Se diagram och nyckeltal')} →</Link></p>
+        </Link>}
+      </div></>}
+      {ledger && <p className="small"><Link href={`${b}/rapporter/panel`}>{L('Se diagram och nyckeltal')} →</Link></p>}
       {targets.length > 0 && <div className="card dash-targets"><div className="header" style={{ marginBottom: '.4rem' }}><b>{L('Mål för nyckeltal')}</b><Link href={`${b}/nyckeltal/mal`} className="small">{L('Visa alla')}</Link></div>
         <div className="row small">{targets.map((t) => <span key={t.metric} className="dash-target" data-metric={t.metric} data-light={t.lastCompleted}>
           <span aria-hidden style={{ display: 'inline-block', width: '.7rem', height: '.7rem', borderRadius: '50%', marginRight: '.3rem', background: t.lastCompleted === 'green' ? 'var(--ok, #2e7d32)' : t.lastCompleted === 'yellow' ? 'var(--warn, #b7791f)' : t.lastCompleted === 'red' ? 'var(--danger, #c62828)' : '#999' }} />
           {t.label}</span>)}</div></div>}
 
-      <h2>{L("Senaste verifikationer")}</h2>
+      {ledger && <><h2>{L("Senaste verifikationer")}</h2>
       {recent.length === 0 ? <p className="muted">{L("Inga verifikationer ännu.")}</p> : (
         <table>
           <tbody>
@@ -192,7 +197,7 @@ export default async function Dashboard({ params, searchParams }: { params: Prom
             ))}
           </tbody>
         </table>
-      )}
+      )}</>}
     </>
   );
 }
