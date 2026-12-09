@@ -90,6 +90,7 @@ export async function member(actor: Actor, input: Record<string, unknown>) {
   const name = str(input, 'member', { required: true, label: 'Medlem', max: 200 }); const start = monthOf(input, 'start_month', 'Från månad');
   const months = int(input, 'months', 'Månader'); if (months < 1 || months > 24) throw new ValidationError('Ange antal månader (1–24)');
   const gross = amt(input, 'gross', 'avgiften inklusive moms'); const d = past(input, 'paid_on', 'Betald'); const bank = bankOf(input);
+  if (start < ym(d)) throw new ValidationError(`Medlemskapet kan inte börja före betalmånaden ${ym(d)}`);
   return sql.begin(async (tx) => {
     const r = prepaidLines(gross, bank, ACCOUNTS.members);
     const [ins] = await tx<{ id: number }[]>`INSERT INTO pd_members (company_id, member, start_month, months, gross, net) VALUES (${actor.companyId}, ${name}, ${start}, ${months}, ${gross}, ${r.net}) RETURNING id`;

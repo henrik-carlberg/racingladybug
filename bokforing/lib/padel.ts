@@ -30,7 +30,7 @@ export function earnedThrough(net: number, startMonth: string, months: number, m
   return n >= months ? net : Math.round(net * n / months);
 }
 /** Klippets värde; sista klippet tar resten */
-export const clipValue = (net: number, clips: number, used: number) => (used >= clips - 1 ? net - Math.round(net / clips) * (clips - 1) : Math.round(net / clips));
+export const clipValue = (net: number, clips: number, used: number) => Math.round(net * (used + 1) / clips) - Math.round(net * used / clips);
 /** Beläggning i procent: bokade timmar mot öppna timmar för månadens dagar */
 export function utilisation(booked: number, hoursPerWeek: number, days: number) {
   const open = hoursPerWeek * days / 7; return open > 0 ? Math.round(booked * 1000 / open) / 10 : 0;

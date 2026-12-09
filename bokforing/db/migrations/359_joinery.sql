@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS sn_orders (
   work         bigint NOT NULL DEFAULT 0 CHECK (work >= 0),
   hours        numeric(10,1) NOT NULL DEFAULT 0,
   due_on       date NOT NULL,
+  last_on      date,
   delivered_on date,
   CHECK (advance <= price)
 );

@@ -158,8 +158,10 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await send(SN, `${so} form.sn-issue`, { what: 'Ekskivor', amount: '2000' }, 'Ta från lager'); await flash('Lagret är värt 1000,00 kr');
   await send(SN, `${so} form.sn-work`, { hours: '0', rate: '400' }, 'Bokför timmar'); await flash('Ange timmar (0–1000)');
   await send(SN, `${so} form.sn-work`, { hours: '7,5', rate: '400' }, 'Bokför timmar'); await flash('Arbetet är aktiverat på ordern – 3 000,00 kr');
+  await send(SN, 'form.sn-waste', { what: 'Spill', amount: '500', day: day(10) }, 'Bokför svinn'); await flash(`Senaste lagerhändelsen är ${TODAY}`);
   await send(SN, 'form.sn-waste', { what: 'Spill', amount: '500' }, 'Bokför svinn'); await flash('Svinnet är bokfört – 500,00 kr');
   await go(SN); assert(await val('.sn-stock') === '500,00', 'snickeri: lager ' + await val('.sn-stock'));
+  await send(SN, `${so} form.sn-deliver`, { day: day(2) }, 'Levererad'); await flash(`Senaste händelsen på ordern är ${TODAY}`);
   await send(SN, `${so} form.sn-deliver`, {}, 'Levererad'); await flash('Ordern är levererad – faktura 7 500,00 kr, täckningsbidrag 4 000,00 kr');
   await go(SN); assert(await val('tr.sn-done-row[data-title="Ekbord"] .sn-margin') === '4000,00' && await owner.locator(so).count() === 0, 'snickeri: täckningsbidrag');
   log('Del 1: snickeri – förskott med moms vid betalning, material från lager och timmar som pågående arbete, svinn och leverans där förskottet räknas av');
@@ -212,6 +214,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await pbook({ slot: '19:00', player: 'Lisa', card_id: 'Lisa' }); await flash('Bokningen är registrerad med klippkort');
   await go(PD); assert(await val('tr.pd-card-row[data-member="Lisa"] .pd-used') === '1/10' && await val('tr.pd-court-row[data-name="Bana 1"] .pd-pct') === '0,6', 'padel: klipp och beläggning ' + await val('tr.pd-court-row .pd-pct'));
   await send(PD, 'form.pd-day', { course: '1060', shop: '1250', cafe: '1120' }, 'Bokför'); await flash('Dagskassan är bokförd – moms 430,00 kr');
+  await send(PD, 'form.pd-member', { member: 'Erik', start_month: '2025-01', months: '12', gross: '1272' }, 'Bokför'); await flash('Medlemskapet kan inte börja före betalmånaden');
   await send(PD, 'form.pd-member', { member: 'Erik', start_month: prevM, months: '12', gross: '1272', paid_on: day(DOM + 2) }, 'Bokför'); await flash('Medlemskapet är bokfört – moms 72,00 kr');
   assert(await homeHas('Medlemsavgifterattintäktsföra'), 'översikt: medlemsavgifter');
   await send(PD, 'form.pd-recognize', {}, 'Intäktsför'); await flash('Medlemsavgifterna är intäktsförda – 100,00 kr');

@@ -47,7 +47,8 @@ describe('padel', () => {
     const b = pd.bookingLines(42400, 1930); expect(b.vat).toBe(2400); expect(sum(b.lines)).toBe(0);
     const d = pd.dayLines({ course: 10600, shop: 12500, cafe: 11200, bank: 1930 }); expect(d.vat).toBe(600 + 2500 + 1200); expect(sum(d.lines)).toBe(0);
     expect(pd.earnedThrough(120000, '2026-01', 12, '2026-03')).toBe(30000); expect(pd.earnedThrough(120000, '2026-01', 12, '2025-12')).toBe(0); expect(pd.earnedThrough(100000, '2026-01', 3, '2027-01')).toBe(100000);
-    expect(pd.clipValue(100000, 3, 0)).toBe(33333); expect(pd.clipValue(100000, 3, 2)).toBe(33334);
+    expect(pd.clipValue(100000, 3, 0)).toBe(33333); expect(pd.clipValue(100000, 3, 2)).toBe(33333);
+    expect(Array.from({ length: 100 }, (_, i) => pd.clipValue(150, 100, i)).every((v) => v >= 0)).toBe(true); expect(Array.from({ length: 100 }, (_, i) => pd.clipValue(150, 100, i)).reduce((a, b) => a + b, 0)).toBe(150);
     expect(pd.utilisation(30, 70, 30)).toBe(10); expect(pd.parseSlot('7:00')).toBeNull(); expect(pd.parseSlot('07.30')).toBe('07:30'); expect(pd.daysInMonth('2026-02')).toBe(28);
     expect(boxOf(3267)).toBe('05'); expect(boxOf(3270)).toBe('05');
   });

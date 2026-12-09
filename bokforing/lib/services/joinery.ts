@@ -18,11 +18,15 @@ const bankOf = (input: Record<string, unknown>) => { const b = int(input, 'bank_
 const amt = (input: Record<string, unknown>, k: string, label: string, required = true) => { const s = str(input, k); if (!s) { if (required) throw new ValidationError(`Ange ${label}`); return 0; } const a = parseAmount(s); if (a == null || a < 0 || (required && a === 0)) throw new ValidationError(`Ogiltigt belopp: ${label}`); return a; };
 const past = (input: Record<string, unknown>, k: string, label: string) => { const d = date(input, k, label); if (d > today()) throw new ValidationError('Datum framåt i tiden'); return d; };
 const kr = (o: number) => (o / 100).toFixed(2).replace('.', ',');
-type Order = { id: number; customer: string; title: string; price: number; advance: number; material: number; work: number; hours: number; due_on: string; delivered_on: string | null };
-const OCOLS = sql`id, customer, title, price::float8 AS price, advance::float8 AS advance, material::float8 AS material, work::float8 AS work, hours::float8 AS hours, to_char(due_on,'YYYY-MM-DD') AS due_on, to_char(delivered_on,'YYYY-MM-DD') AS delivered_on`;
+type Order = { id: number; customer: string; title: string; price: number; advance: number; material: number; work: number; hours: number; due_on: string; delivered_on: string | null; last_on: string | null };
+const OCOLS = sql`id, customer, title, price::float8 AS price, advance::float8 AS advance, material::float8 AS material, work::float8 AS work, hours::float8 AS hours, to_char(due_on,'YYYY-MM-DD') AS due_on, to_char(delivered_on,'YYYY-MM-DD') AS delivered_on, to_char(last_on,'YYYY-MM-DD') AS last_on`;
 const lock = (tx: Tx, companyId: number) => tx`SELECT pg_advisory_xact_lock(hashtext(${'joinery_stock:' + companyId}))`;
 async function stockOf(db: Tx | typeof sql, companyId: number) {
   const [s] = await db<{ v: number }[]>`SELECT coalesce(sum(CASE WHEN kind = 'purchase' THEN amount ELSE -amount END),0)::float8 AS v FROM sn_moves WHERE company_id = ${companyId}`; return s.v;
+}
+async function lastMove(tx: Tx, companyId: number, d: string) {
+  const [m] = await tx<{ d: string | null }[]>`SELECT to_char(max(day),'YYYY-MM-DD') AS d FROM sn_moves WHERE company_id = ${companyId}`;
+  if (m.d && d < m.d) throw new ValidationError(`Senaste lagerhändelsen är ${m.d} – välj ett senare datum`);
 }
 async function orderOf(tx: Tx, companyId: number, id: number) {
   const [o] = await tx<Order[]>`SELECT ${OCOLS} FROM sn_orders WHERE id = ${id} AND company_id = ${companyId} FOR UPDATE`;
@@ -56,7 +60,7 @@ export async function advance(actor: Actor, id: number, input: Record<string, un
     if (o.advance + r.net > o.price) throw new ConflictError(`Förskotten blir större än orderns pris ${kr(o.price)} kr exkl. moms`);
     await ensure(tx, actor.companyId, r.lines);
     await createVoucher(tx, { actor, date: d, description: `Förskott ${o.title}: ${o.customer}`, lines: fromSigned(r.lines), sourceType: 'joinery_advance', sourceId: id });
-    await tx`UPDATE sn_orders SET advance = advance + ${r.net} WHERE id = ${id}`;
+    await tx`UPDATE sn_orders SET advance = advance + ${r.net}, last_on = GREATEST(coalesce(last_on, ${d}::date), ${d}::date) WHERE id = ${id}`;
     await auditBy(tx, actor, 'advance', 'sn_order', id, { gross });
     return r.vat;
   });
@@ -79,12 +83,12 @@ export async function purchase(actor: Actor, input: Record<string, unknown>) {
 export async function issue(actor: Actor, id: number, input: Record<string, unknown>) {
   const what = str(input, 'what', { required: true, label: 'Material', max: 200 }); const amount = amt(input, 'amount', 'materialets värde'); const d = past(input, 'day', 'Datum');
   return sql.begin(async (tx) => {
-    await lock(tx, actor.companyId); const o = await orderOf(tx, actor.companyId, id); const s = await stockOf(tx, actor.companyId);
+    await lock(tx, actor.companyId); const o = await orderOf(tx, actor.companyId, id); await lastMove(tx, actor.companyId, d); const s = await stockOf(tx, actor.companyId);
     if (amount > s) throw new ConflictError(`Lagret är värt ${kr(s)} kr`);
     const [ins] = await tx<{ id: number }[]>`INSERT INTO sn_moves (company_id, kind, order_id, what, amount, day) VALUES (${actor.companyId}, 'issue', ${id}, ${what}, ${amount}, ${d}) RETURNING id`;
     const l = issueLines(amount); await ensure(tx, actor.companyId, l);
     await createVoucher(tx, { actor, date: d, description: `Material till ${o.title}: ${what}`, lines: fromSigned(l), sourceType: 'joinery_issue', sourceId: ins.id });
-    await tx`UPDATE sn_orders SET material = material + ${amount} WHERE id = ${id}`;
+    await tx`UPDATE sn_orders SET material = material + ${amount}, last_on = GREATEST(coalesce(last_on, ${d}::date), ${d}::date) WHERE id = ${id}`;
     await auditBy(tx, actor, 'issue', 'sn_order', id, { amount });
     return amount;
   });
@@ -96,7 +100,7 @@ export async function work(actor: Actor, id: number, input: Record<string, unkno
   return sql.begin(async (tx) => {
     const o = await orderOf(tx, actor.companyId, id); const amount = hoursCost(hours, rate); const l = workLines(amount); await ensure(tx, actor.companyId, l);
     await createVoucher(tx, { actor, date: d, description: `Arbete ${String(hours).replace('.', ',')} h på ${o.title}`, lines: fromSigned(l), sourceType: 'joinery_work', sourceId: id });
-    await tx`UPDATE sn_orders SET work = work + ${amount}, hours = hours + ${hours} WHERE id = ${id}`;
+    await tx`UPDATE sn_orders SET work = work + ${amount}, hours = hours + ${hours}, last_on = GREATEST(coalesce(last_on, ${d}::date), ${d}::date) WHERE id = ${id}`;
     await auditBy(tx, actor, 'work', 'sn_order', id, { hours, amount });
     return amount;
   });
@@ -105,7 +109,7 @@ export async function work(actor: Actor, id: number, input: Record<string, unkno
 export async function waste(actor: Actor, input: Record<string, unknown>) {
   const what = str(input, 'what', { required: true, label: 'Material', max: 200 }); const amount = amt(input, 'amount', 'svinnets värde'); const d = past(input, 'day', 'Datum');
   return sql.begin(async (tx) => {
-    await lock(tx, actor.companyId); const s = await stockOf(tx, actor.companyId); if (amount > s) throw new ConflictError(`Lagret är värt ${kr(s)} kr`);
+    await lock(tx, actor.companyId); await lastMove(tx, actor.companyId, d); const s = await stockOf(tx, actor.companyId); if (amount > s) throw new ConflictError(`Lagret är värt ${kr(s)} kr`);
     const [ins] = await tx<{ id: number }[]>`INSERT INTO sn_moves (company_id, kind, what, amount, day) VALUES (${actor.companyId}, 'waste', ${what}, ${amount}, ${d}) RETURNING id`;
     const l = wasteLines(amount); await ensure(tx, actor.companyId, l);
     await createVoucher(tx, { actor, date: d, description: `Svinn: ${what}`, lines: fromSigned(l), sourceType: 'joinery_waste', sourceId: ins.id });
@@ -118,7 +122,7 @@ export async function waste(actor: Actor, input: Record<string, unknown>) {
 export async function deliver(actor: Actor, id: number, input: Record<string, unknown>) {
   const d = past(input, 'day', 'Levererad');
   return sql.begin(async (tx) => {
-    const o = await orderOf(tx, actor.companyId, id);
+    const o = await orderOf(tx, actor.companyId, id); if (o.last_on && d < o.last_on) throw new ValidationError(`Senaste händelsen på ordern är ${o.last_on} – välj ett senare datum`);
     const r = deliveryLines({ price: o.price, advance: o.advance, cost: o.material + o.work }); await ensure(tx, actor.companyId, r.lines);
     await createVoucher(tx, { actor, date: d, description: `Leverans ${o.title}: ${o.customer}`, lines: fromSigned(r.lines), sourceType: 'joinery_delivery', sourceId: id });
     await tx`UPDATE sn_orders SET delivered_on = ${d} WHERE id = ${id}`;
