@@ -17,6 +17,7 @@ const EN: Record<string, string> = {
   'Guldsmed och urmakare': 'Jeweller and watchmaker', 'Vingård och cider': 'Winery and cider', 'Plantskola och handelsträdgård': 'Plant nursery and garden centre', 'Skrädderi och ändringssömnad': 'Tailoring and alterations', 'Bowlinghall': 'Bowling alley',
   'Frisör och skönhetssalong': 'Hair and beauty salon', 'Laddstationer': 'EV charging', 'Destilleri': 'Distillery', 'Massage och friskvård': 'Massage and wellness', 'Foodtruck och evenemang': 'Food truck and events',
   'Bensinstation och biltvätt': 'Fuel station and car wash', 'Musiker och artist': 'Musician and artist', 'Filmproduktion': 'Film production', 'Escape room och upplevelser': 'Escape rooms and experiences', 'Kennel och hunduppfödning': 'Kennel and dog breeding',
+  'Snickeri och möbeltillverkning': 'Joinery and furniture making', 'Inspelningsstudio och podd': 'Recording studio and podcast', 'Översättningsbyrå': 'Translation agency', 'Padelhall': 'Padel centre', 'Cykelverkstad och uthyrning': 'Bike workshop and rental',
   'Bryggeri': 'Brewery', 'Installation (el och VVS)': 'Installation (electrical and plumbing)', 'Ridskola och stall': 'Riding school and stable', 'Arkitektkontor': 'Architecture firm', 'Catering': 'Catering',
   'Fotograf': 'Photographer', 'Golfanläggning': 'Golf course', 'Åkeri': 'Haulage company', 'Fastighetsmäklare': 'Real estate agent', 'Tryckeri': 'Print shop',
   'Tandvård': 'Dental care', 'Bilverkstad': 'Car workshop', 'Blomsterbutik': 'Florist', 'Bageri och konditori': 'Bakery and patisserie', 'Städföretag': 'Cleaning company',
