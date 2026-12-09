@@ -232,6 +232,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await go(EX); const code = (await owner.locator('tr.ex-voucher-row .ex-code').first().innerText()).trim();
   assert(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code), 'upplevelser: kod ' + code);
   await book({ day: day(-4), slot: '20:00', customer: 'Lag D', gross: '1000', code }); await flash('Bokningen är registrerad med presentkort');
+  await book({ day: day(-6), slot: '20:00', customer: 'Lag F', gross: '100', code, paid_on: day(1) }); await flash('Presentkortet såldes');
   await book({ day: day(-5), slot: '20:00', customer: 'Lag E', gross: '600', code }); await flash('Presentkortet har 500,00 kr kvar');
   await send(EX, `${br('Lag D')} form.ex-cancel`, { fee: '100' }, 'Avboka'); await flash('Presentkortsbokningar avbokas utan avgift');
   await send(EX, `${br('Lag D')} form.ex-cancel`, {}, 'Avboka'); await flash('Bokningen är avbokad');
@@ -264,6 +265,7 @@ const orgnrFor = (prefix) => { for (let i = 0; i < 10; i++) { const s = prefix +
   await sell({ deposit_id: 'Familjen Ås', price: '15000' }); await flash('uppfödningskostnad 3 000,00 kr');
   const lr = 'tr.kn-litter-row[data-name="A-kullen"]';
   await go(KN); assert(await val(`${lr} .kn-result`) === '27000,00' && await val(`${lr} .kn-sold`) === '3' && await owner.locator(ko).count() === 0, 'kennel: kull ' + await val(`${lr} .kn-result`));
+  await send(KN, 'tr.kn-dog-row[data-name="Bella"] form.kn-retire', { price: '2500', date: day(DOM + 35) }, 'Sälj eller utrangera'); await flash('Avskrivning är bokförd efter');
   await send(KN, 'tr.kn-dog-row[data-name="Bella"] form.kn-retire', { price: '2500' }, 'Sälj eller utrangera'); await flash('Avelsdjuret är avyttrat – förlust 3 800,00 kr');
   log('Del 5: kennel – avelsdjur med avskrivning och förlust vid försäljning, kostnader per kull, handpenningar som räknas av eller återbetalas och resultat per kull');
 

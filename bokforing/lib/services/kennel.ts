@@ -78,6 +78,7 @@ export async function retire(actor: Actor, id: number, input: Record<string, unk
   return sql.begin(async (tx) => {
     const [g] = await tx<Dog[]>`SELECT ${DCOLS} FROM kn_dogs WHERE id = ${id} AND company_id = ${actor.companyId} FOR UPDATE`;
     if (!g) throw new NotFoundError('Avelsdjuret finns inte'); if (g.retired_on) throw new ConflictError(`${g.name} är redan avyttrad`); if (d < g.acquired_on) throw new ValidationError('Datum före köpet');
+    if (g.depreciated > depreciatedThrough(g.cost, g.acquired_on, d.slice(0, 7))) throw new ValidationError(`Avskrivning är bokförd efter ${d} – välj ett senare datum`);
     const r = retireLines(g.cost - g.depreciated, price, bank); await ensure(tx, actor.companyId, r.lines);
     await createVoucher(tx, { actor, date: d, description: `${price ? 'Försäljning' : 'Utrangering'} av avelsdjur ${g.name}`, lines: fromSigned(r.lines), sourceType: 'kennel_retire', sourceId: id });
     await tx`UPDATE kn_dogs SET retired_on = ${d} WHERE id = ${id}`;

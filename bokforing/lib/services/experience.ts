@@ -65,7 +65,7 @@ export async function book(actor: Actor, input: Record<string, unknown>) {
     const [room] = await tx<{ name: string }[]>`SELECT name FROM ex_rooms WHERE id = ${roomId} AND company_id = ${actor.companyId}`; if (!room) throw new NotFoundError('Rummet finns inte');
     let v: Voucher | undefined;
     if (code) { [v] = await tx<Voucher[]>`SELECT ${VCOLS} FROM ex_vouchers WHERE company_id = ${actor.companyId} AND code = ${code} FOR UPDATE`;
-      if (!v) throw new NotFoundError('Presentkortet finns inte'); if (v.expired_on || voucherExpires(v.sold_on) < paidOn) throw new ConflictError(`Presentkortet gick ut ${voucherExpires(v.sold_on)}`);
+      if (!v) throw new NotFoundError('Presentkortet finns inte'); if (paidOn < v.sold_on) throw new ValidationError(`Presentkortet såldes ${v.sold_on}`); if (v.expired_on || voucherExpires(v.sold_on) < paidOn) throw new ConflictError(`Presentkortet gick ut ${voucherExpires(v.sold_on)}`);
       if (gross > v.left_gross) throw new ConflictError(`Presentkortet har ${kr(v.left_gross)} kr kvar`); }
     const r = bookingLines(gross, bank, v ? voucherPart(gross, v.left_gross, v.net_left) : undefined);
     const [ins] = await tx<{ id: number }[]>`INSERT INTO ex_bookings (company_id, room_id, day, slot, customer, players, gross, net, voucher, paid_on) VALUES (${actor.companyId}, ${roomId}, ${d}, ${slot}, ${customer}, ${players}, ${gross}, ${r.net}, ${v?.id ?? null}, ${paidOn})
