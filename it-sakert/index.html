@@ -166,7 +166,7 @@
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
     padding: 28px; transition: border-color .2s, transform .2s, box-shadow .2s;
   }
-  .card:hover { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); transform: translateY(-3px); box-shadow: 0 14px 40px rgba(15,27,45,.08); }
+  .card:hover { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); transform: translateY(-3px); box-shadow: 0 14px 40px rgba(0,0,0,.08); }
   .icon {
     width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
     background: var(--brand-soft); color: var(--brand); margin-bottom: 18px;
@@ -350,7 +350,7 @@
   .tb-uses span { color: var(--muted); font-size: .9rem; line-height: 1.45; display: block; }
   .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; }
   .plan { position: relative; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; transition: border-color .2s, box-shadow .2s; }
-  .plan.rec { border: 2px solid var(--brand); box-shadow: 0 18px 50px color-mix(in srgb, var(--brand) 18%, transparent); }
+  .plan.rec { border: 2px solid var(--brand); }
   .plan.match { outline: 3px solid var(--accent); outline-offset: 3px; }
   .plan-badge { position: absolute; top: -13px; left: 24px; background: var(--brand); color: var(--brand-ink); font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 4px 12px; border-radius: 99px; }
   .plan h3 { margin: 0; font-size: 1.15rem; }
@@ -449,7 +449,7 @@
     background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
     border-radius: 10px; padding: 12px 14px; width: 100%;
   }
-  select option { color: #0f1b2d; }
+  select option { color: #1d1d1f; }
   input:focus, textarea:focus, select:focus { outline: 2px solid #4d8bff; outline-offset: 1px; border-color: transparent; }
   textarea { min-height: 120px; resize: vertical; }
   label[hidden] { display: none; }
@@ -485,18 +485,15 @@
 
   /* ===== Visuellt lyft ===== */
   .hero { position: relative; }
-  .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none;
-    background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
-    background-size: 44px 44px; -webkit-mask-image: radial-gradient(ellipse at 75% 35%, #000 20%, transparent 70%); mask-image: radial-gradient(ellipse at 75% 35%, #000 20%, transparent 70%); }
   .hero > .wrap { position: relative; }
   .hero { padding-bottom: 150px; }
 
   .stats { padding: 0; position: relative; z-index: 2; }
-  .stats-card { margin-top: -64px; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 60px rgba(15,27,45,.12); overflow: hidden; }
+  .stats-card { margin-top: -64px; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.12); overflow: hidden; }
   .stats-card > div { padding: 24px 26px; border-left: 1px solid var(--line); display: grid; gap: 4px; }
   .stats-card > div:first-child { border-left: 0; }
   .stats-card b { font-size: 1.9rem; letter-spacing: -.03em; line-height: 1.1;
-    background: linear-gradient(135deg, var(--brand), #12b981); -webkit-background-clip: text; background-clip: text; color: transparent; }
+     }
   .stats-card span { color: var(--muted); font-size: .9rem; line-height: 1.4; }
   #tjanster { padding-top: 80px; }
 
@@ -504,8 +501,6 @@
   .section-head .kicker::before { content: ""; width: 22px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--brand), #12b981); }
 
   .grid-3 .card { position: relative; overflow: hidden; }
-  .grid-3 .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--c1, var(--brand)), var(--c2, #12b981)); transform: scaleX(0); transform-origin: left; transition: transform .35s ease; }
-  .grid-3 .card:hover::before { transform: scaleX(1); }
   .grid-3 .card .icon { background: linear-gradient(135deg, color-mix(in srgb, var(--c1, var(--brand)) 18%, var(--surface)), color-mix(in srgb, var(--c2, #12b981) 14%, var(--surface))); color: var(--c1, var(--brand)); }
   .grid-3 .card:nth-child(1) { --c1: #0b5fff; --c2: #4d8bff; }
   .grid-3 .card:nth-child(2) { --c1: #7c3aed; --c2: #0b5fff; }
@@ -513,13 +508,12 @@
   .grid-3 .card:nth-child(4) { --c1: #d97706; --c2: #f59e0b; }
   .grid-3 .card:nth-child(5) { --c1: #db2777; --c2: #7c3aed; }
   .grid-3 .card:nth-child(6) { --c1: #059669; --c2: #0891b2; }
-  .grid-3 .card.incident::before { display: none; }
   .grid-3 .card.incident .icon { background: color-mix(in srgb, #ef4444 14%, var(--surface)); color: #dc2626; }
 
   .cta-band { padding: 0 0 96px; }
   .alt + .cta-band { padding-top: 96px; }
   .cta-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 32px; padding: 44px 48px; border-radius: 22px; color: #fff;
-    background: radial-gradient(500px 260px at 90% 10%, rgba(18,185,129,.35), transparent 60%), linear-gradient(120deg, #0b4fdb, #0b1626 70%); box-shadow: 0 30px 70px rgba(11,79,219,.25); }
+    background: radial-gradient(500px 260px at 90% 10%, rgba(18,185,129,.35), transparent 60%), linear-gradient(120deg, #0b4fdb, #0b1626 70%); }
   h1, h2, h3 { text-wrap: balance; }
   .cta-inner h2 { color: #fff; margin: 0 0 8px; font-size: clamp(1.5rem, 3vw, 2.1rem); }
   .cta-inner p { margin: 0; color: #c9d6ea; max-width: 520px; }
@@ -528,7 +522,7 @@
 
   .faq-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 48px; align-items: start; }
   .faq-layout .faq { max-width: none; }
-  .faq-aside { position: sticky; top: 96px; display: grid; gap: 10px; padding: 26px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(15,27,45,.06); }
+  .faq-aside { position: sticky; top: 96px; display: grid; gap: 10px; padding: 26px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0,0,0,.06); }
   .faq-aside h3 { margin: 0; font-size: 1.15rem; }
   .faq-aside p { margin: 0 0 6px; color: var(--muted); font-size: .95rem; }
   .faq-link { color: var(--brand); font-weight: 600; text-decoration: none; }
@@ -650,7 +644,6 @@
 
   /* Hjälte: svart, centrerad */
   .hero { background: #000; padding: 110px 0 0; text-align: center; overflow: hidden; }
-  .hero::before { display: none; }
   .hero::after { content: ""; position: absolute; left: 50%; bottom: -10%; width: 1100px; height: 520px; transform: translateX(-50%); pointer-events: none;
     background: radial-gradient(closest-side, rgba(41,151,255,.35), rgba(18,185,129,.12) 55%, transparent 75%); filter: blur(10px); }
   .hero-grid { grid-template-columns: 1fr; justify-items: center; gap: 56px; position: relative; z-index: 1; }
@@ -658,7 +651,7 @@
   .eyebrow { background: transparent; border: 0; padding: 0; color: #a1a1a6; letter-spacing: .02em; text-transform: none; font-size: 1rem; font-weight: 600; }
   .eyebrow::before { display: none; }
   h1 { font-size: clamp(2.8rem, 7.2vw, 5.4rem); line-height: 1.04; margin: 14px 0 20px; }
-  h1 span { background: linear-gradient(90deg, #2997ff, #12b981); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h1 span {  }
   .lead { font-size: clamp(1.1rem, 1.6vw, 1.35rem); color: #a1a1a6; margin: 0 auto 32px; max-width: 680px; line-height: 1.5; }
   .hero-actions { justify-content: center; gap: 16px; }
   .hero-points { justify-content: center; margin-top: 28px; font-size: .9rem; color: #86868b; }
@@ -670,7 +663,7 @@
   .stats { background: var(--bg); padding: 72px 0 0; }
   .stats-card { margin-top: 0; background: transparent; border: 0; box-shadow: none; border-radius: 0; }
   .stats-card > div { text-align: center; border-left-color: var(--line); padding: 8px 20px; justify-items: center; }
-  .stats-card b { font-size: clamp(1.8rem, 3.4vw, 2.6rem); background: linear-gradient(90deg, var(--brand), #12b981); -webkit-background-clip: text; background-clip: text; }
+  .stats-card b { font-size: clamp(1.8rem, 3.4vw, 2.6rem);  }
   #tjanster { padding-top: 96px; }
 
   /* Rubrikblock: centrerade när de står för sig själva */
@@ -691,7 +684,6 @@
   .alt .int-card, .alt .mesh-card, .alt .flow-col, .alt .calc, #timbank .plan, #timbank .tb-guide, #fragor .faq-aside,
   .alt .calc-inputs fieldset, .alt .fstep { background: var(--bg); }
   .card:hover { transform: scale(1.015); box-shadow: none; }
-  .grid-3 .card::before { display: none; }
   .card { padding: 34px; }
   .card.incident { background: linear-gradient(135deg, color-mix(in srgb, #ef4444 8%, var(--surface)), var(--surface) 60%); }
   .plan.rec { box-shadow: 0 0 0 2px var(--brand); }
@@ -752,10 +744,81 @@
   .logo span { font-weight: 600; letter-spacing: -.02em; }
   .logo svg { border-radius: 7px; }
 
+
+  /* ===== Impeccable polish: tillgänglighet, kontrast, webbläsarytor ===== */
+  :root { --brand: #0066cc; --brand-hover: #0055aa; --focus: #0066cc; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --brand: #2997ff; --brand-hover: #4aa8ff; --focus: #2997ff; } }
+  :root[data-theme="dark"] { --brand: #2997ff; --brand-hover: #4aa8ff; --focus: #2997ff; }
+  .btn:hover { background: var(--brand-hover); }
+  .btn.ghost:hover { background: var(--brand); color: #fff; }
+  .btn.btn-light:hover { background: #e8e8ed; }
+
+  /* Tydlig fokusring på alla ytor; ljus ring på mörka ytor */
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+  .btn:focus-visible { border-radius: 980px; }
+  header.site, .hero, .contact-wrap, .cta-inner, .calc-result, .tb-guide-r, .incident-cta { --focus: #2997ff; }
+  input:focus, textarea:focus, select:focus { outline: none; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-color: transparent; }
+
+  .skip-link { position: absolute; left: 16px; top: -60px; z-index: 100; background: #fff; color: #1d1d1f; padding: 10px 16px; border-radius: 10px; font-weight: 600; text-decoration: none; }
+  .skip-link:focus { top: 12px; }
+
+  /* Webbläsarytor i sidans färger */
+  ::selection { background: color-mix(in srgb, var(--brand) 22%, transparent); }
+  input, textarea, select, input[type=range] { accent-color: var(--brand); caret-color: var(--brand); }
+  a { text-underline-offset: 3px; }
+  input[type=range] { height: 28px; cursor: pointer; }
+  b, .plan-hours b, .calc-total, .stats-card b, .tb-r-hours b { font-variant-numeric: tabular-nums; }
+
+  /* Ingen övertoningstext: betoning via färg och vikt */
+  h1 span { color: #2997ff; }
+  .stats-card b { color: var(--text); }
+
+  /* Läsbar minsta textstorlek */
+  .fstep .risk { font-size: .75rem; }
+  .sc-title { margin: 0 0 4px; font-size: 1rem; font-weight: 700; color: #fff; }
+
+  /* Rubriker i sidfoten (h2 för korrekt hierarki, liten stil) */
+  .site-foot .foot-h { margin: 0 0 12px; font-size: .78rem; font-weight: 600; letter-spacing: 0; line-height: 1.4; color: var(--text); }
+
+  /* Kontrast: text på ljusblå ruta, obligatoriska fält */
+  .section-head .tb-jour, .tb-jour { color: var(--text); }
+  .req { color: #ff6b6b; font-weight: 700; }
+
+  /* En mjuk rörelse: korten är synliga från start och glider bara på plats */
+  .js .reveal { opacity: 1; translate: 0 14px; transition: translate .9s cubic-bezier(.16,1,.3,1) var(--rd, 0s), border-color .2s, transform .2s, box-shadow .2s; }
+  .js .reveal.in { translate: 0 0; }
+  @media (prefers-reduced-motion: reduce) { .js .reveal { translate: none; transition: none; } }
+
+  /* Polish, steg 2: hovring, grön text, listval, ledande ikoner */
+  :root { --accent-text: #087a52; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent-text: #34d399; } }
+  :root[data-theme="dark"] { --accent-text: #34d399; }
+  .flow-col.after .flow-title strong, .fstep.auto em { color: var(--accent-text); }
+  .hero .btn.ghost:hover, .cta-inner .btn.ghost:hover { background: #0066cc; border-color: #0066cc; color: #fff; }
+  .btn.ghost-dark:hover { background: var(--brand); color: #fff; }
+  select option { color: #1d1d1f; background: #fff; }
+
+  /* Ikonen leder rubriken i stället för att stå som en ruta ovanför */
+  .grid-3 .card:not(.incident), .int-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; align-content: start; }
+  .grid-3 .card:not(.incident) .icon, .int-card .icon { width: 40px; height: 40px; margin: 0; border-radius: 12px; }
+  .grid-3 .card:not(.incident) h3, .int-card h3 { margin: 0; }
+  .grid-3 .card:not(.incident) p, .int-card p { grid-column: 1 / -1; margin-top: 14px; }
+  .card.incident .icon { display: none; }
+
+  /* Knappar och valda lägen: fyllnadsfärg som klarar 4.5:1 med vit text i båda lägena */
+  :root { --brand-fill: #0066cc; --brand-fill-hover: #0055aa; }
+  .btn { background: var(--brand-fill); }
+  .btn:hover { background: var(--brand-fill-hover); }
+  .btn.ghost, .btn.ghost-dark { background: transparent; }
+  .btn.ghost:hover, .btn.ghost-dark:hover { background: var(--brand-fill); border-color: var(--brand-fill); color: #fff; }
+  .btn.btn-light { background: #fff; } .btn.btn-light:hover { background: #e8e8ed; }
+  .chip input:checked + span, .flow-tabs button[aria-selected="true"], .plan-badge { background: var(--brand-fill); border-color: var(--brand-fill); color: #fff; }
 </style>
 </head>
 <body>
 
+<a class="skip-link" href="#tjanster">Hoppa till innehållet</a>
 <header class="site">
   <nav class="wrap nav" id="nav">
     <a href="#top" class="logo" aria-label="IT-Säkert – till startsidan">
@@ -788,9 +851,8 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <span class="eyebrow">IT-säkerhet för små och medelstora företag</span>
         <h1>Tryggare IT. <span>Färre överraskningar.</span></h1>
-        <p class="lead">Vi hjälper ert företag att skydda system, data och medarbetare – från säkerhetsgranskning och övervakning till åtgärder vid incidenter, systemintegration, utbildning och NIS2-anpassning. Begripligt, personligt och utan krångel.</p>
+        <p class="lead">Vi hjälper små och medelstora företag att skydda system, data och medarbetare – från säkerhetsgranskning och övervakning till åtgärder vid incidenter, systemintegration, utbildning och NIS2-anpassning. Begripligt, personligt och utan krångel.</p>
         <div class="hero-actions">
           <a href="#kontakt" class="btn">Kostnadsfri säkerhetskoll
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
@@ -807,7 +869,7 @@
       <div class="hero-visual">
         <img class="hero-photo" src="img/hero-samtal.webp" width="1100" height="733" alt="En konsult och en kund går igenom IT-säkerheten tillsammans vid en dator" fetchpriority="high">
         <div class="shield-card" aria-hidden="true">
-          <h3>Säkerhetsöversikt</h3>
+          <p class="sc-title">Säkerhetsöversikt</p>
           <div class="sub">Exempel på månadsrapport</div>
           <div class="score"><b>92</b><span>/ 100 säkerhetspoäng</span></div>
           <div class="meter"><i></i></div>
@@ -831,7 +893,6 @@
   <section id="tjanster">
     <div class="wrap">
       <div class="section-head">
-        <div class="kicker">Tjänster</div>
         <h2>Allt ni behöver för en säker IT-miljö</h2>
         <p>Välj enskilda tjänster eller låt oss ta helhetsansvaret. Vi anpassar upplägget efter er verksamhet och budget.</p>
       </div>
@@ -899,7 +960,6 @@
       <div class="int-top">
         <div>
           <div class="section-head" style="margin-bottom:24px">
-            <div class="kicker">Systemintegration</div>
             <h2>Få era system att prata samma språk</h2>
             <p>Ekonomisystem, CRM, e-handel, HR och ärendehantering lever ofta i varsitt hörn. Resultatet blir dubbelregistrering, fel i underlagen och beslut på gammal information. Vi kopplar ihop systemen kring ett gemensamt språk, så att rätt data finns på rätt ställe – automatiskt.</p>
           </div>
@@ -931,7 +991,6 @@
       </div>
       <div class="viz" id="order-flode">
         <div class="viz-head">
-          <div class="kicker">Exempel</div>
           <h3>Samma information – i dag och med integrerade system</h3>
           <p>Utan integration flyttar någon informationen mellan systemen för hand, ett steg i taget. Med integration sker det automatiskt i samma sekund. Välj ett exempel:</p>
         </div>
@@ -1001,7 +1060,6 @@
       </div>
       <div class="viz" id="spaghetti">
         <div class="viz-head">
-          <div class="kicker">Varför ett gemensamt språk?</div>
           <h3>Punkt-till-punkt eller gemensamt nav</h3>
           <p>Kopplar man ihop systemen två och två växer antalet kopplingar snabbt – och varje koppling ska byggas, testas, säkras och underhållas. Med ett gemensamt nav kopplas varje system bara en gång.</p>
         </div>
@@ -1022,7 +1080,6 @@
       </div>
       <div class="calc" id="kalkyl">
         <div class="calc-head">
-          <div class="kicker">Räkna på nyttan</div>
           <h3>Hur mycket kostar det att system inte pratar med varandra?</h3>
           <p>Dra i reglagen och se vad manuell hantering och felaktiga data kostar er i dag – och vad ni kan spara med integrerade system. Värdena från början är exempel. Byt till era egna.</p>
         </div>
@@ -1110,7 +1167,6 @@
   <section id="timbank">
     <div class="wrap">
       <div class="section-head">
-        <div class="kicker">Timbank</div>
         <h2>Köp timmar i förväg – och få hjälp när ni behöver den</h2>
         <p>Med en timbank har ni alltid tid hos oss reserverad. Ni slipper ta in en ny offert för varje fråga, och budgeten blir förutsägbar. Timmarna gäller i 12 månader. Timmarna kan användas till allt vi gör – säkerhet, integrationer, utbildning och hjälp vid incidenter.</p>
         <p class="tb-jour"><b>Jourtid:</b> Arbete vardagar före 07.00 och efter 18.00 samt på helger och helgdagar räknas med påslag 2,0 – en timme på jourtid drar två timmar från timbanken.</p>
@@ -1173,7 +1229,6 @@
       <div class="courses-head">
         <div class="courses-intro">
         <div class="section-head">
-          <div class="kicker">Utbildningar</div>
           <h2>Lär er mer om IT-säkerhet – i egen takt</h2>
           <p>På <a href="https://studieplaner.se/" target="_blank" rel="noopener">Studieplaner.se</a> finns våra onlinekurser på svenska, skrivna av Henrik Carlberg på IT-Säkert. Korta lektioner, kontrollfrågor, provträning och färdiga Word-mallar. Ni betalar en gång – ingen prenumeration – och företag kan betala mot faktura.</p>
         </div>
@@ -1211,7 +1266,6 @@
     <div class="wrap">
       <div class="tool-box">
         <div>
-          <div class="kicker">För rekryterare</div>
           <h2>Talentsearch – hitta rätt kandidater snabbare</h2>
           <p>Ett verktyg från IT-Säkert för rekryteringsföretag. Klistra in annonsen, så tar Talentsearch fram kravprofilen, skriver söksträngar för LinkedIn och Google och bedömer kandidaterna krav för krav. Personuppgifter gallras automatiskt, och verktyget hämtar aldrig något från LinkedIn.</p>
           <div class="courses-cta">
@@ -1232,7 +1286,6 @@
   <section id="sa-arbetar-vi" class="alt">
     <div class="wrap">
       <div class="section-head">
-        <div class="kicker">Så arbetar vi</div>
         <h2>Från första samtal till trygg vardag</h2>
         <p>Ett tydligt arbetssätt där ni alltid vet vad som händer och varför.</p>
       </div>
@@ -1276,7 +1329,6 @@
     <div class="wrap about">
       <div>
         <div class="section-head" style="margin-bottom:0">
-          <div class="kicker">Om oss</div>
           <h2>En trygg partner för er IT</h2>
         </div>
         <p>IT-Säkert grundades med en enkel idé: alla företag ska ha råd med god IT-säkerhet – inte bara de stora. Vi förklarar på ren svenska, tar ansvar för helheten och finns nära till hands när ni behöver oss.</p>
@@ -1309,7 +1361,6 @@
   <section id="fragor" style="padding-top:0">
     <div class="wrap">
       <div class="section-head">
-        <div class="kicker">Vanliga frågor</div>
         <h2>Det här undrar många</h2>
       </div>
       <div class="faq-layout">
@@ -1346,11 +1397,11 @@
         </div>
         <form id="contact-form" onsubmit="return sendForm(event)">
           <div class="row">
-            <label>Namn<input name="namn" required autocomplete="name"></label>
+            <label><span>Namn <span class="req" aria-hidden="true">*</span></span><input name="namn" required autocomplete="name"></label>
             <label>Företag<input name="foretag" autocomplete="organization"></label>
           </div>
           <div class="row">
-            <label>E-post<input type="email" name="epost" required autocomplete="email"></label>
+            <label><span>E-post <span class="req" aria-hidden="true">*</span></span><input type="email" name="epost" required autocomplete="email"></label>
             <label>Telefon<input type="tel" name="telefon" autocomplete="tel"></label>
           </div>
           <label>Vad gäller det?
@@ -1376,7 +1427,7 @@
           <label>Meddelande<textarea name="meddelande" placeholder="Berätta kort om er verksamhet och vad ni behöver hjälp med."></textarea></label>
           <button class="btn" type="submit">Skicka förfrågan</button>
           <p class="form-ok" id="form-ok">Tack! Ditt e-postprogram öppnas med meddelandet ifyllt – skicka det så hör vi av oss.</p>
-          <p class="form-note">Vi behandlar dina uppgifter enligt GDPR och använder dem endast för att besvara din förfrågan.</p>
+          <p class="form-note"><span class="req" aria-hidden="true">*</span> Obligatoriskt fält. Vi behandlar dina uppgifter enligt GDPR och använder dem endast för att besvara din förfrågan.</p>
         </form>
       </div>
     </div>
@@ -1398,7 +1449,7 @@
         <p>IT-säkerhet, incidenthjälp och systemintegration för små och medelstora företag.</p>
       </div>
       <nav aria-label="Tjänster">
-        <h4>Tjänster</h4>
+        <h2 class="foot-h">Tjänster</h2>
         <a href="#tjanster">Säkerhet och NIS2</a>
         <a href="#incident">Åtgärder vid incidenter</a>
         <a href="#integrationer">Systemintegration</a>
@@ -1406,7 +1457,7 @@
         <a href="#utbildningar">Utbildningar</a>
       </nav>
       <nav aria-label="Företaget">
-        <h4>Företaget</h4>
+        <h2 class="foot-h">Företaget</h2>
         <a href="#om-oss">Om oss</a>
         <a href="#sa-arbetar-vi">Så arbetar vi</a>
         <a href="#fragor">Vanliga frågor</a>
@@ -1414,7 +1465,7 @@
         <a href="https://talentsearch.itsakert.se/" target="_blank" rel="noopener">Talentsearch för rekryterare</a>
       </nav>
       <div>
-        <h4>Kontakt</h4>
+        <h2 class="foot-h">Kontakt</h2>
         <a href="mailto:hello@itsakert.se">hello@itsakert.se</a>
         <span>Kungsbacka, Sverige</span>
       </div>
@@ -1490,7 +1541,7 @@
   (function () {
     if (!("IntersectionObserver" in window)) return;
     document.documentElement.classList.add("js");
-    const sel = ".section-head, .stats-card, .grid-3 > .card, .int-card, .plan, .tb-uses > div, .course-group, .step, .value, .viz, .calc, .tb-guide, .cta-inner, .faq-aside, .founder";
+    const sel = ".grid-3 > .card, .int-card, .plan, .course-group, .value";
     const els = document.querySelectorAll(sel);
     els.forEach(el => {
       el.classList.add("reveal");
