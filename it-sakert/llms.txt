@@ -14,7 +14,12 @@ Grundare: Henrik Carlberg, 30 år inom it, varav över 20 år med informationss�
 - GDPR och NIS2 (cybersäkerhetslagen): Policyer, riskanalyser och dokumentation för att uppfylla GDPR, cybersäkerhetslagen och ISO 27001.
 - Åtgärder vid incidenter: Hjälp vid intrång, ransomware, kapade konton och dataläckor: stoppa angreppet, utreda, återställa och rapportera till IMY.
 - Systemintegration: Integrationsanalys, skräddarsydda integrationer, färdiga kopplingar samt drift och övervakning av integrationer.
+- ISMS som tjänst: Ledningssystem för informationssäkerhet enligt cybersäkerhetslagen (NIS2) och ISO 27001, med webbtjänst och GRC-konsult till fast månadspris.
 - Timbank: Köp 10, 20 eller 40 timmar i förväg som gäller i 12 månader, för säkerhet, incidenter, integrationer, utbildning och regelefterlevnad.
+
+## ISMS som tjänst
+
+ISMS som tjänst (https://itsakert.se/#isms) är för verksamheter med 20–250 anställda som omfattas av cybersäkerhetslagen och saknar egen säkerhetschef. Webbtjänsten på https://app.itsakert.se/ har en kom igång-guide, kravkatalog med status och bevis per krav, riskregister, styrdokument från mallar, intern revision, ledningsrapport och en att göra-lista. En GRC-konsult från IT-Säkert stöttar arbetet varje månad. Fast månadspris, data lagras inom EU. Boka en visning på https://itsakert.se/#kontakt.
 
 ## Talentsearch
 
