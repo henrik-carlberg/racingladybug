@@ -7,6 +7,7 @@ Grundare: Henrik Carlberg, 30 år inom it, varav över 20 år med informationss�
 ## Tjänster
 
 - Säkerhetsgranskning: Kartläggning av IT-miljön, sårbarheter och en prioriterad åtgärdsplan.
+- Säkerhetsgranskning av Microsoft 365: Granskning av Microsoft 365 och Entra ID till fast pris, med rapport och prioriterad åtgärdslista (se nedan).
 - Penetrationstester: Kontrollerade intrångsförsök mot webb, nätverk och system.
 - Övervakning och larm: Löpande bevakning av systemen så att misstänkt aktivitet upptäcks tidigt.
 - Backup och återställning: Automatisk, krypterad säkerhetskopiering som testas regelbundet, skydd mot ransomware.
@@ -16,6 +17,16 @@ Grundare: Henrik Carlberg, 30 år inom it, varav över 20 år med informationss�
 - Systemintegration: Integrationsanalys, skräddarsydda integrationer, färdiga kopplingar samt drift och övervakning av integrationer.
 - ISMS som tjänst: Ledningssystem för informationssäkerhet enligt cybersäkerhetslagen (NIS2) och ISO 27001, med webbtjänst och GRC-konsult till fast månadspris.
 - Timbank: Köp 10, 20 eller 40 timmar i förväg som gäller i 12 månader, för säkerhet, incidenter, integrationer, utbildning och regelefterlevnad.
+
+## Säkerhetsgranskning av Microsoft 365
+
+Säkerhetsgranskning av Microsoft 365 och Entra ID till fast pris (https://itsakert.se/#m365). Granskar inloggning (tvåfaktorsinloggning, villkorlig åtkomst), administratörer och behörigheter, gästkonton och extern delning, e-post, enheter i Intune och styrning (Secure Score, koppling till cybersäkerhetslagen och ISO 27001). Kräver endast tillfällig läsbehörighet, inga ändringar görs i kundens miljö. Leverans: sammanfattning för ledningen, trafikljus per område och åtgärdslista i tre nivåer.
+
+- Bas, upp till 25 användare: 9 900 kr exkl. moms (12 375 kr inkl. moms), klar inom en vecka
+- Standard, upp till 100 användare: 19 900 kr exkl. moms (24 875 kr inkl. moms), klar inom två veckor
+- Plus, upp till 250 användare, med gapanalys mot cybersäkerhetslagen eller ISO 27001: 39 900 kr exkl. moms (49 875 kr inkl. moms), klar inom tre veckor
+- Återkontroll efter tre månader: 4 900 kr exkl. moms (6 125 kr inkl. moms)
+- Google Workspace granskas till samma priser.
 
 ## ISMS som tjänst
 
